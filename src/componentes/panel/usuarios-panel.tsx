@@ -18,17 +18,17 @@ const ROLES: { valor: Rol; nombre: string; detalle: string }[] = [
 ];
 const NOMBRE_ROL = Object.fromEntries(ROLES.map((r) => [r.valor, r.nombre])) as Record<Rol, string>;
 
-const CAMPO = "h-12 w-full rounded-xl border border-stone-300 bg-white px-4";
+const CAMPO = "h-12 w-full rounded-tarjeta border border-linea bg-superficie px-4";
 
 /** La contraseña temporal se muestra una sola vez, con botón para copiarla. */
 function ContrasenaTemporal({ email, contrasena, onCerrar }: { email: string; contrasena: string; onCerrar: () => void }) {
   const [copiada, setCopiada] = useState(false);
   return (
-    <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
+    <div role="status" className="rounded-tarjeta border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
       <p className="font-medium">Contraseña temporal para {email}</p>
       <p className="mt-1 text-sm">Pasásela a la persona: es la única vez que se muestra. Después puede cambiarla en Ajustes.</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <code aria-label="Contraseña temporal" className="rounded-xl bg-white px-4 py-3 font-mono text-lg tracking-wide">
+        <code aria-label="Contraseña temporal" className="rounded-tarjeta bg-superficie px-4 py-3 font-mono text-lg tracking-wide">
           {contrasena}
         </code>
         <button
@@ -37,7 +37,7 @@ function ContrasenaTemporal({ email, contrasena, onCerrar }: { email: string; co
             await navigator.clipboard?.writeText(contrasena).catch(() => {});
             setCopiada(true);
           }}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium"
+          className="inline-flex h-11 items-center gap-2 rounded-full bg-superficie px-4 text-sm font-medium"
         >
           <Copy className="size-4" aria-hidden />
           {copiada ? "Copiada" : "Copiar"}
@@ -109,16 +109,16 @@ export function UsuariosPanel({ usuarios, yo }: { usuarios: UsuarioLista[]; yo: 
     <div className="flex flex-col gap-4">
       {temporal && <ContrasenaTemporal email={temporal.email} contrasena={temporal.contrasena} onCerrar={() => setTemporal(null)} />}
       {general && !creando && (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {general}
         </p>
       )}
 
       {creando ? (
-        <form method="post" noValidate onSubmit={crear} className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
-          <h2 className="text-lg font-bold">Nuevo usuario</h2>
+        <form method="post" noValidate onSubmit={crear} className="flex flex-col gap-4 rounded-tarjeta border border-linea bg-superficie p-4 sm:p-5">
+          <h2 className="titulo text-[1.35rem]">Nuevo usuario</h2>
           {general && (
-            <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+            <p role="alert" className="rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
               {general}
             </p>
           )}
@@ -134,35 +134,35 @@ export function UsuariosPanel({ usuarios, yo }: { usuarios: UsuarioLista[]; yo: 
           </label>
           <fieldset>
             <legend className="font-medium">Rol</legend>
-            <div className="mt-1 divide-y divide-stone-100 rounded-xl border border-stone-200">
+            <div className="mt-1 divide-y divide-linea rounded-tarjeta border border-linea">
               {ROLES.map((r) => (
                 <label key={r.valor} className="flex min-h-12 cursor-pointer items-start gap-3 px-4 py-2">
                   <input type="radio" name="rol" checked={role === r.valor} onChange={() => setRole(r.valor)} className="mt-1 size-5 accent-[var(--primary)]" />
                   <span>
                     {r.nombre}
-                    <span className="block text-sm text-muted">{r.detalle}</span>
+                    <span className="block text-sm text-tinta-suave">{r.detalle}</span>
                   </span>
                 </label>
               ))}
             </div>
           </fieldset>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={enviando || !hidratado} className="h-12 flex-1 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:flex-none">
+            <button type="submit" disabled={enviando || !hidratado} className="h-12 flex-1 rounded-full bg-acento px-6 font-semibold text-sobre-acento disabled:opacity-50 sm:flex-none">
               {enviando ? "Creando…" : "Crear usuario"}
             </button>
-            <button type="button" onClick={() => setCreando(false)} className="h-12 rounded-full px-5 font-medium text-stone-700 hover:bg-stone-100">
+            <button type="button" onClick={() => setCreando(false)} className="h-12 rounded-full px-5 font-medium text-tinta hover:bg-realce">
               Cancelar
             </button>
           </div>
         </form>
       ) : (
-        <button type="button" onClick={() => setCreando(true)} className="inline-flex h-12 items-center justify-center gap-2 self-start rounded-full bg-primary px-5 font-semibold text-primary-foreground">
+        <button type="button" onClick={() => setCreando(true)} className="inline-flex h-12 items-center justify-center gap-2 self-start rounded-full bg-acento px-5 font-semibold text-sobre-acento">
           <UserPlus className="size-5" aria-hidden />
           Nuevo usuario
         </button>
       )}
 
-      <ul className="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white">
+      <ul className="divide-y divide-linea rounded-tarjeta border border-linea bg-superficie">
         {usuarios.map((u) => {
           const soyYo = u.id === yo;
           return (
@@ -170,10 +170,10 @@ export function UsuariosPanel({ usuarios, yo }: { usuarios: UsuarioLista[]; yo: 
               <div className="min-w-0 flex-1">
                 <p className="font-medium">
                   {u.name}
-                  {soyYo && <span className="ml-2 text-sm font-normal text-muted">(vos)</span>}
-                  {!u.isActive && <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs font-medium">Desactivado</span>}
+                  {soyYo && <span className="ml-2 text-sm font-normal text-tinta-suave">(vos)</span>}
+                  {!u.isActive && <span className="ml-2 rounded-full bg-realce px-2 py-0.5 text-xs font-medium">Desactivado</span>}
                 </p>
-                <p className="truncate text-sm text-muted">{u.email}</p>
+                <p className="truncate text-sm text-tinta-suave">{u.email}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <select
@@ -181,7 +181,7 @@ export function UsuariosPanel({ usuarios, yo }: { usuarios: UsuarioLista[]; yo: 
                   value={u.role}
                   disabled={soyYo || !u.isActive}
                   onChange={(e) => cambiar(u, { role: e.target.value as Rol })}
-                  className="h-11 rounded-xl border border-stone-300 bg-white px-3 disabled:bg-stone-50"
+                  className="h-11 rounded-tarjeta border border-linea bg-superficie px-3 disabled:bg-realce"
                 >
                   {ROLES.map((r) => (
                     <option key={r.valor} value={r.valor}>
@@ -190,7 +190,7 @@ export function UsuariosPanel({ usuarios, yo }: { usuarios: UsuarioLista[]; yo: 
                   ))}
                 </select>
                 {!soyYo && u.isActive && (
-                  <button type="button" onClick={() => restablecer(u)} aria-label={`Contraseña nueva para ${u.name}`} className="grid size-11 place-items-center rounded-full text-stone-600 hover:bg-stone-100">
+                  <button type="button" onClick={() => restablecer(u)} aria-label={`Contraseña nueva para ${u.name}`} className="grid size-11 place-items-center rounded-full text-tinta-suave hover:bg-realce">
                     <KeyRound className="size-5" aria-hidden />
                   </button>
                 )}
@@ -201,7 +201,7 @@ export function UsuariosPanel({ usuarios, yo }: { usuarios: UsuarioLista[]; yo: 
                       if (u.isActive && !window.confirm(`¿Desactivar a ${u.name}? Se cierra su sesión y deja de recibir avisos.`)) return;
                       cambiar(u, { isActive: !u.isActive });
                     }}
-                    className={`h-11 rounded-full px-4 text-sm font-medium ${u.isActive ? "border border-red-200 text-red-700" : "bg-stone-100 text-stone-700"}`}
+                    className={`h-11 rounded-full px-4 text-sm font-medium ${u.isActive ? "border border-red-200 text-red-700" : "border border-linea bg-superficie text-tinta"}`}
                   >
                     {u.isActive ? "Desactivar" : "Reactivar"}
                   </button>

@@ -1,3 +1,4 @@
+import { lineaDireccion } from "@/modulos/pedidos/direccion";
 import type { ContactoPedido } from "@/modulos/whatsapp/mensajes";
 
 /**
@@ -8,21 +9,22 @@ import type { ContactoPedido } from "@/modulos/whatsapp/mensajes";
 export type DatosCliente = {
   name: string;
   phone: string;
-  street: string;
-  number: string;
   neighborhood: string;
-  unit: string;
+  /** Manzana y casa, o avenida y altura. */
+  street: string;
   reference: string;
 };
 
-export const DATOS_VACIOS: DatosCliente = { name: "", phone: "", street: "", number: "", neighborhood: "", unit: "", reference: "" };
+export const DATOS_VACIOS: DatosCliente = { name: "", phone: "", neighborhood: "", street: "", reference: "" };
 
 const CLAVE = "cliente";
 
 export function leerDatosCliente(): DatosCliente {
   try {
-    const guardado = JSON.parse(window.localStorage.getItem(CLAVE) ?? "null") as Partial<DatosCliente> | null;
+    const guardado = JSON.parse(window.localStorage.getItem(CLAVE) ?? "null") as (Partial<DatosCliente> & { number?: string; unit?: string }) | null;
     if (!guardado || typeof guardado !== "object") return DATOS_VACIOS;
+    // Antes se guardaban calle, altura y piso por separado: se juntan en la dirección.
+    if (guardado.number || guardado.unit) guardado.street = lineaDireccion({ ...guardado, street: guardado.street ?? "" }).slice(0, 80);
     return Object.fromEntries(
       Object.entries(DATOS_VACIOS).map(([k, v]) => [k, typeof guardado[k as keyof DatosCliente] === "string" ? guardado[k as keyof DatosCliente] : v]),
     ) as DatosCliente;

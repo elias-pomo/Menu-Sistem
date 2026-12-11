@@ -40,7 +40,7 @@ export type AjustesEditables = {
   puede: { datos: boolean; horarios: boolean; envioYPagos: boolean };
 };
 
-const CAMPO = "h-12 w-full rounded-xl border border-stone-300 bg-white px-4 disabled:bg-stone-50 disabled:text-stone-500";
+const CAMPO = "h-12 w-full rounded-tarjeta border border-linea bg-superficie px-4 disabled:bg-realce disabled:text-tinta-suave";
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 // La semana arranca el lunes, como la piensa un local.
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
@@ -97,20 +97,20 @@ function Seccion(props: {
         e.preventDefault();
         props.onGuardar();
       }}
-      className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5"
+      className="rounded-tarjeta border border-linea bg-superficie p-4 sm:p-5"
     >
-      <h2 className="text-lg font-bold">{props.titulo}</h2>
-      <p className="mt-0.5 text-sm text-muted">{props.editable ? props.detalle : `${props.detalle} Lo puede cambiar ${props.quien}.`}</p>
+      <h2 className="titulo text-[1.35rem]">{props.titulo}</h2>
+      <p className="mt-0.5 text-sm text-tinta-suave">{props.editable ? props.detalle : `${props.detalle} Lo puede cambiar ${props.quien}.`}</p>
       <fieldset disabled={!props.editable} className="mt-4 flex flex-col gap-4">
         {props.children}
       </fieldset>
       {props.mensaje && (
-        <p role={props.mensaje.tipo === "error" ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm ${props.mensaje.tipo === "error" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>
+        <p role={props.mensaje.tipo === "error" ? "alert" : "status"} className={`mt-4 rounded-tarjeta px-4 py-3 text-sm ${props.mensaje.tipo === "error" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>
           {props.mensaje.texto}
         </p>
       )}
       {props.editable && (
-        <button type="submit" disabled={props.enviando || !hidratado} className="mt-4 h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto">
+        <button type="submit" disabled={props.enviando || !hidratado} className="mt-4 h-12 w-full rounded-full bg-acento px-6 font-semibold text-sobre-acento disabled:opacity-50 sm:w-auto">
           {props.enviando ? "Guardando…" : "Guardar"}
         </button>
       )}
@@ -124,7 +124,7 @@ function Interruptor({ checked, onChange, children, detalle }: { checked: boolea
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-5 shrink-0 accent-[var(--primary)]" />
       <span>
         {children}
-        {detalle && <span className="block text-sm text-muted">{detalle}</span>}
+        {detalle && <span className="block text-sm text-tinta-suave">{detalle}</span>}
       </span>
     </label>
   );
@@ -133,7 +133,7 @@ function Interruptor({ checked, onChange, children, detalle }: { checked: boolea
 export function AjustesNegocio({ ajustes }: { ajustes: AjustesEditables }) {
   return (
     <div className="flex flex-col gap-5">
-      <a href={`/${ajustes.slug}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 self-start rounded-full bg-stone-100 px-4 text-sm font-medium text-stone-700">
+      <a href={`/${ajustes.slug}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 self-start rounded-full bg-realce px-4 text-sm font-medium text-tinta">
         <ExternalLink className="size-4" aria-hidden />
         Ver el menú como cliente
       </a>
@@ -173,13 +173,13 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
       </label>
       <label className="block">
         <span className="font-medium">Dirección</span>
-        <span className="ml-2 text-sm text-muted">Opcional, para el retiro</span>
+        <span className="ml-2 text-sm text-tinta-suave">Opcional, para el retiro</span>
         <input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={160} className={`mt-1 ${CAMPO}`} />
         {s.error("address")}
       </label>
       <label className="block">
         <span className="font-medium">WhatsApp del local</span>
-        <span className="ml-2 text-sm text-muted">Opcional</span>
+        <span className="ml-2 text-sm text-tinta-suave">Opcional</span>
         <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" autoComplete="off" placeholder="381 555 1234" className={`mt-1 ${CAMPO}`} />
         {s.error("whatsapp")}
       </label>
@@ -192,11 +192,11 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
       </Interruptor>
       <div>
         <span className="font-medium">Logo</span>
-        <span className="ml-2 text-sm text-muted">Opcional</span>
+        <span className="ml-2 text-sm text-tinta-suave">Opcional</span>
         <div className="mt-2">{ajustes.puede.datos ? <SubirFoto url={logoUrl} onCambio={setLogoUrl} /> : logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- vista previa del logo subido
-            <img src={logoUrl} alt="Logo del local" className="size-20 rounded-xl object-cover" />
-          ) : <p className="text-sm text-muted">Sin logo</p>}</div>
+            <img src={logoUrl} alt="Logo del local" className="size-20 rounded-tarjeta object-cover" />
+          ) : <p className="text-sm text-tinta-suave">Sin logo</p>}</div>
         {s.error("logoUrl")}
       </div>
       <fieldset>
@@ -205,22 +205,22 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
           {ESTILOS_MENU.map((estilo) => (
             <label
               key={estilo}
-              className={`flex cursor-pointer flex-col gap-2 rounded-2xl border-2 p-3 has-[:disabled]:cursor-default ${menuStyle === estilo ? "border-primary" : "border-stone-200"}`}
+              className={`flex cursor-pointer flex-col gap-2 rounded-tarjeta border-2 p-3 has-[:disabled]:cursor-default ${menuStyle === estilo ? "border-acento" : "border-linea"}`}
             >
               <input type="radio" name="menuStyle" value={estilo} checked={menuStyle === estilo} onChange={() => setMenuStyle(estilo)} className="sr-only" />
               <MuestraEstilo estilo={estilo} color={primaryColor} />
               <span className="font-medium">{DESCRIPCION_ESTILO[estilo].nombre}</span>
-              <span className="text-sm text-muted">{DESCRIPCION_ESTILO[estilo].para}</span>
+              <span className="text-sm text-tinta-suave">{DESCRIPCION_ESTILO[estilo].para}</span>
             </label>
           ))}
         </div>
         {s.error("menuStyle")}
       </fieldset>
       <label className="flex items-center gap-3">
-        <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="h-12 w-16 cursor-pointer rounded-xl border border-stone-300 bg-white p-1" />
+        <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="h-12 w-16 cursor-pointer rounded-tarjeta border border-linea bg-superficie p-1" />
         <span>
           <span className="font-medium">Color principal</span>
-          <span className="block text-sm text-muted">Botones y detalles del menú. El texto encima se ajusta solo para que se lea.</span>
+          <span className="block text-sm text-tinta-suave">Botones y detalles del menú. El texto encima se ajusta solo para que se lea.</span>
         </span>
       </label>
       {s.error("primaryColor")}
@@ -238,7 +238,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
 function MuestraEstilo({ estilo, color }: { estilo: EstiloMenu; color: string }) {
   const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]" }[estilo];
   return (
-    <span aria-hidden className={`flex h-20 flex-col justify-between rounded-xl p-3 ${fondo}`}>
+    <span aria-hidden className={`flex h-20 flex-col justify-between rounded-tarjeta p-3 ${fondo}`}>
       <span className={estilo === "NOCTURNO" ? "font-bold uppercase tracking-tight" : estilo === "MANTEL" ? "font-serif text-lg italic" : "font-semibold"}>
         {DESCRIPCION_ESTILO[estilo].nombre}
       </span>
@@ -287,21 +287,21 @@ function SeccionHorarios({ ajustes }: { ajustes: AjustesEditables }) {
       mensaje={errorLocal ? { tipo: "error", texto: errorLocal } : s.mensaje}
       onGuardar={guardar}
     >
-      <ul className="divide-y divide-stone-100">
+      <ul className="divide-y divide-linea">
         {ORDEN_DIAS.map((dia) => {
           const delDia = franjas.filter((f) => f.weekday === dia);
           return (
             <li key={dia} className="py-3 first:pt-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{DIAS[dia]}</span>
-                {delDia.length === 0 && <span className="text-sm text-muted">Cerrado</span>}
+                {delDia.length === 0 && <span className="text-sm text-tinta-suave">Cerrado</span>}
               </div>
               {delDia.map((f) => (
                 <div key={f.clave} className="mt-2 flex items-center gap-2">
                   <input type="time" aria-label={`${DIAS[dia]}, abre`} value={f.abre} onChange={(e) => cambiar(f.clave, { abre: e.target.value })} className={`${CAMPO} min-w-0`} />
-                  <span className="text-muted">a</span>
+                  <span className="text-tinta-suave">a</span>
                   <input type="time" aria-label={`${DIAS[dia]}, cierra`} value={f.cierra} onChange={(e) => cambiar(f.clave, { cierra: e.target.value })} className={`${CAMPO} min-w-0`} />
-                  <button type="button" aria-label={`Quitar franja del ${DIAS[dia].toLowerCase()}`} onClick={() => setFranjas((fs) => fs.filter((x) => x.clave !== f.clave))} className="grid size-11 shrink-0 place-items-center rounded-full text-stone-500 hover:bg-stone-100">
+                  <button type="button" aria-label={`Quitar franja del ${DIAS[dia].toLowerCase()}`} onClick={() => setFranjas((fs) => fs.filter((x) => x.clave !== f.clave))} className="grid size-11 shrink-0 place-items-center rounded-full text-tinta-suave hover:bg-realce">
                     <Trash2 className="size-4" aria-hidden />
                   </button>
                 </div>
@@ -309,7 +309,7 @@ function SeccionHorarios({ ajustes }: { ajustes: AjustesEditables }) {
               <button
                 type="button"
                 onClick={() => setFranjas((fs) => [...fs, { clave: siguienteClave++, weekday: dia, abre: delDia.length ? "20:00" : "11:00", cierra: delDia.length ? "23:30" : "15:00" }])}
-                className="mt-2 inline-flex h-11 items-center gap-1 rounded-full px-3 text-sm font-medium text-primary hover:bg-stone-100"
+                className="mt-2 inline-flex h-11 items-center gap-1 rounded-full px-3 text-sm font-medium text-tinta hover:bg-realce"
               >
                 <Plus className="size-4" aria-hidden />
                 {delDia.length ? "Agregar otro turno" : "Agregar horario"}
@@ -365,20 +365,20 @@ function SeccionEnvioYPagos({ ajustes }: { ajustes: AjustesEditables }) {
           <label className="block">
             <span className="font-medium">Costo de envío</span>
             <div className="relative mt-1">
-              <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-muted">$</span>
+              <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-tinta-suave">$</span>
               <input value={envio} onChange={(e) => setEnvio(e.target.value)} inputMode="decimal" className={`${CAMPO} pl-8`} />
             </div>
-            {envioCents !== null && <p className="mt-1 text-sm text-muted">{envioCents ? formatearPesos(envioCents) : "Envío gratis"}</p>}
+            {envioCents !== null && <p className="mt-1 text-sm text-tinta-suave">{envioCents ? formatearPesos(envioCents) : "Envío gratis"}</p>}
             {s.error("deliveryFeeCents")}
           </label>
         )}
         <label className="block">
           <span className="font-medium">Pedido mínimo</span>
           <div className="relative mt-1">
-            <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-muted">$</span>
+            <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-tinta-suave">$</span>
             <input value={minimo} onChange={(e) => setMinimo(e.target.value)} inputMode="decimal" className={`${CAMPO} pl-8`} />
           </div>
-          {minimoCents !== null && <p className="mt-1 text-sm text-muted">{minimoCents ? `${formatearPesos(minimoCents)}, sin contar el envío` : "Sin mínimo"}</p>}
+          {minimoCents !== null && <p className="mt-1 text-sm text-tinta-suave">{minimoCents ? `${formatearPesos(minimoCents)}, sin contar el envío` : "Sin mínimo"}</p>}
           {s.error("minOrderCents")}
         </label>
       </div>
@@ -404,7 +404,7 @@ function SeccionEnvioYPagos({ ajustes }: { ajustes: AjustesEditables }) {
           </label>
           <label className="block">
             <span className="font-medium">Titular</span>
-            <span className="ml-2 text-sm text-muted">Opcional</span>
+            <span className="ml-2 text-sm text-tinta-suave">Opcional</span>
             <input value={transferHolder} onChange={(e) => setHolder(e.target.value)} maxLength={80} className={`mt-1 ${CAMPO}`} />
             {s.error("transferHolder")}
           </label>

@@ -516,7 +516,8 @@ async function crearDemo(demo: Demo, passwordHash: string) {
 
 const NOMBRES = ["Ana Pérez", "Juan Gómez", "María López", "Carlos Díaz", "Lucía Romero", "Martín Sosa", "Sofía Herrera", "Diego Medina", "Valentina Ruiz", "Facundo Castro", "Camila Juárez", "Nicolás Paz"];
 const BARRIOS = ["Centro", "Barrio Norte", "Barrio Sur", "Villa Luján", "Yerba Buena", "Ciudadela"];
-const CALLES = ["Mendoza", "San Martín", "Muñecas", "Laprida", "Crisóstomo Álvarez", "Junín", "Lamadrid"];
+const AVENIDAS = ["Av. Mate de Luna", "Av. Alem", "Av. Belgrano", "Av. Roca"];
+const direccionDemo = () => (azar(4) === 0 ? `${elegir(AVENIDAS)} ${100 + azar(2400)}` : `Manzana ${1 + azar(20)}, casa ${1 + azar(30)}`);
 const MOTIVOS = ["OUT_OF_STOCK", "OUT_OF_ZONE", "CUSTOMER_REQUEST", "CLOSED", "DUPLICATE"] as const;
 const ALFABETO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
@@ -639,7 +640,7 @@ async function crearPedidos(demo: Demo, businessId: NegocioId, timezone: string,
         customerPhone: `+549381555${String(1000 + azar(9000))}`,
         address:
           fulfillment === "DELIVERY"
-            ? { street: elegir(CALLES), number: String(100 + azar(2400)), neighborhood: elegir(BARRIOS), unit: azar(4) === 0 ? `${1 + azar(8)}${elegir(["A", "B", "C"])}` : null, reference: azar(5) === 0 ? "Portón negro" : null }
+            ? { street: direccionDemo(), neighborhood: elegir(BARRIOS), reference: azar(5) === 0 ? "Portón negro" : null }
             : undefined,
         note: azar(8) === 0 ? "Tocar timbre" : null,
         paymentMethod,

@@ -160,13 +160,13 @@ describe.skipIf(!hayBase)("crear pedido (integración)", () => {
   }, 60_000);
 
   it("el seguimiento no muestra teléfono ni dirección y no se puede ver desde otro negocio (RF-017)", async () => {
-    const delivery = pedido({ fulfillment: "DELIVERY", address: { street: "Calle Falsa", number: "742", neighborhood: "Centro", reference: "portón negro" } });
+    const delivery = pedido({ fulfillment: "DELIVERY", address: { street: "Manzana 5, casa 12", neighborhood: "Centro", reference: "portón negro" } });
     const { pedido: creado } = await crear(delivery);
     const seguimiento = await obtenerSeguimiento("la-esquina", creado.token, null);
     expect(seguimiento).toMatchObject({ code: creado.code, status: "PENDING", barrio: "Centro", mensaje: "Pedido enviado. Falta que el local lo confirme." });
     const texto = JSON.stringify(seguimiento);
     expect(texto).not.toContain(delivery.customer.phone);
-    expect(texto).not.toContain("Calle Falsa");
+    expect(texto).not.toContain("Manzana 5");
     expect(texto).not.toContain("portón");
     expect(await obtenerSeguimiento("don-pepe", creado.token, null)).toBeNull();
     expect(await obtenerSeguimiento("la-esquina", `${creado.token.slice(0, 21)}x`, null)).toBeNull();
@@ -229,6 +229,6 @@ describe("esquema del pedido", () => {
     expect(sinDireccion.error?.issues[0].path).toEqual(["address", "street"]);
     expect(PedidoNuevo.safeParse({ ...base, customer: { name: "Ana", phone: "12345" } }).success).toBe(false);
     expect(PedidoNuevo.safeParse({ ...base, totalCents: 1 }).success).toBe(false);
-    expect(PedidoNuevo.safeParse({ ...base, address: { street: " ", number: "1", neighborhood: "x" }, fulfillment: "DELIVERY" }).success).toBe(false);
+    expect(PedidoNuevo.safeParse({ ...base, address: { street: " ", neighborhood: "x" }, fulfillment: "DELIVERY" }).success).toBe(false);
   });
 });

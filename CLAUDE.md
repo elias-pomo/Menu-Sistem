@@ -85,6 +85,13 @@ identifica por su `slug` (`/{slug}`).
   funciones estables); sin foto lleva un ícono según nombre y categoría (`icono-producto.ts`). Barra del carrito en `barra-caramelo.tsx`; el carrito es un ticket
   (`.ticket`, `.perforado`, `.minimo` en globals.css). La foto sale de `category.image_url` (panel, Menú) o del primer producto con foto. Las listas aparecen con
   `use-aparicion.ts`, que oculta recién en el navegador: nunca poner `opacity: 0` en el HTML del servidor. Fotos CC0 en `public/demos/ada`.
+- Dirección de entrega: el cliente completa Barrio, Dirección (`street`: manzana y casa, o avenida y altura) y Referencia. `number` y
+  `unit` solo quedan por pedidos viejos; para mostrarla, `lineaDireccion` (`pedidos/direccion.ts`, puro).
+- Estética del panel: `MarcoPanel` (`componentes/panel/marco-panel.tsx`) aplica al panel el estilo, las fuentes y el color del local, los
+  mismos del menú público. En el panel usar solo los tokens (`bg-superficie`, `bg-realce`, `text-tinta`, `text-tinta-suave`, `border-linea`,
+  `bg-acento`, `rounded-tarjeta`, `.titulo`), nunca `stone-*` ni `bg-white`; `red`, `emerald` y `amber` se dan vuelta solos en Nocturno
+  (globals.css). El acento puede ser muy claro: no usarlo como color de texto. El ingreso recuerda el último local en `localStorage`
+  (`panel:aspecto`). Prueba: `tests/e2e/panel-estetica.spec.ts`.
 - Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos) carga 5 locales
   ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe`, `demo-market` y `demo-ada`, los dos últimos en `prisma/demo-market.ts`) con usuarios
   `dueno|encargado|personal@<slug>.test` (`DEMO_PASSWORD`) e historial de pedidos. Recorrido de prueba en `docs/demos.md`.
@@ -125,7 +132,7 @@ identifica por su `slug` (`/{slug}`).
 - `src/app/api/v1`: rutas finas (validar con Zod, llamar al servicio, responder). Sin reglas de negocio.
 - `src/modulos/*`: reglas de negocio. Un módulo importa de otro por su `index.ts`. Excepción: los archivos
   puros que también usa el navegador (`pedidos/calculo`, `pedidos/estados`, `autenticacion/permisos`,
-  `negocio/horarios`, `negocio/alcance`, `menu/estilos`, `menu/planilla`, `pedidos/motivos`, `pedidos/peso`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
+  `negocio/horarios`, `negocio/alcance`, `menu/estilos`, `menu/planilla`, `pedidos/motivos`, `pedidos/peso`, `pedidos/direccion`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
 - **Multi-negocio:** los repositorios exigen un `NegocioId` (tipo con marca, `negocio/alcance.ts`). Solo sale de la
   sesión (`validarSesion`) o del slug resuelto en el servidor (`obtenerNegocioPorSlug`). Nunca del cuerpo de la solicitud.
   Consultas por ID: siempre con `businessId` en el WHERE; si no coincide, 404 (no 403).

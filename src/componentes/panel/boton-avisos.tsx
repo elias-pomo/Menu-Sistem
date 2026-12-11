@@ -38,7 +38,7 @@ export function BotonAvisos({ clavePublica }: { clavePublica: string | null }) {
   if (!clavePublica || estado === "no-soportado") return null;
   if (estado === "instalar-en-iphone") {
     return (
-      <p className="flex w-full items-start gap-2 rounded-xl bg-stone-100 px-4 py-3 text-sm text-stone-700">
+      <p className="flex w-full items-start gap-2 rounded-tarjeta bg-realce px-4 py-3 text-sm text-tinta">
         <Smartphone className="mt-0.5 size-4 shrink-0" aria-hidden />
         Para recibir avisos en iPhone, instalá el panel: tocá Compartir y después “Agregar a inicio”. Abrilo desde ese ícono y activá los avisos.
       </p>
@@ -93,22 +93,22 @@ export function BotonAvisos({ clavePublica }: { clavePublica: string | null }) {
         {ocupado ? "Un momento…" : ETIQUETA[estado]}
       </button>
       {activo && (
-        <button type="button" onClick={probar} disabled={ocupado} className="inline-flex h-11 items-center rounded-full bg-stone-100 px-4 text-sm font-medium text-stone-700 disabled:opacity-60">
+        <button type="button" onClick={probar} disabled={ocupado} className="inline-flex h-11 items-center rounded-full bg-realce px-4 text-sm font-medium text-tinta disabled:opacity-60">
           Probar aviso
         </button>
       )}
       {prueba && (
-        <p role="status" className="w-full rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <p role="status" className="w-full rounded-tarjeta bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {prueba}
         </p>
       )}
       {estado === "bloqueado" && (
-        <p className="w-full rounded-xl bg-stone-100 px-4 py-3 text-sm text-stone-700">
+        <p className="w-full rounded-tarjeta bg-realce px-4 py-3 text-sm text-tinta">
           Las notificaciones están bloqueadas para este sitio. Habilitalas en la configuración del navegador.
         </p>
       )}
       {error && (
-        <p role="alert" className="w-full rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="w-full rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </p>
       )}

@@ -100,7 +100,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
       customer: { name: datos.name, phone: datos.phone },
       address:
         entrega === "DELIVERY"
-          ? { street: datos.street, number: datos.number, neighborhood: datos.neighborhood, unit: datos.unit || null, reference: datos.reference || null }
+          ? { neighborhood: datos.neighborhood, street: datos.street, reference: datos.reference || null }
           : null,
       payment: { method: pago, changeFor: efectivo && pagoCon ? pesosACentavos(pagoCon) : null },
       note: nota || null,
@@ -113,7 +113,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
         guardarContactoDelPedido(datosRespuesta.order.token, {
           name: datos.name,
           phone: datos.phone,
-          address: entrega === "DELIVERY" ? { street: datos.street, number: datos.number, neighborhood: datos.neighborhood, unit: datos.unit, reference: datos.reference } : null,
+          address: entrega === "DELIVERY" ? { neighborhood: datos.neighborhood, street: datos.street, reference: datos.reference } : null,
           note: nota,
           changeForCents: cuerpo.payment.changeFor,
         });
@@ -242,31 +242,40 @@ function Formulario({ menu }: { menu: MenuPublico }) {
         </fieldset>
 
         {entrega === "DELIVERY" && (
-          <fieldset className="grid grid-cols-3 gap-3">
-            <legend className={`col-span-3 ${LEYENDA}`}>Dirección de entrega</legend>
-            <label className="col-span-2 block">
-              <span className="text-[14px] font-medium text-tinta">Calle</span>
-              <input value={datos.street} onChange={cambiar("street")} autoComplete="address-line1" maxLength={80} className={campo} />
-              {errorDe("address.street")}
-            </label>
+          <fieldset className="flex flex-col gap-4">
+            <legend className={LEYENDA}>¿A dónde lo llevamos?</legend>
             <label className="block">
-              <span className="text-[14px] font-medium text-tinta">Altura</span>
-              <input value={datos.number} onChange={cambiar("number")} inputMode="numeric" maxLength={10} className={campo} />
-              {errorDe("address.number")}
-            </label>
-            <label className="col-span-2 block">
               <span className="text-[14px] font-medium text-tinta">Barrio</span>
-              <input value={datos.neighborhood} onChange={cambiar("neighborhood")} maxLength={60} className={campo} />
+              <input
+                value={datos.neighborhood}
+                onChange={cambiar("neighborhood")}
+                autoComplete="address-level3"
+                maxLength={60}
+                className={campo}
+                aria-describedby={campos["address.neighborhood"] ? "error-address.neighborhood" : undefined}
+              />
               {errorDe("address.neighborhood")}
             </label>
             <label className="block">
-              <span className="text-[14px] font-medium text-tinta">Piso/depto</span>
-              <input value={datos.unit} onChange={cambiar("unit")} maxLength={20} className={campo} />
+              <span className="text-[14px] font-medium text-tinta">Dirección</span>
+              <input
+                value={datos.street}
+                onChange={cambiar("street")}
+                autoComplete="address-line1"
+                maxLength={80}
+                placeholder="Manzana 5, casa 12"
+                className={campo}
+                aria-describedby={campos["address.street"] ? "error-address.street" : undefined}
+              />
+              <span className="mt-1.5 block text-[14px] text-tinta-suave">
+                Manzana y casa, o avenida y altura.
+              </span>
+              {errorDe("address.street")}
             </label>
-            <label className="col-span-3 block">
-              <span className="text-[14px] font-medium text-tinta">Referencias</span>
+            <label className="block">
+              <span className="text-[14px] font-medium text-tinta">Referencia</span>
               <span className="ml-2 text-[14px] text-tinta-suave">Opcional</span>
-              <input value={datos.reference} onChange={cambiar("reference")} maxLength={120} placeholder="Portón negro, timbre 2" className={campo} />
+              <input value={datos.reference} onChange={cambiar("reference")} maxLength={120} placeholder="Portón negro, frente a la plaza" className={campo} />
             </label>
           </fieldset>
         )}

@@ -110,10 +110,18 @@ test("el cliente busca, arma el carrito con peso y manda el pedido por WhatsApp"
 
   const sufijo = String(Date.now()).slice(-4);
   await page.getByText("Delivery", { exact: true }).click();
+  // Sin dirección no se confirma, y lo dice en cada campo. La guardada con el formato anterior se junta en un campo.
+  await expect(page.getByLabel(/Altura|Calle|Piso/)).toHaveCount(0);
+  await page.getByRole("button", { name: /Confirmar pedido/ }).click();
+  await expect(page.getByText("Ingresá el barrio.")).toBeVisible();
+  await expect(page.getByText("Ingresá la dirección.")).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("cliente", JSON.stringify({ street: "Mendoza", number: "1200", unit: "2B", neighborhood: "Centro" })));
+  await page.reload();
+  await page.getByText("Delivery", { exact: true }).click();
+  await expect(page.getByLabel("Dirección")).toHaveValue("Mendoza 1200, 2B");
   await page.getByLabel("Nombre").fill("Ana Market");
   await page.getByLabel("Celular").fill(`381 558 ${sufijo}`);
-  await page.getByLabel("Calle").fill("Mendoza");
-  await page.getByLabel("Altura").fill("1200");
+  await page.getByLabel("Dirección").fill("Manzana 5, casa 12");
   await page.getByLabel("Barrio").fill("Centro");
   await page.getByLabel(/¿Con cuánto pagás\?/).fill("20.000");
   await page.getByRole("button", { name: /Confirmar pedido/ }).click();
@@ -126,7 +134,7 @@ test("el cliente busca, arma el carrito con peso y manda el pedido por WhatsApp"
   expect(texto).toContain("• 2× Lavandina 1 L: $ 3.000");
   expect(texto).toContain("• 300 g Jamón cocido: $ 4.440\n   Cortado fino");
   expect(texto).toContain("*Total: $ 12.340*");
-  expect(texto).toContain("*Entrega:* Mendoza 1200, Centro");
+  expect(texto).toContain("*Entrega:* Centro, Manzana 5, casa 12");
   expect(texto).toContain("*Pago:* Efectivo, paga con $ 20.000");
   await accesible(page, "seguimiento con WhatsApp");
 
@@ -140,7 +148,7 @@ test("el cliente busca, arma el carrito con peso y manda el pedido por WhatsApp"
   await otro.goto(page.url());
   await expect(otro.getByLabel(/^Código/)).toBeVisible();
   await expect(otro.getByRole("link", { name: /Enviar pedido por WhatsApp/ })).toHaveCount(0);
-  await expect(otro.getByText("Mendoza")).toHaveCount(0);
+  await expect(otro.getByText("Manzana 5")).toHaveCount(0);
 
   const token = new URL(page.url()).pathname.split("/").at(-1);
   const items = await sql("SELECT i.product_name, i.quantity, i.sale_unit FROM order_item i JOIN customer_order o ON o.id = i.order_id WHERE o.public_token = $1 ORDER BY i.position", [token]);

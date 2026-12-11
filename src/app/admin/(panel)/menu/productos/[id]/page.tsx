@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Editar producto" };
 
 export default function PaginaEditarProducto({ params }: PageProps<"/admin/menu/productos/[id]">) {
   return (
-    <Suspense fallback={<p className="text-muted">Cargando…</p>}>
+    <Suspense fallback={<p className="text-tinta-suave">Cargando…</p>}>
       <Contenido params={params} />
     </Suspense>
   );

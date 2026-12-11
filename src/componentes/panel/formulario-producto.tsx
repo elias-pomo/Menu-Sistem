@@ -100,7 +100,7 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
     }
   }
 
-  const campo = "h-12 w-full rounded-xl border border-stone-300 bg-white px-4";
+  const campo = "h-12 w-full rounded-tarjeta border border-linea bg-superficie px-4";
   const error = (clave: string) =>
     errores[clave] && (
       <p className="mt-1 text-sm text-red-700" id={`error-${clave}`}>
@@ -111,14 +111,14 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
   return (
     <form method="post" onSubmit={guardar} className="flex flex-col gap-5" noValidate>
       <div className="flex items-center gap-2">
-        <Link href="/admin/menu" aria-label="Volver al menú" className="-ml-2 grid size-11 place-items-center rounded-full hover:bg-stone-100">
+        <Link href="/admin/menu" aria-label="Volver al menú" className="-ml-2 grid size-11 place-items-center rounded-full hover:bg-realce">
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
-        <h1 className="text-2xl font-bold">{producto ? "Editar producto" : "Nuevo producto"}</h1>
+        <h1 className="titulo text-[1.9rem]">{producto ? "Editar producto" : "Nuevo producto"}</h1>
       </div>
 
       {general && (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {general}
         </p>
       )}
@@ -144,11 +144,11 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
         <label className="block">
           <span className="font-medium">{porPeso ? "Precio por kilo" : "Precio"}</span>
           <div className="relative mt-1">
-            <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-muted">$</span>
+            <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-tinta-suave">$</span>
             <input value={precio} onChange={(e) => setPrecio(e.target.value)} inputMode="decimal" placeholder="9.500" className={`${campo} pl-8`} />
           </div>
           {precioEscrito !== null && precio && (
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-sm text-tinta-suave">
               Se muestra como {formatearPesos(precioEscrito)}
               {porPeso && " el kilo"}
             </p>
@@ -164,12 +164,12 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
             <option value="UNIT">Por unidad</option>
             <option value="WEIGHT">Por peso (kilo)</option>
           </select>
-          {porPeso && <p className="mt-1 text-sm text-muted">El cliente elige de a 50 g, hasta 5 kg.</p>}
+          {porPeso && <p className="mt-1 text-sm text-tinta-suave">El cliente elige de a 50 g, hasta 5 kg.</p>}
           {error("saleUnit")}
         </label>
         <label className="block">
           <span className="font-medium">Código</span>
-          <span className="ml-2 text-sm text-muted">Opcional, de barras o propio</span>
+          <span className="ml-2 text-sm text-tinta-suave">Opcional, de barras o propio</span>
           <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoComplete="off" className={`mt-1 ${campo}`} />
           {error("code")}
         </label>
@@ -177,14 +177,14 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
 
       <label className="block">
         <span className="font-medium">Descripción</span>
-        <span className="ml-2 text-sm text-muted">Opcional</span>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} rows={3} className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" />
+        <span className="ml-2 text-sm text-tinta-suave">Opcional</span>
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} rows={3} className="mt-1 w-full rounded-tarjeta border border-linea bg-superficie px-4 py-3" />
         {error("description")}
       </label>
 
       <div>
         <span className="font-medium">Foto</span>
-        <span className="ml-2 text-sm text-muted">Opcional</span>
+        <span className="ml-2 text-sm text-tinta-suave">Opcional</span>
         <div className="mt-2">
           <SubirFoto url={imageUrl} onCambio={setImageUrl} />
         </div>
@@ -193,7 +193,7 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
 
       <label className="block">
         <span className="font-medium">Etiquetas</span>
-        <span className="ml-2 text-sm text-muted">Separadas por coma, hasta 5 (ej.: nuevo, picante)</span>
+        <span className="ml-2 text-sm text-tinta-suave">Separadas por coma, hasta 5 (ej.: nuevo, picante)</span>
         <input value={tags} onChange={(e) => setTags(e.target.value)} className={`mt-1 ${campo}`} />
         {error("tags")}
       </label>
@@ -201,13 +201,13 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
       <fieldset>
         <legend className="font-medium">Grupos de opciones</legend>
         {porPeso ? (
-          <p className="mt-1 text-sm text-muted">Un producto por peso no lleva opciones: el cliente puede aclarar cómo lo quiere en la nota.</p>
+          <p className="mt-1 text-sm text-tinta-suave">Un producto por peso no lleva opciones: el cliente puede aclarar cómo lo quiere en la nota.</p>
         ) : grupos.length === 0 ? (
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-tinta-suave">
             No hay grupos todavía. <Link href="/admin/menu/opciones" className="underline">Crear uno</Link>
           </p>
         ) : (
-          <div className="mt-2 divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">
+          <div className="mt-2 divide-y divide-linea rounded-tarjeta border border-linea bg-superficie">
             {grupos.map((g) => (
               <label key={g.id} className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2">
                 <input
@@ -218,7 +218,7 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
                 />
                 <span className="flex-1">
                   {g.name}
-                  <span className="block text-sm text-muted">{g.detalle}</span>
+                  <span className="block text-sm text-tinta-suave">{g.detalle}</span>
                 </span>
               </label>
             ))}
@@ -228,7 +228,7 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
       </fieldset>
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={enviando || !hidratado} className="h-12 flex-1 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50">
+        <button type="submit" disabled={enviando || !hidratado} className="h-12 flex-1 rounded-full bg-acento px-6 font-semibold text-sobre-acento disabled:opacity-50">
           {enviando ? "Guardando…" : "Guardar"}
         </button>
         {producto && (

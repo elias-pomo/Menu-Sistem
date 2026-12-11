@@ -51,7 +51,7 @@ export type DatosPedidoNuevo = {
   fulfillment: "PICKUP" | "DELIVERY";
   customerName: string;
   customerPhone: string;
-  address?: { street: string; number: string; neighborhood: string; unit?: string | null; reference?: string | null };
+  address?: { street: string; number?: string | null; neighborhood: string; unit?: string | null; reference?: string | null };
   note: string | null;
   paymentMethod: "CASH" | "TRANSFER";
   cashChangeForCents: number | null;
@@ -78,7 +78,8 @@ export async function insertarPedido(tx: Tx, businessId: NegocioId, datos: Datos
       customerName: datos.customerName,
       customerPhone: datos.customerPhone,
       addressStreet: datos.address?.street ?? null,
-      addressNumber: datos.address?.number ?? null,
+      // La base lo exige en delivery (CHECK): vacío cuando la dirección va entera en `street`.
+      addressNumber: datos.address ? (datos.address.number ?? "") : null,
       addressNeighborhood: datos.address?.neighborhood ?? null,
       addressUnit: datos.address?.unit ?? null,
       addressReference: datos.address?.reference ?? null,

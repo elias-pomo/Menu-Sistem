@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Ajustes" };
 /** Datos del local, horarios, envío y pagos (RF-034, RF-035). */
 export default function PaginaAjustes() {
   return (
-    <Suspense fallback={<p className="text-muted">Cargando…</p>}>
+    <Suspense fallback={<p className="text-tinta-suave">Cargando…</p>}>
       <Contenido />
     </Suspense>
   );

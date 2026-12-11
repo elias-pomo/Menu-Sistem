@@ -74,30 +74,30 @@ export function ImportarProductos({ catalogo }: { catalogo: ProductoExportado[] 
       router.refresh();
     });
 
-  const boton = "inline-flex h-11 items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 text-sm font-medium disabled:opacity-50";
-  const principal = "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50";
+  const boton = "inline-flex h-11 items-center justify-center gap-2 rounded-full border border-linea bg-superficie px-4 text-sm font-medium disabled:opacity-50";
+  const principal = "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-acento px-6 font-semibold text-sobre-acento disabled:opacity-50";
 
   return (
     <section className="flex flex-col gap-5" aria-busy={trabajando}>
       <div className="flex items-center gap-2">
-        <Link href="/admin/menu" aria-label="Volver al menú" className="-ml-2 grid size-11 place-items-center rounded-full hover:bg-stone-100">
+        <Link href="/admin/menu" aria-label="Volver al menú" className="-ml-2 grid size-11 place-items-center rounded-full hover:bg-realce">
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
-        <h1 className="text-2xl font-bold">Importar productos</h1>
+        <h1 className="titulo text-[1.9rem]">Importar productos</h1>
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </p>
       )}
       {listo && (
-        <div role="status" className="rounded-2xl bg-emerald-50 px-4 py-4 text-emerald-950">
+        <div role="status" className="rounded-tarjeta bg-emerald-50 px-4 py-4 text-emerald-950">
           <p className="font-semibold">Importación lista</p>
           <p className="mt-1 text-sm">
             {listo.nuevos} nuevos, {listo.actualizados} actualizados, {listo.sinCambios} sin cambios. El menú ya los muestra.
           </p>
-          <Link href="/admin/menu" className="mt-3 inline-flex h-11 items-center rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white">
+          <Link href="/admin/menu" className="mt-3 inline-flex h-11 items-center rounded-full bg-tinta px-5 text-sm font-semibold text-lienzo">
             Ver productos
           </Link>
         </div>
@@ -107,9 +107,9 @@ export function ImportarProductos({ catalogo }: { catalogo: ProductoExportado[] 
         <Revisar revision={revision} trabajando={trabajando} onImportar={importar} onVolver={() => setRevision(null)} />
       ) : (
         <>
-          <div className="rounded-2xl border border-stone-200 bg-white p-5">
-            <h2 className="font-semibold">Subí tu lista</h2>
-            <p className="mt-1 text-sm text-muted">
+          <div className="rounded-tarjeta border border-linea bg-superficie p-5">
+            <h2 className="titulo text-[1.2rem]">Subí tu lista</h2>
+            <p className="mt-1 text-sm text-tinta-suave">
               Excel (.xlsx) o CSV, con títulos en la primera fila. Hacen falta <strong>Producto</strong> y <strong>Precio</strong>; también leemos Código, Categoría, Se vende (unidad o
               peso) y Descripción. Antes de guardar te mostramos qué va a cambiar.
             </p>
@@ -140,11 +140,11 @@ export function ImportarProductos({ catalogo }: { catalogo: ProductoExportado[] 
             </div>
           </div>
 
-          <div className="rounded-2xl border border-stone-200 bg-white p-5">
+          <div className="rounded-tarjeta border border-linea bg-superficie p-5">
             <label htmlFor="pegar-productos" className="font-semibold">
               O pegala desde Excel
             </label>
-            <p className="mt-1 text-sm text-muted">Seleccioná las celdas con los títulos, copialas y pegalas acá.</p>
+            <p className="mt-1 text-sm text-tinta-suave">Seleccioná las celdas con los títulos, copialas y pegalas acá.</p>
             <textarea
               id="pegar-productos"
               value={pegado}
@@ -152,7 +152,7 @@ export function ImportarProductos({ catalogo }: { catalogo: ProductoExportado[] 
               rows={5}
               spellCheck={false}
               placeholder={"Producto\tCategoría\tPrecio"}
-              className="mt-3 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 font-mono"
+              className="mt-3 w-full rounded-tarjeta border border-linea bg-superficie px-4 py-3 font-mono"
             />
             <button type="button" disabled={trabajando || !pegado.trim()} onClick={() => revisar(async () => leerTextoSeparado(pegado))} className={`${boton} mt-2`}>
               Revisar lo pegado
@@ -160,9 +160,9 @@ export function ImportarProductos({ catalogo }: { catalogo: ProductoExportado[] 
           </div>
 
           {catalogo.length > 0 && (
-            <div className="rounded-2xl border border-stone-200 bg-white p-5">
-              <h2 className="font-semibold">Actualizar precios</h2>
-              <p className="mt-1 text-sm text-muted">Descargá tu catálogo, cambiá los precios en Excel y volvé a subirlo acá. Lo que no esté en la planilla queda como está.</p>
+            <div className="rounded-tarjeta border border-linea bg-superficie p-5">
+              <h2 className="titulo text-[1.2rem]">Actualizar precios</h2>
+              <p className="mt-1 text-sm text-tinta-suave">Descargá tu catálogo, cambiá los precios en Excel y volvé a subirlo acá. Lo que no esté en la planilla queda como está.</p>
               <button
                 type="button"
                 disabled={!hidratado}
@@ -196,16 +196,16 @@ function Revisar({ revision, trabajando, onImportar, onVolver }: { revision: Rev
   const { resumen: r, problemas } = revision;
   const total = r.nuevos + r.actualizados;
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-5">
-      <h2 className="text-lg font-bold">Revisá antes de guardar</h2>
+    <div className="rounded-tarjeta border border-linea bg-superficie p-5">
+      <h2 className="titulo text-[1.35rem]">Revisá antes de guardar</h2>
       <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
         {[
           ["Nuevos", r.nuevos],
           ["Se actualizan", r.actualizados],
           ["Sin cambios", r.sinCambios],
         ].map(([titulo, valor]) => (
-          <div key={titulo} className="rounded-xl bg-stone-50 px-2 py-3">
-            <dt className="text-sm text-muted">{titulo}</dt>
+          <div key={titulo} className="rounded-tarjeta bg-realce px-2 py-3">
+            <dt className="text-sm text-tinta-suave">{titulo}</dt>
             <dd className="text-2xl font-bold tabular-nums">{valor}</dd>
           </div>
         ))}
@@ -222,14 +222,14 @@ function Revisar({ revision, trabajando, onImportar, onVolver }: { revision: Rev
       )}
 
       {r.preciosCambiados.length > 0 && (
-        <details className="mt-4 rounded-xl border border-stone-200">
+        <details className="mt-4 rounded-tarjeta border border-linea">
           <summary className="flex min-h-11 cursor-pointer items-center px-4 font-medium">Precios que cambian ({r.preciosCambiados.length})</summary>
-          <ul className="max-h-72 divide-y divide-stone-100 overflow-y-auto border-t border-stone-100 px-4 text-sm">
+          <ul className="max-h-72 divide-y divide-linea overflow-y-auto border-t border-linea px-4 text-sm">
             {r.preciosCambiados.map((c) => (
               <li key={c.id} className="flex justify-between gap-3 py-2">
                 <span>{c.name}</span>
                 <span className="shrink-0 tabular-nums">
-                  <span className="text-muted">{formatearPesos(c.antesCents)} →</span> <strong>{formatearPesos(c.despuesCents)}</strong>
+                  <span className="text-tinta-suave">{formatearPesos(c.antesCents)} →</span> <strong>{formatearPesos(c.despuesCents)}</strong>
                   {c.porPeso && " /kg"}
                 </span>
               </li>
@@ -239,7 +239,7 @@ function Revisar({ revision, trabajando, onImportar, onVolver }: { revision: Rev
       )}
 
       {problemas.length > 0 && (
-        <details open className="mt-4 rounded-xl border border-amber-300 bg-amber-50">
+        <details open className="mt-4 rounded-tarjeta border border-amber-300 bg-amber-50">
           <summary className="flex min-h-11 cursor-pointer items-center px-4 font-medium text-amber-950">
             {problemas.length === 1 ? "1 fila no se importa" : `${problemas.length} filas no se importan`}
           </summary>
@@ -254,10 +254,10 @@ function Revisar({ revision, trabajando, onImportar, onVolver }: { revision: Rev
       )}
 
       <div className="mt-5 flex flex-wrap gap-2">
-        <button type="button" onClick={onImportar} disabled={trabajando || total === 0} className="h-12 flex-1 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50">
+        <button type="button" onClick={onImportar} disabled={trabajando || total === 0} className="h-12 flex-1 rounded-full bg-acento px-6 font-semibold text-sobre-acento disabled:opacity-50">
           {trabajando ? "Guardando…" : total === 0 ? "No hay nada para guardar" : `Importar ${total} ${total === 1 ? "producto" : "productos"}`}
         </button>
-        <button type="button" onClick={onVolver} disabled={trabajando} className="h-12 rounded-full border border-stone-300 px-5 font-medium">
+        <button type="button" onClick={onVolver} disabled={trabajando} className="h-12 rounded-full border border-linea px-5 font-medium">
           Cancelar
         </button>
       </div>

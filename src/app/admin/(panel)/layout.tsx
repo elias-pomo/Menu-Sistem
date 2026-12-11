@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BarraPanel } from "@/componentes/panel/barra-panel";
+import { MarcoPanel } from "@/componentes/panel/marco-panel";
 import { sesionDePagina, tieneRolMinimo } from "@/modulos/autenticacion";
 import { obtenerNegocio } from "@/modulos/negocio";
 
@@ -19,9 +20,9 @@ async function Marco({ children }: { children: React.ReactNode }) {
   const sesion = await sesionDePagina();
   const negocio = await obtenerNegocio(sesion.businessId);
   return (
-    <div className="min-h-dvh pb-20 md:pb-0 md:pl-56">
+    <MarcoPanel aspecto={{ estilo: negocio?.menuStyle ?? "MOSTRADOR", color: negocio?.primaryColor ?? "#c2410c", nombre: negocio?.name ?? "" }} className="pb-24 md:pb-0 md:pl-60">
       <BarraPanel negocio={negocio?.name ?? ""} slug={negocio?.slug ?? ""} usuario={sesion.name} esEncargado={tieneRolMinimo(sesion.role, "MANAGER")} />
-      <div className="mx-auto max-w-3xl px-4 py-5">{children}</div>
-    </div>
+      <div className="mx-auto max-w-3xl px-4 py-5 md:py-8">{children}</div>
+    </MarcoPanel>
   );
 }

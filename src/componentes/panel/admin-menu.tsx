@@ -9,6 +9,7 @@ import { useHidratado } from "@/componentes/use-hidratado";
 import { clavePlanilla } from "@/modulos/menu/planilla";
 import { precioDeLista, type UnidadVenta } from "@/modulos/pedidos/peso";
 import { ErrorApi, llamarApi } from "./api";
+import { FotoProducto } from "./foto-producto";
 import { SubirFoto } from "./subir-foto";
 
 type ProductoFila = { id: string; name: string; code: string | null; priceCents: number; saleUnit: UnidadVenta; isActive: boolean; isSoldOut: boolean; imageUrl: string | null; grupos: number };
@@ -72,18 +73,18 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
   return (
     <section aria-busy={pendiente}>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-bold">Menú</h1>
+        <h1 className="mr-auto titulo text-[1.9rem]">Menú</h1>
         {puedeEditar && (
           <>
-            <Link href="/admin/menu/opciones" className="inline-flex h-11 items-center gap-2 rounded-full border border-stone-300 px-4 text-sm font-medium">
+            <Link href="/admin/menu/opciones" className="inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 text-sm font-medium">
               <Settings2 className="size-4" aria-hidden />
               Opciones ({grupos.length})
             </Link>
-            <Link href="/admin/menu/importar" className="inline-flex h-11 items-center gap-2 rounded-full border border-stone-300 px-4 text-sm font-medium">
+            <Link href="/admin/menu/importar" className="inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 text-sm font-medium">
               <Upload className="size-4" aria-hidden />
               Importar
             </Link>
-            <Link href="/admin/menu/productos/nuevo" className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">
+            <Link href="/admin/menu/productos/nuevo" className="inline-flex h-11 items-center gap-2 rounded-full bg-acento px-4 text-sm font-semibold text-sobre-acento">
               <Plus className="size-4" aria-hidden />
               Producto
             </Link>
@@ -92,14 +93,14 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
       </div>
 
       {error && (
-        <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="mt-3 rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </p>
       )}
 
       {muchos && (
         <div className="relative mt-4">
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-tinta-suave" aria-hidden />
           <input
             type="search"
             value={consulta}
@@ -107,44 +108,44 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
             aria-label="Buscar productos"
             placeholder={`Buscar entre ${total} productos, por nombre o código`}
             autoComplete="off"
-            className="h-12 w-full rounded-full border border-stone-300 bg-white pl-12 pr-4"
+            className="h-12 w-full rounded-full border border-linea bg-superficie pl-12 pr-4"
           />
         </div>
       )}
 
       {buscando && (
-        <section className="mt-4 rounded-2xl border border-stone-200 bg-white" aria-label="Resultados">
-          <p className="border-b border-stone-100 px-4 py-3 text-sm text-muted" aria-live="polite">
+        <section className="mt-4 rounded-tarjeta border border-linea bg-superficie" aria-label="Resultados">
+          <p className="border-b border-linea px-4 py-3 text-sm text-tinta-suave" aria-live="polite">
             {encontrados.length === 0
               ? "No encontramos productos."
               : encontrados.length > MAX_RESULTADOS
                 ? `${encontrados.length} productos. Se ven los primeros ${MAX_RESULTADOS}: escribí algo más para acotar.`
                 : `${encontrados.length} ${encontrados.length === 1 ? "producto" : "productos"}`}
           </p>
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-linea">
             {encontrados.slice(0, MAX_RESULTADOS).map(({ producto, categoria }) => (
-              <FilaProducto key={producto.id} producto={producto} categoria={categoria} puedeEditar={puedeEditar} accion={accion} />
+              <FilaProducto key={producto.id} producto={producto} seccion={categoria} categoria={categoria} puedeEditar={puedeEditar} accion={accion} />
             ))}
           </ul>
         </section>
       )}
 
       {categorias.length === 0 && (
-        <div className="mt-6 rounded-2xl border border-dashed border-stone-300 p-6 text-center text-muted">
+        <div className="mt-6 rounded-tarjeta border border-dashed border-linea p-6 text-center text-tinta-suave">
           Todavía no hay categorías. Creá la primera abajo y después cargá tu primer producto.
         </div>
       )}
 
       <div className={`mt-4 flex flex-col ${muchos ? "gap-3" : "gap-5"}`} hidden={buscando}>
         {categorias.map((categoria, ci) => (
-          <article key={categoria.id} className="rounded-2xl border border-stone-200 bg-white">
-            <header className="flex flex-wrap items-center gap-1 border-b border-stone-100 px-4 py-2">
-              <h2 className={`mr-auto py-2 font-bold ${categoria.isActive ? "" : "text-stone-500 line-through"}`}>
+          <article key={categoria.id} className="rounded-tarjeta border border-linea bg-superficie">
+            <header className="flex flex-wrap items-center gap-1 border-b border-linea px-4 py-2">
+              <h2 className={`titulo mr-auto py-2 text-[1.2rem] max-sm:basis-full max-sm:pb-0 ${categoria.isActive ? "" : "text-tinta-suave line-through"}`}>
                 {muchos ? (
                   <button type="button" onClick={() => alternarCategoria(categoria.id)} aria-expanded={abiertas.has(categoria.id)} className="flex min-h-11 items-center gap-2 text-left">
                     <ChevronDown className={`size-5 shrink-0 transition-transform duration-200 ${abiertas.has(categoria.id) ? "" : "-rotate-90"}`} aria-hidden />
                     {categoria.name}
-                    <span className="text-sm font-normal text-muted">({categoria.products.length})</span>
+                    <span className="font-cuerpo text-sm font-normal normal-case tracking-normal text-tinta-suave">({categoria.products.length})</span>
                   </button>
                 ) : (
                   categoria.name
@@ -195,20 +196,21 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
             </header>
 
             {conFoto === categoria.id && (
-              <div className="flex flex-col gap-2 border-b border-stone-100 px-4 py-4">
+              <div className="flex flex-col gap-2 border-b border-linea px-4 py-4">
                 <SubirFoto url={categoria.imageUrl} onCambio={(imageUrl) => accion(() => llamarApi("PATCH", `/api/v1/admin/categories/${categoria.id}`, { imageUrl }))} />
-                <p className="text-sm text-muted">Se ve en la portada del menú. Sin foto propia, se usa la del primer producto que tenga.</p>
+                <p className="text-sm text-tinta-suave">Se ve en la portada del menú. Sin foto propia, se usa la del primer producto que tenga.</p>
               </div>
             )}
 
             {muchos && !abiertas.has(categoria.id) ? null : categoria.products.length === 0 ? (
-              <p className="px-4 py-4 text-sm text-muted">Sin productos.</p>
+              <p className="px-4 py-4 text-sm text-tinta-suave">Sin productos.</p>
             ) : (
-              <ul className="divide-y divide-stone-100">
+              <ul className="divide-y divide-linea">
                 {categoria.products.map((producto, pi) => (
                   <FilaProducto
                     key={producto.id}
                     producto={producto}
+                    seccion={categoria.name}
                     puedeEditar={puedeEditar}
                     accion={accion}
                     mover={{
@@ -248,9 +250,9 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
             onChange={(e) => setNuevaCategoria(e.target.value)}
             maxLength={60}
             placeholder="Nueva categoría"
-            className="h-11 min-w-0 flex-1 rounded-full border border-stone-300 bg-white px-4"
+            className="h-11 min-w-0 flex-1 rounded-full border border-linea bg-superficie px-4"
           />
-          <button type="submit" disabled={pendiente || !hidratado || !nuevaCategoria.trim()} className="h-11 rounded-full border border-stone-300 px-4 font-medium disabled:opacity-40">
+          <button type="submit" disabled={pendiente || !hidratado || !nuevaCategoria.trim()} className="h-11 rounded-full border border-linea px-4 font-medium disabled:opacity-40">
             Agregar
           </button>
         </form>
@@ -261,12 +263,15 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
 
 function FilaProducto({
   producto,
+  seccion,
   categoria,
   puedeEditar,
   accion,
   mover,
 }: {
   producto: ProductoFila;
+  /** Nombre de la categoría: elige el dibujo si no hay foto. */
+  seccion: string;
   /** En los resultados de la búsqueda, para saber dónde está. */
   categoria?: string;
   puedeEditar: boolean;
@@ -275,12 +280,13 @@ function FilaProducto({
 }) {
   return (
     <li className="flex flex-wrap items-center gap-2 px-4 py-2">
-      <div className="min-w-0 flex-1 py-1">
-        <p className={`font-medium ${producto.isActive ? "" : "text-stone-500"}`}>
+      <FotoProducto url={producto.imageUrl} nombre={producto.name} categoria={seccion} apagada={producto.isSoldOut || !producto.isActive} />
+      <div className="min-w-40 flex-1 py-1">
+        <p className={`font-medium ${producto.isActive ? "" : "text-tinta-suave"}`}>
           {producto.name}
           {!producto.isActive && <span className="ml-2 text-xs font-normal">(oculto)</span>}
         </p>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-tinta-suave">
           {formatearPesos(precioDeLista(producto.priceCents, producto.saleUnit))}
           {producto.saleUnit === "WEIGHT" && " /kg"}
           {categoria && ` · ${categoria}`}
@@ -288,7 +294,7 @@ function FilaProducto({
           {!producto.imageUrl && " · sin foto"}
         </p>
       </div>
-      <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full border border-stone-200 px-3 text-sm">
+      <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full border border-linea px-3 text-sm">
         <input
           type="checkbox"
           checked={producto.isSoldOut}
@@ -317,7 +323,7 @@ function FilaProducto({
         <Link
           href={`/admin/menu/productos/${producto.id}`}
           aria-label={`Editar ${producto.name}`}
-          className="grid size-11 place-items-center rounded-full text-stone-600 hover:bg-stone-100"
+          className="grid size-11 place-items-center rounded-full text-tinta-suave hover:bg-realce"
         >
           <Pencil className="size-4" aria-hidden />
         </Link>
@@ -328,7 +334,7 @@ function FilaProducto({
 
 function BotonIcono({ etiqueta, onClick, disabled, children }: { etiqueta: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={etiqueta} title={etiqueta} onClick={onClick} disabled={disabled} className="grid size-11 place-items-center rounded-full text-stone-600 hover:bg-stone-100 disabled:opacity-25">
+    <button type="button" aria-label={etiqueta} title={etiqueta} onClick={onClick} disabled={disabled} className="grid size-11 place-items-center rounded-full text-tinta-suave hover:bg-realce disabled:opacity-25">
       {children}
     </button>
   );

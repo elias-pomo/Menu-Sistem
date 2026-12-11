@@ -14,7 +14,10 @@ const SECCIONES = [
 ];
 
 const ITEM =
-  "flex h-16 w-full flex-col items-center justify-center gap-1 text-xs md:h-11 md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:text-sm";
+  "presionable group flex h-[4.25rem] w-full flex-col items-center justify-center gap-1 text-xs md:h-12 md:flex-row md:justify-start md:gap-3 md:rounded-tarjeta md:px-4 md:text-[15px]";
+/** En el celular el color marca el ícono; en la barra lateral, todo el renglón. */
+const ACTIVO = "font-semibold text-tinta md:bg-acento md:text-sobre-acento";
+const INACTIVO = "text-tinta-suave md:hover:bg-realce";
 
 /**
  * Barra inferior en celular y lateral en pantallas anchas (sección 9 del plan). En el celular entran
@@ -33,39 +36,55 @@ export function BarraPanel({ negocio, slug, usuario, esEncargado }: { negocio: s
   }
 
   return (
-    <nav
-      aria-label="Panel"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:left-0 md:right-auto md:w-56 md:border-r md:border-t-0"
-    >
-      <div className="hidden px-4 pb-4 pt-6 md:block">
-        <p className="font-bold">{negocio}</p>
-        <p className="text-sm text-muted">{usuario}</p>
-      </div>
-      <ul className="flex md:flex-col md:gap-1 md:px-2">
-        {SECCIONES.filter((s) => esEncargado || !s.soloEncargado).map(({ href, nombre, icono: Icono, exacta }) => {
-          const activa = exacta ? ruta === href : ruta.startsWith(href);
-          return (
-            <li key={href} className="flex-1 md:flex-none">
-              <Link href={href} aria-current={activa ? "page" : undefined} className={`${ITEM} ${activa ? "font-semibold text-primary md:bg-stone-100" : "text-stone-600"}`}>
-                <Icono className="size-5" aria-hidden />
-                {nombre}
-              </Link>
-            </li>
-          );
-        })}
-        <li className={esEncargado ? "hidden md:block" : "flex-1 md:flex-none"}>
-          <a href={`/${slug}`} target="_blank" rel="noreferrer" className={`${ITEM} text-stone-600`}>
-            <ExternalLink className="size-5" aria-hidden />
-            Ver menú
-          </a>
-        </li>
-        <li className="flex-1 md:flex-none">
-          <button type="button" onClick={salir} className={`${ITEM} text-stone-600`}>
-            <LogOut className="size-5" aria-hidden />
-            Salir
-          </button>
-        </li>
-      </ul>
-    </nav>
+    <>
+      <header className="cabecera-panel md:hidden">
+        <span aria-hidden className="toldito hidden caramelo:block" />
+        <div className="flex items-baseline gap-3 px-4 pb-1 pt-3.5">
+          <p className="titulo min-w-0 flex-1 truncate !text-nowrap !leading-normal text-[1.15rem]">{negocio}</p>
+          <p className="max-w-[45%] truncate text-sm text-tinta-suave">{usuario}</p>
+        </div>
+      </header>
+      <nav
+        aria-label="Panel"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-superficie pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:left-0 md:right-auto md:w-60 md:border-r md:border-t-0"
+      >
+        <span aria-hidden className="toldito hidden max-md:!hidden caramelo:block" />
+        <div className="hidden px-6 pb-6 pt-7 md:block">
+          <p className="titulo text-[1.5rem]">{negocio}</p>
+          <p className="mt-1.5 text-sm text-tinta-suave">{usuario}</p>
+        </div>
+        <ul className="flex md:flex-col md:gap-1 md:px-3">
+          {SECCIONES.filter((s) => esEncargado || !s.soloEncargado).map(({ href, nombre, icono: Icono, exacta }) => {
+            const activa = exacta ? ruta === href : ruta.startsWith(href);
+            return (
+              <li key={href} className="flex-1 md:flex-none">
+                <Link href={href} aria-current={activa ? "page" : undefined} className={`${ITEM} ${activa ? ACTIVO : INACTIVO}`}>
+                  <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors duration-200 md:size-auto md:bg-transparent ${activa ? "bg-acento text-sobre-acento" : ""}`}>
+                    <Icono className="size-5" aria-hidden />
+                  </span>
+                  {nombre}
+                </Link>
+              </li>
+            );
+          })}
+          <li className={esEncargado ? "hidden md:block" : "flex-1 md:flex-none"}>
+            <a href={`/${slug}`} target="_blank" rel="noreferrer" className={`${ITEM} ${INACTIVO}`}>
+              <span className="grid h-8 place-items-center md:h-auto">
+                <ExternalLink className="size-5" aria-hidden />
+              </span>
+              Ver menú
+            </a>
+          </li>
+          <li className="flex-1 md:flex-none">
+            <button type="button" onClick={salir} className={`${ITEM} ${INACTIVO}`}>
+              <span className="grid h-8 place-items-center md:h-auto">
+                <LogOut className="size-5" aria-hidden />
+              </span>
+              Salir
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </>
   );
 }

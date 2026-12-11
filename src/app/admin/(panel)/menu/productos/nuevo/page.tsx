@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Nuevo producto" };
 
 export default function PaginaNuevoProducto() {
   return (
-    <Suspense fallback={<p className="text-muted">Cargando…</p>}>
+    <Suspense fallback={<p className="text-tinta-suave">Cargando…</p>}>
       <Contenido />
     </Suspense>
   );

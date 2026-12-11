@@ -1,4 +1,5 @@
 import { formatearPesos } from "@/lib/dinero";
+import { lineaDireccion, type Direccion } from "@/modulos/pedidos/direccion";
 import { textoCantidad, type UnidadVenta } from "@/modulos/pedidos/peso";
 
 /**
@@ -91,7 +92,7 @@ export function enlaceWhatsApp(telefonoE164: string, texto: string): string {
 export type ContactoPedido = {
   name: string;
   phone: string;
-  address: { street: string; number: string; neighborhood: string; unit: string; reference: string } | null;
+  address: Direccion | null;
   note: string;
   changeForCents: number | null;
 };
@@ -125,7 +126,7 @@ export function mensajeParaLocal(p: PedidoParaLocal, contacto: ContactoPedido, u
     `*Total: ${formatearPesos(p.totalCents)}*`,
     "",
     p.fulfillment === "DELIVERY" && direccion
-      ? `*Entrega:* ${enLinea(`${direccion.street} ${direccion.number}`)}${direccion.unit ? `, ${enLinea(direccion.unit)}` : ""}, ${enLinea(direccion.neighborhood)}${direccion.reference ? ` (${enLinea(direccion.reference)})` : ""}`
+      ? `*Entrega:* ${enLinea(direccion.neighborhood ?? "")}, ${enLinea(lineaDireccion(direccion))}${direccion.reference ? ` (${enLinea(direccion.reference)})` : ""}`
       : "*Retira en el local*",
     `*Pago:* ${p.paymentMethod === "TRANSFER" ? "Transferencia" : `Efectivo${contacto.changeForCents ? `, paga con ${formatearPesos(contacto.changeForCents)}` : ""}`}`,
     ...(contacto.note.trim() ? [`*Aclaración:* ${enLinea(contacto.note)}`] : []),

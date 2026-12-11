@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: "Métricas" };
 export default function PaginaMetricas() {
   return (
     <section>
-      <h1 className="mb-4 text-2xl font-bold">Métricas</h1>
-      <Suspense fallback={<p className="text-muted">Calculando…</p>}>
+      <h1 className="mb-4 titulo text-[1.9rem]">Métricas</h1>
+      <Suspense fallback={<p className="text-tinta-suave">Calculando…</p>}>
         <Contenido />
       </Suspense>
     </section>

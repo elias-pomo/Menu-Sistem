@@ -34,7 +34,7 @@ export function BotonWhatsapp({ pedido, negocio, grande = false, onAbierto }: { 
       target="_blank"
       rel="noreferrer"
       onClick={registrar}
-      className={`inline-flex items-center justify-center gap-2 rounded-full border font-medium ${grande ? "h-12 px-5" : "h-11 px-4 text-sm"} ${listo ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-emerald-700 text-emerald-800"}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full border font-medium ${grande ? "h-12 px-5" : "h-11 px-4 text-sm"} ${listo ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-emerald-200 text-emerald-800"}`}
     >
       <MessageCircle className="size-4" aria-hidden />
       {listo ? "Mensaje preparado" : "WhatsApp"}

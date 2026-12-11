@@ -34,18 +34,18 @@ export function GruposOpciones({ grupos }: { grupos: GrupoEditable[] }) {
   return (
     <section>
       <div className="flex items-center gap-2">
-        <Link href="/admin/menu" aria-label="Volver al menú" className="-ml-2 grid size-11 place-items-center rounded-full hover:bg-stone-100">
+        <Link href="/admin/menu" aria-label="Volver al menú" className="-ml-2 grid size-11 place-items-center rounded-full hover:bg-realce">
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
-        <h1 className="mr-auto text-2xl font-bold">Opciones</h1>
+        <h1 className="mr-auto titulo text-[1.9rem]">Opciones</h1>
         {editando !== "nuevo" && (
-          <button type="button" onClick={() => setEditando("nuevo")} className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">
+          <button type="button" onClick={() => setEditando("nuevo")} className="inline-flex h-11 items-center gap-2 rounded-full bg-acento px-4 text-sm font-semibold text-sobre-acento">
             <Plus className="size-4" aria-hidden />
             Grupo
           </button>
         )}
       </div>
-      <p className="mt-1 text-sm text-muted">Tamaños, variantes, agregados o ingredientes para sacar. Un grupo se puede usar en varios productos.</p>
+      <p className="mt-1 text-sm text-tinta-suave">Tamaños, variantes, agregados o ingredientes para sacar. Un grupo se puede usar en varios productos.</p>
 
       <div className="mt-4 flex flex-col gap-3">
         {editando === "nuevo" && <EditorGrupo inicial={null} onListo={() => setEditando(null)} />}
@@ -53,10 +53,10 @@ export function GruposOpciones({ grupos }: { grupos: GrupoEditable[] }) {
           editando === g.id ? (
             <EditorGrupo key={g.id} inicial={g} onListo={() => setEditando(null)} />
           ) : (
-            <article key={g.id} className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+            <article key={g.id} className="flex items-start gap-3 rounded-tarjeta border border-linea bg-superficie p-4">
               <div className="min-w-0 flex-1">
-                <h2 className="font-semibold">{g.name}</h2>
-                <p className="text-sm text-muted">
+                <h2 className="titulo text-[1.2rem]">{g.name}</h2>
+                <p className="text-sm text-tinta-suave">
                   {g.kind === "REMOVE" ? "Para sacar" : g.minSelect > 0 ? "Obligatorio" : "Opcional"} · {g.maxSelect === 1 ? "elegir 1" : `hasta ${g.maxSelect}`} · en{" "}
                   {g.productos} {g.productos === 1 ? "producto" : "productos"}
                 </p>
@@ -64,7 +64,7 @@ export function GruposOpciones({ grupos }: { grupos: GrupoEditable[] }) {
                   {g.options.map((o) => `${o.name}${o.priceDeltaCents ? ` +${formatearPesos(o.priceDeltaCents)}` : ""}${o.isAvailable ? "" : " (agotada)"}`).join(" · ")}
                 </p>
               </div>
-              <button type="button" onClick={() => setEditando(g.id)} className="h-11 rounded-full px-4 text-sm font-medium text-primary hover:bg-stone-100">
+              <button type="button" onClick={() => setEditando(g.id)} className="h-11 rounded-full px-4 text-sm font-medium text-tinta hover:bg-realce">
                 Editar
               </button>
             </article>
@@ -126,13 +126,13 @@ function EditorGrupo({ inicial, onListo }: { inicial: GrupoEditable | null; onLi
     }
   }
 
-  const campo = "h-11 w-full rounded-xl border border-stone-300 bg-white px-3";
+  const campo = "h-11 w-full rounded-tarjeta border border-linea bg-superficie px-3";
   const error = (clave: string) => errores[clave] && <p className="mt-1 text-sm text-red-700">{errores[clave]}</p>;
 
   return (
-    <form method="post" onSubmit={guardar} className="flex flex-col gap-4 rounded-2xl border-2 border-primary/40 bg-white p-4" noValidate>
+    <form method="post" onSubmit={guardar} className="flex flex-col gap-4 rounded-tarjeta border-2 border-acento/40 bg-superficie p-4" noValidate>
       {general && (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-tarjeta bg-red-50 px-3 py-2 text-sm text-red-800">
           {general}
         </p>
       )}
@@ -160,7 +160,7 @@ function EditorGrupo({ inicial, onListo }: { inicial: GrupoEditable | null; onLi
           {error("maxSelect")}
         </label>
       </div>
-      <p className="-mt-2 text-sm text-muted">Mínimo 1 y máximo 1 = el cliente tiene que elegir una sola opción (por ejemplo, el tamaño).</p>
+      <p className="-mt-2 text-sm text-tinta-suave">Mínimo 1 y máximo 1 = el cliente tiene que elegir una sola opción (por ejemplo, el tamaño).</p>
 
       <fieldset>
         <legend className="text-sm font-medium">Opciones</legend>
@@ -173,18 +173,18 @@ function EditorGrupo({ inicial, onListo }: { inicial: GrupoEditable | null; onLi
                 onChange={(e) => cambiarOpcion(i, { name: e.target.value })}
                 maxLength={80}
                 placeholder="Doble"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3"
+                className="h-11 min-w-0 flex-1 rounded-tarjeta border border-linea bg-superficie px-3"
               />
               {grupo.kind === "CHOICE" && (
                 <div className="relative w-28">
-                  <span className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-sm text-muted">+$</span>
+                  <span className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-sm text-tinta-suave">+$</span>
                   <input
                     aria-label={`Adicional de la opción ${i + 1}`}
                     value={precios[i] ?? ""}
                     onChange={(e) => setPrecios((p) => p.map((v, j) => (j === i ? e.target.value : v)))}
                     inputMode="decimal"
                     placeholder="0"
-                    className="h-11 w-full rounded-xl border border-stone-300 bg-white pl-9 pr-2"
+                    className="h-11 w-full rounded-tarjeta border border-linea bg-superficie pl-9 pr-2"
                   />
                 </div>
               )}
@@ -200,7 +200,7 @@ function EditorGrupo({ inicial, onListo }: { inicial: GrupoEditable | null; onLi
                   setGrupo((g) => ({ ...g, options: g.options.filter((_, j) => j !== i) }));
                   setPrecios((p) => p.filter((_, j) => j !== i));
                 }}
-                className="grid size-11 place-items-center rounded-full text-stone-500 hover:bg-stone-100 disabled:opacity-25"
+                className="grid size-11 place-items-center rounded-full text-tinta-suave hover:bg-realce disabled:opacity-25"
               >
                 <Trash2 className="size-4" aria-hidden />
               </button>
@@ -215,7 +215,7 @@ function EditorGrupo({ inicial, onListo }: { inicial: GrupoEditable | null; onLi
             setGrupo((g) => ({ ...g, options: [...g.options, { name: "", priceDeltaCents: 0, isAvailable: true }] }));
             setPrecios((p) => [...p, ""]);
           }}
-          className="mt-2 inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-primary hover:bg-stone-100"
+          className="mt-2 inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-tinta hover:bg-realce"
         >
           <Plus className="size-4" aria-hidden />
           Agregar opción
@@ -224,10 +224,10 @@ function EditorGrupo({ inicial, onListo }: { inicial: GrupoEditable | null; onLi
       </fieldset>
 
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={enviando || !hidratado} className="h-11 flex-1 rounded-full bg-primary px-5 font-semibold text-primary-foreground disabled:opacity-50">
+        <button type="submit" disabled={enviando || !hidratado} className="h-11 flex-1 rounded-full bg-acento px-5 font-semibold text-sobre-acento disabled:opacity-50">
           {enviando ? "Guardando…" : "Guardar grupo"}
         </button>
-        <button type="button" onClick={onListo} className="h-11 rounded-full border border-stone-300 px-4 font-medium">
+        <button type="button" onClick={onListo} className="h-11 rounded-full border border-linea px-4 font-medium">
           Cancelar
         </button>
         {inicial && (

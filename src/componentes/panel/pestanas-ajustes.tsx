@@ -23,7 +23,7 @@ export function PestanasAjustes({ esDueno }: { esDueno: boolean }) {
           const activa = ruta === p.href;
           return (
             <li key={p.href} className="shrink-0">
-              <Link href={p.href} aria-current={activa ? "page" : undefined} className={`inline-flex h-11 items-center rounded-full px-4 text-sm font-medium ${activa ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700"}`}>
+              <Link href={p.href} aria-current={activa ? "page" : undefined} className={`inline-flex h-11 items-center rounded-full px-4 text-sm font-medium ${activa ? "bg-acento text-sobre-acento" : "border border-linea bg-superficie text-tinta"}`}>
                 {p.nombre}
               </Link>
             </li>

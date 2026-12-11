@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Menú" };
 
 export default function PaginaMenu() {
   return (
-    <Suspense fallback={<p className="text-muted">Cargando el menú…</p>}>
+    <Suspense fallback={<p className="text-tinta-suave">Cargando el menú…</p>}>
       <Contenido />
     </Suspense>
   );

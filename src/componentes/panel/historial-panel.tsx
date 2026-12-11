@@ -30,15 +30,15 @@ export function HistorialPanel({ inicial, cursorInicial }: { inicial: EntradaHis
     }
   }
 
-  if (!entradas.length) return <p className="text-muted">Todavía no hay cambios registrados.</p>;
+  if (!entradas.length) return <p className="text-tinta-suave">Todavía no hay cambios registrados.</p>;
 
   return (
     <div className="flex flex-col gap-4">
-      <ol className="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white">
+      <ol className="divide-y divide-linea rounded-tarjeta border border-linea bg-superficie">
         {entradas.map((e) => (
           <li key={e.id} className="px-4 py-3">
             <p>{e.description}</p>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-tinta-suave">
               {e.user} · <time dateTime={e.createdAt}>{formatoFecha.format(new Date(e.createdAt))}</time>
             </p>
           </li>
@@ -50,7 +50,7 @@ export function HistorialPanel({ inicial, cursorInicial }: { inicial: EntradaHis
         </p>
       )}
       {cursor && (
-        <button type="button" onClick={verMas} disabled={cargando} className="h-12 self-center rounded-full bg-stone-100 px-6 font-medium text-stone-700 disabled:opacity-60">
+        <button type="button" onClick={verMas} disabled={cargando} className="h-12 self-center rounded-full bg-realce px-6 font-medium text-tinta disabled:opacity-60">
           {cargando ? "Cargando…" : "Ver más"}
         </button>
       )}

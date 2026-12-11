@@ -343,6 +343,66 @@ body:has([data-estilo="CARAMELO"]) {
   }
 }
 
+/* ─── Panel del local ─── usa el mismo estilo, letra y color que su menú público (MarcoPanel). */
+[data-estilo="MANTEL"].panel :is(button, a, input, label).rounded-full {
+  border-radius: var(--m-radio);
+}
+/* En Nocturno los avisos se dan vuelta: fondo oscuro y texto claro. El rojo 600 queda para el botón de cancelar. */
+[data-estilo="NOCTURNO"].panel {
+  --color-red-50: #35191a;
+  --color-red-100: #43201f;
+  --color-red-200: #7a3835;
+  --color-red-700: #ff9d93;
+  --color-red-800: #ffb9b1;
+  --color-emerald-50: #11291f;
+  --color-emerald-100: #173628;
+  --color-emerald-200: #2f6a4e;
+  --color-emerald-800: #8fe0b5;
+  --color-emerald-900: #a9ebc7;
+  --color-emerald-950: #c5f4da;
+  --color-amber-50: #2f240f;
+  --color-amber-100: #3b2d11;
+  --color-amber-200: #6f5620;
+  --color-amber-300: #8a6b28;
+  --color-amber-900: #f6cf7d;
+  --color-amber-950: #fadd9f;
+}
+/* En el panel los números se leen de un vistazo: todos a la misma altura. */
+.panel .titulo {
+  font-feature-settings: "lnum", "tnum";
+}
+.comanda {
+  border: 2px solid var(--m-linea);
+}
+.comanda.nueva {
+  border-color: var(--primary);
+}
+/* En Caramelo el pedido es un ticket: termina en ondas y, si es nuevo, lleva el toldo arriba. */
+[data-estilo="CARAMELO"] li:has(> .comanda) {
+  filter: drop-shadow(0 0 0.5px rgb(110 66 150 / 0.5)) drop-shadow(0 8px 12px rgb(96 52 140 / 0.13));
+}
+[data-estilo="CARAMELO"] .comanda {
+  --onda: 0.5rem;
+  border: 0;
+  padding-bottom: 1.5rem;
+  border-radius: var(--m-radio) var(--m-radio) 0 0;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--onda) + 0.5px) no-repeat,
+    radial-gradient(circle var(--onda) at 50% 0, #000 96%, transparent) bottom left / calc(var(--onda) * 2) var(--onda) round no-repeat;
+}
+[data-estilo="CARAMELO"] .comanda.nueva {
+  padding-top: 1.5rem;
+  background:
+    repeating-linear-gradient(90deg, var(--rosa) 0 1rem, #f7eefb 1rem 2rem, var(--lila) 2rem 3rem, #f7eefb 3rem 4rem) top / 100% 0.5rem no-repeat,
+    linear-gradient(#fbf1fd, #ffffff 6rem);
+}
+[data-estilo="CARAMELO"] .resumen-dia:nth-child(odd) {
+  background: #fdf0f6;
+}
+[data-estilo="CARAMELO"] .resumen-dia:nth-child(even) {
+  background: #f5effe;
+}
+
 /* Listas que aparecen al entrar en pantalla (use-aparicion.ts). */
 [data-espera] {
   opacity: 0;

@@ -47,7 +47,7 @@ describe("pedido por WhatsApp al local", () => {
   const contacto: ContactoPedido = {
     name: "Ana Pérez",
     phone: "381 555 1234",
-    address: { street: "Mendoza", number: "1200", neighborhood: "Centro", unit: "2B", reference: "portón negro" },
+    address: { neighborhood: "Barrio Sur", street: "Manzana 5, casa 12", reference: "portón negro" },
     note: "",
     changeForCents: 2_000_000,
   };
@@ -59,9 +59,14 @@ describe("pedido por WhatsApp al local", () => {
     expect(texto).toContain("• 2× Gaseosa cola 2,25 L: $ 6.800");
     expect(texto).toContain("• 250 g Jamón cocido: $ 3.700");
     expect(texto).toContain("Envío: $ 1.500\n*Total: $ 12.000*");
-    expect(texto).toContain("*Entrega:* Mendoza 1200, 2B, Centro (portón negro)");
+    expect(texto).toContain("*Entrega:* Barrio Sur, Manzana 5, casa 12 (portón negro)");
     expect(texto).toContain("*Pago:* Efectivo, paga con $ 20.000");
     expect(texto.endsWith(`Seguimiento: ${url}`)).toBe(true);
+  });
+
+  it("un pedido anterior, con calle, altura y piso, se lee igual", () => {
+    const t = mensajeParaLocal(pedido, { ...contacto, address: { street: "Mendoza", number: "1200", unit: "2B", neighborhood: "Centro", reference: "" } }, url);
+    expect(t).toContain("*Entrega:* Centro, Mendoza 1200, 2B\n");
   });
 
   it("una nota no puede simular otra línea del mensaje", () => {
@@ -80,7 +85,7 @@ describe("pedido por WhatsApp al local", () => {
     const t = mensajeParaLocal({ ...pedido, items }, contacto, url);
     expect(t.length).toBeLessThanOrEqual(3000);
     expect(t).toMatch(/… y \d+ productos más/);
-    expect(t).toContain("*Entrega:* Mendoza 1200");
+    expect(t).toContain("*Entrega:* Barrio Sur, Manzana 5");
     expect(new URL(enlaceWhatsApp("+5493815550104", t)).searchParams.get("text")).toBe(t);
   });
 });

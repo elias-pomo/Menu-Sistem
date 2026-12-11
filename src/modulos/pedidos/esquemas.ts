@@ -59,8 +59,10 @@ export const PedidoNuevo = z
       .strict(),
     address: z
       .object({
-        street: texto(80, "Ingresá la calle.", "Hasta 80 caracteres."),
-        number: texto(10, "Ingresá la altura.", "Hasta 10 caracteres."),
+        /** Manzana y casa, o avenida y altura: todo en un campo. */
+        street: texto(80, "Ingresá la dirección.", "Hasta 80 caracteres."),
+        /** `number` y `unit`: solo de páginas abiertas antes del cambio. */
+        number: textoOpcional(10, "Hasta 10 caracteres."),
         neighborhood: texto(60, "Ingresá el barrio.", "Hasta 60 caracteres."),
         unit: textoOpcional(20, "Hasta 20 caracteres."),
         reference: textoOpcional(120, "Hasta 120 caracteres."),

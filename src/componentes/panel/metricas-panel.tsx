@@ -20,14 +20,14 @@ const ATAJOS: { valor: Atajo; nombre: string }[] = [
   { valor: "mesPasado", nombre: "Mes pasado" },
 ];
 
-const CAMPO = "h-11 rounded-xl border border-stone-300 bg-white px-3";
+const CAMPO = "h-11 rounded-tarjeta border border-linea bg-superficie px-3";
 
 function Tarjeta({ titulo, valor, detalle }: { titulo: string; valor: string | number; detalle?: string }) {
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-4">
-      <dt className="text-sm text-muted">{titulo}</dt>
-      <dd className="mt-1 text-2xl font-bold tabular-nums">{valor}</dd>
-      {detalle && <dd className="mt-0.5 text-xs text-muted">{detalle}</dd>}
+    <div className="rounded-tarjeta border border-linea bg-superficie p-4">
+      <dt className="text-sm text-tinta-suave">{titulo}</dt>
+      <dd className="titulo mt-1.5 text-[1.6rem] tabular-nums">{valor}</dd>
+      {detalle && <dd className="mt-0.5 text-xs text-tinta-suave">{detalle}</dd>}
     </div>
   );
 }
@@ -35,10 +35,10 @@ function Tarjeta({ titulo, valor, detalle }: { titulo: string; valor: string | n
 function Ranking({ titulo, filas, vacio }: { titulo: string; filas: { nombre: string; cantidad: number }[]; vacio: string }) {
   const maximo = Math.max(1, ...filas.map((f) => f.cantidad));
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white p-4">
-      <h2 className="font-bold">{titulo}</h2>
+    <section className="rounded-tarjeta border border-linea bg-superficie p-4">
+      <h2 className="titulo text-[1.2rem]">{titulo}</h2>
       {filas.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">{vacio}</p>
+        <p className="mt-2 text-sm text-tinta-suave">{vacio}</p>
       ) : (
         <ol className="mt-3 space-y-2">
           {filas.map((f) => (
@@ -47,8 +47,8 @@ function Ranking({ titulo, filas, vacio }: { titulo: string; filas: { nombre: st
                 <span className="truncate">{f.nombre}</span>
                 <span className="font-semibold tabular-nums">{f.cantidad}</span>
               </div>
-              <div className="mt-1 h-1.5 rounded-full bg-stone-100">
-                <div className="h-1.5 rounded-full bg-primary" style={{ width: `${(f.cantidad / maximo) * 100}%` }} />
+              <div className="mt-1 h-1.5 rounded-full bg-realce">
+                <div className="h-1.5 rounded-full bg-acento" style={{ width: `${(f.cantidad / maximo) * 100}%` }} />
               </div>
             </li>
           ))}
@@ -66,17 +66,17 @@ function Horas({ horas }: { horas: Metricas["horas"] }) {
   const hasta = conPedidos.length ? Math.min(23, conPedidos.at(-1)!.hora + 1) : 23;
   const visibles = horas.slice(desde, hasta + 1);
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white p-4">
-      <h2 className="font-bold">Horas de mayor demanda</h2>
+    <section className="rounded-tarjeta border border-linea bg-superficie p-4">
+      <h2 className="titulo text-[1.2rem]">Horas de mayor demanda</h2>
       {conPedidos.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">Sin pedidos en el período.</p>
+        <p className="mt-2 text-sm text-tinta-suave">Sin pedidos en el período.</p>
       ) : (
         <div role="img" aria-label={`Pedidos por hora: ${conPedidos.map((h) => `${h.hora} h, ${h.cantidad}`).join("; ")}`} className="mt-3 flex h-36 items-end gap-1">
           {visibles.map((h) => (
             <div key={h.hora} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-              <span className="text-[10px] tabular-nums text-muted">{h.cantidad || ""}</span>
-              <div className="w-full rounded-t bg-primary" style={{ height: `${(h.cantidad / maximo) * 96}px`, minHeight: h.cantidad ? 4 : 0 }} />
-              <span className="text-[10px] tabular-nums text-muted">{h.hora}</span>
+              <span className="text-[10px] tabular-nums text-tinta-suave">{h.cantidad || ""}</span>
+              <div className="w-full rounded-t bg-acento" style={{ height: `${(h.cantidad / maximo) * 96}px`, minHeight: h.cantidad ? 4 : 0 }} />
+              <span className="text-[10px] tabular-nums text-tinta-suave">{h.hora}</span>
             </div>
           ))}
         </div>
@@ -126,7 +126,7 @@ export function MetricasPanel({ inicial }: { inicial: Metricas }) {
               type="button"
               aria-pressed={atajo === a.valor}
               onClick={() => elegirAtajo(a.valor)}
-              className={`h-11 shrink-0 rounded-full px-4 text-sm font-medium ${atajo === a.valor ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700"}`}
+              className={`h-11 shrink-0 rounded-full px-4 text-sm font-medium ${atajo === a.valor ? "bg-acento text-sobre-acento" : "border border-linea bg-superficie text-tinta"}`}
             >
               {a.nombre}
             </button>
@@ -151,13 +151,13 @@ export function MetricasPanel({ inicial }: { inicial: Metricas }) {
           Hasta
           <input type="date" value={hasta} max={datos.hoy} onChange={(e) => setHasta(e.target.value)} className={`mt-1 ${CAMPO}`} />
         </label>
-        <button type="submit" disabled={cargando} className="h-11 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+        <button type="submit" disabled={cargando} className="h-11 rounded-full bg-acento px-5 text-sm font-semibold text-sobre-acento disabled:opacity-50">
           Ver
         </button>
-        <span className="w-full text-xs text-muted">Hasta {MAX_DIAS} días. Cada pedido cuenta el día en que se hizo, con su estado actual.</span>
+        <span className="w-full text-xs text-tinta-suave">Hasta {MAX_DIAS} días. Cada pedido cuenta el día en que se hizo, con su estado actual.</span>
       </form>
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </p>
       )}
@@ -180,8 +180,8 @@ export function MetricasPanel({ inicial }: { inicial: Metricas }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Ranking titulo="Productos más pedidos" filas={datos.productos} vacio="Sin pedidos en el período." />
         <Ranking titulo="Categorías más populares" filas={datos.categorias} vacio="Sin pedidos en el período." />
-        <section className="rounded-2xl border border-stone-200 bg-white p-4">
-          <h2 className="font-bold">Retiro y delivery</h2>
+        <section className="rounded-tarjeta border border-linea bg-superficie p-4">
+          <h2 className="titulo text-[1.2rem]">Retiro y delivery</h2>
           <dl className="mt-3 grid grid-cols-2 gap-3 text-center">
             {(
               [
@@ -189,20 +189,20 @@ export function MetricasPanel({ inicial }: { inicial: Metricas }) {
                 ["Delivery", entrega.delivery],
               ] as const
             ).map(([nombre, d]) => (
-              <div key={nombre} className="rounded-xl bg-stone-50 p-3">
-                <dt className="text-sm text-muted">{nombre}</dt>
-                <dd className="text-xl font-bold tabular-nums">{d.cantidad}</dd>
-                <dd className="text-xs text-muted">{d.porcentaje} %</dd>
+              <div key={nombre} className="rounded-tarjeta bg-realce p-3">
+                <dt className="text-sm text-tinta-suave">{nombre}</dt>
+                <dd className="titulo text-[1.4rem] tabular-nums">{d.cantidad}</dd>
+                <dd className="text-xs text-tinta-suave">{d.porcentaje} %</dd>
               </div>
             ))}
           </dl>
         </section>
-        <section className="rounded-2xl border border-stone-200 bg-white p-4">
-          <h2 className="font-bold">Pedidos por estado</h2>
+        <section className="rounded-tarjeta border border-linea bg-superficie p-4">
+          <h2 className="titulo text-[1.2rem]">Pedidos por estado</h2>
           {datos.estados.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">Sin pedidos en el período.</p>
+            <p className="mt-2 text-sm text-tinta-suave">Sin pedidos en el período.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-stone-100 text-sm">
+            <ul className="mt-2 divide-y divide-linea text-sm">
               {datos.estados.map((e) => (
                 <li key={e.estado} className="flex justify-between py-2">
                   <span>{ETIQUETA_ESTADO[e.estado as EstadoPedido] ?? e.estado}</span>

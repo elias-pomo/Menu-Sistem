@@ -52,14 +52,14 @@ export function SubirFoto({ url, onCambio }: { url: string | null; onCambio: (ur
     <div className="flex items-center gap-3">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element -- vista previa de la foto subida
-        <img src={url} alt="Foto elegida" className="size-24 rounded-2xl object-cover" />
+        <img src={url} alt="Foto elegida" className="size-24 rounded-tarjeta object-cover" />
       ) : (
-        <div className="grid size-24 place-items-center rounded-2xl border border-dashed border-stone-300 text-stone-500">
+        <div className="grid size-24 place-items-center rounded-tarjeta border border-dashed border-linea text-tinta-suave">
           <ImagePlus className="size-7" aria-hidden />
         </div>
       )}
       <div className="flex flex-col gap-2">
-        <label className="inline-flex h-11 cursor-pointer items-center rounded-full border border-stone-300 px-4 text-sm font-medium">
+        <label className="inline-flex h-11 cursor-pointer items-center rounded-full border border-linea px-4 text-sm font-medium">
           {estado === "subiendo" ? "Subiendo…" : url ? "Cambiar foto" : "Elegir foto"}
           <input
             ref={input}

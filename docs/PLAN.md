@@ -685,7 +685,7 @@ Códigos HTTP: 400 validación, 401 sin sesión, 403 sin permiso de rol, 404 no 
   "menuVersion": 42,
   "fulfillment": "DELIVERY",
   "customer": { "name": "Ana Pérez", "phone": "3815551234" },
-  "address": { "street": "Mendoza", "number": "1200", "neighborhood": "Centro", "unit": "2B", "reference": "portón negro" },
+  "address": { "neighborhood": "Centro", "street": "Manzana 5, casa 12", "reference": "portón negro" },
   "payment": { "method": "CASH", "changeFor": 2000000 },
   "note": "Tocar timbre",
   "items": [

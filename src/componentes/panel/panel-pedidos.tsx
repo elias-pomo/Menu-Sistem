@@ -4,6 +4,7 @@ import { AlertTriangle, Bell, BellOff, Bike, Clock, Store, WifiOff, X } from "lu
 import { useEffect, useState } from "react";
 import { useHidratado } from "@/componentes/use-hidratado";
 import { formatearPesos } from "@/lib/dinero";
+import { lineaDireccion } from "@/modulos/pedidos/direccion";
 import { MOTIVOS_CANCELACION, type MotivoCancelacion } from "@/modulos/pedidos/motivos";
 import { textoCantidad, unidadesDe } from "@/modulos/pedidos/peso";
 import { ETIQUETA_ACCION, ETIQUETA_ESTADO, siguienteEstado, type EstadoPedido } from "@/modulos/pedidos/estados";
@@ -76,7 +77,7 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
   return (
     <section>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-bold">Pedidos</h1>
+        <h1 className="mr-auto titulo text-[1.9rem]">Pedidos</h1>
         <button
           type="button"
           onClick={async () => setSonido(await activarSonido())}
@@ -89,13 +90,13 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
         <PausaPedidos aceptando={config.acceptingOrders} onCambio={() => consultar()} />
       </div>
       {sinConexion && (
-        <p role="alert" className="mt-3 flex items-center gap-2 rounded-xl bg-yellow-100 px-4 py-3 text-sm text-yellow-900">
+        <p role="alert" className="mt-3 flex items-center gap-2 rounded-tarjeta bg-amber-100 px-4 py-3 text-sm text-amber-900">
           <WifiOff className="size-4 shrink-0" aria-hidden />
           Sin conexión{ultimaActualizacion ? `, mostrando datos de las ${hora(ultimaActualizacion.toISOString())}` : ""}. Los cambios de estado están bloqueados.
         </p>
       )}
       {aviso && (
-        <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="mt-3 rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {aviso}
         </p>
       )}
@@ -110,15 +111,15 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
               ["Ventas", formatearPesos(resumen.ventasCents)],
             ] as const
           ).map(([titulo, valor]) => (
-            <div key={titulo} className="rounded-2xl bg-white px-2 py-3">
-              <dt className="text-xs text-muted">{titulo}</dt>
-              <dd className="mt-0.5 font-bold tabular-nums">{valor}</dd>
+            <div key={titulo} className="resumen-dia rounded-tarjeta border border-linea bg-superficie px-1 py-3">
+              <dt className="text-xs text-tinta-suave">{titulo}</dt>
+              <dd className="titulo mt-1 text-[1.15rem] tabular-nums">{valor}</dd>
             </div>
           ))}
         </dl>
       )}
 
-      {ultimaActualizacion && activos.length === 0 && <p className="mt-8 text-center text-muted">Todavía no hay pedidos activos.</p>}
+      {ultimaActualizacion && activos.length === 0 && <p className="mt-8 text-center text-tinta-suave">Todavía no hay pedidos activos.</p>}
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
         {SECCIONES.map(({ estado, titulo }) => {
@@ -126,8 +127,9 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
           if (!lista.length) return null;
           return (
             <section key={estado} aria-labelledby={`seccion-${estado}`}>
-              <h2 id={`seccion-${estado}`} className="mb-2 font-bold">
-                {titulo} <span className="text-muted">({lista.length})</span>
+              <h2 id={`seccion-${estado}`} className="titulo mb-2.5 flex items-center gap-2 text-[1.25rem]">
+                {titulo}
+                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-realce px-1.5 font-cuerpo text-sm font-semibold tabular-nums tracking-normal">{lista.length}</span>
               </h2>
               <ul className="flex flex-col gap-3">
                 {lista.map((p) => (
@@ -152,13 +154,13 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
       {terminados.length > 0 && (
         <details className="mt-6">
           <summary className="cursor-pointer py-2 font-semibold">Terminados hoy ({terminados.length})</summary>
-          <ul className="mt-2 divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white">
+          <ul className="mt-2 divide-y divide-linea rounded-tarjeta border border-linea bg-superficie">
             {terminados.map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => setAbierto(p.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left">
-                  <span className="font-mono font-bold">{p.code}</span>
+                  <span className="titulo text-[1.1rem] !leading-none">{p.code}</span>
                   <span className="flex-1 truncate">{p.customerName ?? "—"}</span>
-                  <span className={`text-sm ${p.status === "CANCELLED" ? "text-red-700" : "text-muted"}`}>{ETIQUETA_ESTADO[p.status]}</span>
+                  <span className={`text-sm ${p.status === "CANCELLED" ? "text-red-700" : "text-tinta-suave"}`}>{ETIQUETA_ESTADO[p.status]}</span>
                   <span className="tabular-nums">{formatearPesos(p.totalCents)}</span>
                 </button>
               </li>
@@ -225,25 +227,25 @@ function TarjetaPedido({
   };
 
   return (
-    <article className={`rounded-2xl border-2 bg-white p-4 ${p.status === "PENDING" ? "border-primary" : "border-stone-200"}`} aria-label={`Pedido ${p.code}`}>
+    <article className={`comanda rounded-tarjeta bg-superficie p-4 ${p.status === "PENDING" ? "nueva" : ""}`} aria-label={`Pedido ${p.code}`}>
       <button type="button" onClick={onAbrir} className="block w-full text-left">
         <div className="flex items-start gap-2">
-          <span className="font-mono text-2xl font-bold">{p.code}</span>
+          <span className="titulo text-[1.75rem] !leading-none">{p.code}</span>
           <Demora pedido={p} ahora={ahora} alertaMin={alertaMin} />
-          <span className="ml-auto text-right text-sm text-muted">
+          <span className="ml-auto text-right text-sm text-tinta-suave">
             {hora(p.createdAt)}
             <span className="block">hace {minutosDesde(p.createdAt, ahora)} min</span>
           </span>
         </div>
         <p className="mt-1 font-medium">{p.customerName}</p>
-        <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
+        <p className="mt-0.5 flex items-center gap-1 text-sm text-tinta-suave">
           {p.fulfillment === "DELIVERY" ? <Bike className="size-4" aria-hidden /> : <Store className="size-4" aria-hidden />}
           {p.fulfillment === "DELIVERY" ? `Delivery${p.address?.neighborhood ? ` · ${p.address.neighborhood}` : ""}` : "Retiro"} · {unidades} {unidades === 1 ? "producto" : "productos"} ·{" "}
-          <span className="font-semibold text-foreground">{formatearPesos(p.totalCents)}</span>
+          <span className="font-semibold text-tinta">{formatearPesos(p.totalCents)}</span>
         </p>
-        {notas.length > 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950">{notas.join(" · ")}</p>}
+        {notas.length > 0 && <p className="mt-2 rounded-tarjeta bg-amber-50 px-3 py-2 text-sm text-amber-950">{notas.join(" · ")}</p>}
         {p.estimatedMinutes && p.status !== "PENDING" && (
-          <p className="mt-1 flex items-center gap-1 text-xs text-muted">
+          <p className="mt-1 flex items-center gap-1 text-xs text-tinta-suave">
             <Clock className="size-3" aria-hidden /> {p.estimatedMinutes} min estimados
           </p>
         )}
@@ -255,12 +257,12 @@ function TarjetaPedido({
             <p className="text-sm font-medium">¿En cuánto está listo?</p>
             <div className="mt-2 grid grid-cols-4 gap-2">
               {MINUTOS.map((m) => (
-                <button key={m} type="button" disabled={bloqueado || enviando} onClick={() => ejecutar(m)} className="h-11 rounded-xl border border-stone-300 font-semibold disabled:opacity-40">
+                <button key={m} type="button" disabled={bloqueado || enviando} onClick={() => ejecutar(m)} className="h-11 rounded-tarjeta border border-linea font-semibold disabled:opacity-40">
                   {m}′
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => setEligiendo(false)} className="mt-2 h-11 w-full text-sm text-muted">
+            <button type="button" onClick={() => setEligiendo(false)} className="mt-2 h-11 w-full text-sm text-tinta-suave">
               Volver
             </button>
           </div>
@@ -269,7 +271,7 @@ function TarjetaPedido({
             type="button"
             disabled={bloqueado || enviando}
             onClick={() => (p.status === "PENDING" ? setEligiendo(true) : ejecutar())}
-            className="mt-3 h-12 w-full rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-40"
+            className="mt-3 h-12 w-full rounded-full bg-acento font-semibold text-sobre-acento disabled:opacity-40"
           >
             {enviando ? "…" : ETIQUETA_ACCION[destino]}
           </button>
@@ -322,20 +324,20 @@ function DetallePedido({
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="detalle-titulo" className="fixed inset-0 z-40 flex justify-end bg-black/40" onClick={(e) => e.target === e.currentTarget && onCerrar()}>
-      <div className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-background p-5 shadow-xl">
+      <div className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-lienzo p-5 shadow-xl">
         <div className="flex items-start gap-2">
           <div className="flex-1">
-            <h2 id="detalle-titulo" className="font-mono text-3xl font-bold">
+            <h2 id="detalle-titulo" className="titulo text-[2.1rem]">
               {p.code}
             </h2>
             <p className={`font-medium ${p.status === "CANCELLED" ? "text-red-700" : ""}`}>{ETIQUETA_ESTADO[p.status]}</p>
           </div>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="grid size-11 place-items-center rounded-full hover:bg-stone-100">
+          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="grid size-11 place-items-center rounded-full hover:bg-realce">
             <X className="size-5" aria-hidden />
           </button>
         </div>
 
-        <section className="mt-4 rounded-2xl bg-white p-4 text-sm">
+        <section className="mt-4 rounded-tarjeta border border-linea bg-superficie p-4 text-sm">
           {negocio && (
             <div className="float-right">
               <BotonWhatsapp pedido={p} negocio={negocio} onAbierto={(at) => setWhatsapp((w) => [...w, { at, status: p.status }])} />
@@ -343,29 +345,29 @@ function DetallePedido({
           )}
           <p className="font-semibold">{p.customerName ?? "Datos anonimizados"}</p>
           {p.customerPhone && (
-            <a href={`tel:${p.customerPhone}`} className="text-primary underline">
+            <a href={`tel:${p.customerPhone}`} className="text-tinta underline">
               {p.customerPhone}
             </a>
           )}
           {p.fulfillment === "DELIVERY" && p.address ? (
             <p className="mt-2">
-              {p.address.street} {p.address.number}
-              {p.address.unit && `, ${p.address.unit}`} — {p.address.neighborhood}
-              {p.address.reference && <span className="block text-muted">{p.address.reference}</span>}
+              <span className="block font-medium">{p.address.neighborhood}</span>
+              {lineaDireccion(p.address)}
+              {p.address.reference && <span className="block text-tinta-suave">{p.address.reference}</span>}
             </p>
           ) : (
-            <p className="mt-2 text-muted">Retira en el local</p>
+            <p className="mt-2 text-tinta-suave">Retira en el local</p>
           )}
         </section>
 
-        <section className="mt-3 rounded-2xl bg-white p-4 text-sm">
-          <ul className="divide-y divide-stone-100">
+        <section className="mt-3 rounded-tarjeta border border-linea bg-superficie p-4 text-sm">
+          <ul className="divide-y divide-linea">
             {p.items.map((i) => (
               <li key={i.id} className="flex gap-3 py-2">
                 <span className="shrink-0 font-bold tabular-nums">{textoCantidad(i.quantity, i.saleUnit)}</span>
                 <span className="flex-1">
                   {i.name}
-                  {i.options.length > 0 && <span className="block text-muted">{i.options.map((o) => o.name).join(" · ")}</span>}
+                  {i.options.length > 0 && <span className="block text-tinta-suave">{i.options.map((o) => o.name).join(" · ")}</span>}
                   {i.note && <span className="mt-1 block rounded-lg bg-amber-50 px-2 py-1 text-amber-950">{i.note}</span>}
                 </span>
                 <span className="tabular-nums">{formatearPesos(i.lineTotalCents)}</span>
@@ -373,10 +375,10 @@ function DetallePedido({
             ))}
           </ul>
           {p.note && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-950">{p.note}</p>}
-          <dl className="mt-2 space-y-1 border-t border-stone-100 pt-2">
+          <dl className="mt-2 space-y-1 border-t border-linea pt-2">
             {p.deliveryFeeCents > 0 && (
               <div className="flex justify-between">
-                <dt className="text-muted">Envío</dt>
+                <dt className="text-tinta-suave">Envío</dt>
                 <dd className="tabular-nums">{formatearPesos(p.deliveryFeeCents)}</dd>
               </div>
             )}
@@ -385,7 +387,7 @@ function DetallePedido({
               <dd className="tabular-nums">{formatearPesos(p.totalCents)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted">Pago</dt>
+              <dt className="text-tinta-suave">Pago</dt>
               <dd>
                 {p.paymentMethod === "CASH" ? "Efectivo" : "Transferencia"}
                 {p.cashChangeForCents ? ` · paga con ${formatearPesos(p.cashChangeForCents)}` : ""}
@@ -408,7 +410,7 @@ function DetallePedido({
 
         <section className="mt-3 text-sm">
           <h3 className="font-semibold">Historial</h3>
-          <ol className="mt-1 space-y-1 text-muted">
+          <ol className="mt-1 space-y-1 text-tinta-suave">
             {p.history.map((h, i) => (
               <li key={i}>
                 {hora(h.at)} · {ETIQUETA_ESTADO[h.to]}
@@ -418,7 +420,7 @@ function DetallePedido({
           </ol>
           {p.cancelNote && <p className="mt-1">Nota: {p.cancelNote}</p>}
           {whatsapp.length > 0 && (
-            <ul className="mt-1 space-y-1 text-muted">
+            <ul className="mt-1 space-y-1 text-tinta-suave">
               {whatsapp.map((w) => (
                 <li key={w.at}>
                   {hora(w.at)} · Se abrió WhatsApp{w.status ? ` (${ETIQUETA_ESTADO[w.status as EstadoPedido]?.toLowerCase() ?? w.status})` : ""}
@@ -431,14 +433,14 @@ function DetallePedido({
         {!terminado && (
           <div className="mt-auto flex flex-col gap-2 pt-5">
             {p.status !== "PENDING" && siguienteEstado(p.status, p.fulfillment) && (
-              <button type="button" disabled={bloqueado} onClick={() => onAvanzar()} className="h-12 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-40">
+              <button type="button" disabled={bloqueado} onClick={() => onAvanzar()} className="h-12 rounded-full bg-acento font-semibold text-sobre-acento disabled:opacity-40">
                 {ETIQUETA_ACCION[siguienteEstado(p.status, p.fulfillment)!]}
               </button>
             )}
             {cancelando ? (
               <form
                 method="post"
-                className="flex flex-col gap-2 rounded-2xl border border-red-200 bg-white p-3"
+                className="flex flex-col gap-2 rounded-tarjeta border border-red-200 bg-superficie p-3"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!motivo) return;
@@ -450,7 +452,7 @@ function DetallePedido({
                 <label className="text-sm font-medium" htmlFor="motivo">
                   Motivo
                 </label>
-                <select id="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoCancelacion)} required className="h-11 rounded-xl border border-stone-300 bg-white px-3">
+                <select id="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoCancelacion)} required className="h-11 rounded-tarjeta border border-linea bg-superficie px-3">
                   <option value="">Elegí un motivo</option>
                   {Object.entries(MOTIVOS_CANCELACION).map(([valor, texto]) => (
                     <option key={valor} value={valor}>
@@ -458,12 +460,12 @@ function DetallePedido({
                     </option>
                   ))}
                 </select>
-                <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={200} placeholder="Nota (opcional)" aria-label="Nota de la cancelación" className="h-11 rounded-xl border border-stone-300 bg-white px-3" />
+                <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={200} placeholder="Nota (opcional)" aria-label="Nota de la cancelación" className="h-11 rounded-tarjeta border border-linea bg-superficie px-3" />
                 <div className="flex gap-2">
-                  <button type="submit" disabled={!motivo || bloqueado} className="h-11 flex-1 rounded-full bg-red-700 font-semibold text-white disabled:opacity-40">
+                  <button type="submit" disabled={!motivo || bloqueado} className="h-11 flex-1 rounded-full bg-red-600 font-semibold text-white disabled:opacity-40">
                     Cancelar pedido
                   </button>
-                  <button type="button" onClick={() => setCancelando(false)} className="h-11 rounded-full border border-stone-300 px-4">
+                  <button type="button" onClick={() => setCancelando(false)} className="h-11 rounded-full border border-linea px-4">
                     Volver
                   </button>
                 </div>

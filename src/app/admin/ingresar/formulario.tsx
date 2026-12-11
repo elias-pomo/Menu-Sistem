@@ -33,7 +33,7 @@ export function FormularioIngreso() {
     >
       <label className="flex flex-col gap-1">
         <span className="font-medium">Email</span>
-        <input name="email" type="email" autoComplete="username" required className="h-12 rounded-xl border border-stone-300 bg-white px-4" />
+        <input name="email" type="email" autoComplete="username" required className="h-12 rounded-tarjeta border border-linea bg-superficie px-4" />
       </label>
       <label className="flex flex-col gap-1">
         <span className="font-medium">Contraseña</span>
@@ -42,7 +42,7 @@ export function FormularioIngreso() {
           type="password"
           autoComplete="current-password"
           required
-          className="h-12 rounded-xl border border-stone-300 bg-white px-4"
+          className="h-12 rounded-tarjeta border border-linea bg-superficie px-4"
         />
       </label>
       {error && (
@@ -50,7 +50,7 @@ export function FormularioIngreso() {
           {error}
         </p>
       )}
-      <button type="submit" disabled={enviando || !hidratado} className="h-12 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-50">
+      <button type="submit" disabled={enviando || !hidratado} className="h-12 rounded-full bg-acento font-semibold text-sobre-acento disabled:opacity-50">
         {enviando ? "Ingresando…" : "Ingresar"}
       </button>
     </form>

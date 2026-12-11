@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Pedidos" };
 /** Pantalla de inicio del panel: los pedidos del día. */
 export default function PaginaPedidos() {
   return (
-    <Suspense fallback={<p className="text-muted">Cargando pedidos…</p>}>
+    <Suspense fallback={<p className="text-tinta-suave">Cargando pedidos…</p>}>
       <Contenido />
     </Suspense>
   );
