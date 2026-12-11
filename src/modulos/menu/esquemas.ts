@@ -27,10 +27,11 @@ const centavos = z
 
 const uuid = z.uuid("ID inválido.");
 
-/** Solo fotos subidas desde el panel (Vercel Blob), nunca una URL de otro sitio. */
-const urlFoto = z
+/** Solo fotos subidas desde el panel (Vercel Blob) o las de las demos (public/demos), nunca una URL de otro sitio. */
+const fotoSubida = z
   .url({ protocol: /^https$/, hostname: /\.public\.blob\.vercel-storage\.com$/, error: "Subí la foto desde el panel." })
   .max(500);
+const urlFoto = z.union([fotoSubida, z.string().regex(/^\/demos\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/)], { error: "Subí la foto desde el panel." });
 
 export const CategoriaNueva = z.object({ name: texto(60, "el nombre") }).strict();
 

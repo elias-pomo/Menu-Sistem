@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Minus, Plus, ShoppingBasket, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { MenuPublico, ProductoPublico } from "@/modulos/menu/tipos";
 import { MAXIMO_POR_UNIDAD, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
@@ -10,12 +10,14 @@ import { aceptarPreciosActuales, cambiarCantidad, evaluarCarrito, quitarItem, re
 import { useApertura } from "./estado-apertura";
 import { HojaProducto } from "./hoja-producto";
 import { MarcoMenu } from "./marco";
+import { Miniatura } from "./miniatura";
 import { useCarrito } from "./use-carrito";
 
 /** Barra superior de las pantallas del pedido: volver, título y nombre del local. */
 export function BarraSuperior({ volver, etiquetaVolver, titulo, local }: { volver: string; etiquetaVolver: string; titulo: string; local: string }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-linea bg-lienzo/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-10 border-b border-linea bg-lienzo/85 backdrop-blur-xl caramelo:border-b-0 caramelo:bg-lienzo">
+      <span aria-hidden className="toldito hidden caramelo:block" />
       <div className="mx-auto flex h-16 max-w-2xl items-center gap-2 px-2">
         <Link href={volver} aria-label={etiquetaVolver} className="presionable grid size-11 place-items-center rounded-full text-tinta hover:bg-realce">
           <ArrowLeft className="size-5" aria-hidden />
@@ -29,11 +31,13 @@ export function BarraSuperior({ volver, etiquetaVolver, titulo, local }: { volve
 
 /** Botón principal fijo abajo, con el total a la derecha. */
 export const BOTON_PRINCIPAL =
-  "presionable flex h-14 w-full items-center justify-between rounded-full bg-acento px-6 text-[16px] font-semibold text-sobre-acento mantel:rounded-tarjeta disabled:opacity-50 aria-disabled:opacity-50";
+  "presionable flex h-14 w-full items-center justify-between rounded-full bg-acento px-6 text-[16px] font-semibold text-sobre-acento mantel:rounded-tarjeta caramelo:h-[3.75rem] caramelo:font-display caramelo:text-[1.15rem] disabled:opacity-50 aria-disabled:opacity-50";
 
 /** Página del carrito (RF-006): revisar, cambiar cantidades, editar opciones y quitar. */
 export function CarritoVista({ menu }: { menu: MenuPublico }) {
   const { business: negocio } = menu;
+  const caramelo = negocio.menuStyle === "CARAMELO";
+  const categoriaDe = new Map(menu.categories.flatMap((c) => c.products.map((p) => [p.id, c.name] as const)));
   const [carrito, guardar] = useCarrito(negocio.slug);
   const [editando, setEditando] = useState<{ producto: ProductoPublico; item: ItemCarrito } | null>(null);
   const apertura = useApertura(negocio);
@@ -49,6 +53,11 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
       <main className="mx-auto max-w-2xl px-5 pt-5">
         {carrito.items.length === 0 ? (
           <div className="flex flex-col items-center py-20 text-center">
+            {caramelo && (
+              <span aria-hidden className="mb-5 grid size-24 place-items-center rounded-full bg-realce text-[#8f6fc0]">
+                <ShoppingBasket className="size-11" strokeWidth={1.5} />
+              </span>
+            )}
             <p className="titulo text-[1.75rem] mantel:italic">Tu carrito está vacío</p>
             <p className="mt-2 text-tinta-suave">Elegí algo del menú y aparece acá.</p>
             <Link href={`/${negocio.slug}`} className="presionable mt-6 inline-flex h-12 items-center rounded-full bg-acento px-6 font-semibold text-sobre-acento mantel:rounded-tarjeta">
@@ -76,7 +85,9 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
               </div>
             )}
 
-            <ul className="overflow-hidden rounded-tarjeta border border-linea bg-superficie">
+            <div className="ticket-sombra">
+            <div className="ticket">
+            <ul className="overflow-hidden rounded-tarjeta border border-linea bg-superficie caramelo:rounded-none caramelo:border-0 caramelo:bg-transparent">
               {resumen.lineas.map((linea, i) => {
                 const { item } = linea;
                 const nombre = linea.producto?.name ?? "Producto";
@@ -84,10 +95,15 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                 const porPeso = unidad === "WEIGHT";
                 const paso = porPeso ? "50 gramos" : "uno";
                 return (
-                  <li key={item.key} className={`p-4 transition-colors ${i ? "border-t border-linea" : ""}`}>
+                  <li
+                    key={item.key}
+                    style={{ animationDelay: `${Math.min(i, 6) * 45}ms` }}
+                    className={`p-4 transition-colors caramelo:motion-safe:animate-[aparecer_380ms_var(--ease-salida)_both] ${i ? "perforado border-t border-linea" : ""}`}
+                  >
                     <div className="flex items-start gap-3">
+                      {caramelo && <Miniatura producto={linea.producto} categoria={categoriaDe.get(item.productId) ?? ""} indice={i} className="size-[3.75rem] rounded-[1.125rem]" />}
                       <div className="min-w-0 flex-1">
-                        <p className="text-[16px] font-semibold">{nombre}</p>
+                        <p className="text-pretty text-[16px] font-semibold">{nombre}</p>
                         {linea.estado === "ok" && linea.detalle && <p className="mt-0.5 text-[14px] leading-snug text-tinta-suave">{linea.detalle}</p>}
                         {item.note && <p className="mt-1 text-[14px] italic text-tinta-suave">“{item.note}”</p>}
                         {linea.estado === "no_disponible" && <p className="mt-1 text-[14px] font-medium text-red-700 nocturno:text-red-400">{linea.motivo}</p>}
@@ -97,13 +113,13 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                           </p>
                         )}
                       </div>
-                      {linea.estado === "ok" && <p className="text-[16px] font-semibold tabular-nums">{formatearPesos(linea.lineCents)}</p>}
+                      {linea.estado === "ok" && <p className="text-[16px] font-semibold tabular-nums caramelo:font-display caramelo:text-[1.15rem]">{formatearPesos(linea.lineCents)}</p>}
                     </div>
 
                     <div className="mt-3 flex items-center gap-2">
                       {linea.estado === "ok" && (
                         <>
-                          <div className="flex items-center rounded-full border border-linea mantel:rounded-tarjeta">
+                          <div className="flex items-center rounded-full border border-linea mantel:rounded-tarjeta caramelo:border-0 caramelo:bg-superficie caramelo:shadow-[0_4px_12px_-6px_rgb(96_52_140/0.45)]">
                             <button
                               type="button"
                               onClick={() => guardar((c) => cambiarCantidad(c, item.key, item.quantity - 1, MAXIMO_POR_UNIDAD[unidad]))}
@@ -118,7 +134,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                               onClick={() => guardar((c) => cambiarCantidad(c, item.key, item.quantity + 1, MAXIMO_POR_UNIDAD[unidad]))}
                               disabled={item.quantity >= MAXIMO_POR_UNIDAD[unidad]}
                               aria-label={`Sumar ${paso} de ${nombre}`}
-                              className="presionable grid size-11 place-items-center rounded-full disabled:text-tinta/25"
+                              className="presionable grid size-11 place-items-center rounded-full disabled:text-tinta/25 caramelo:bg-acento caramelo:text-sobre-acento"
                             >
                               <Plus className="size-4" aria-hidden />
                             </button>
@@ -127,7 +143,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                             <button
                               type="button"
                               onClick={() => setEditando({ producto: linea.producto, item })}
-                              className="presionable h-11 rounded-full px-4 text-[15px] font-medium text-tinta underline decoration-linea underline-offset-4 hover:decoration-tinta"
+                              className="presionable h-11 rounded-full px-4 text-[15px] font-medium text-tinta underline max-[360px]:px-1.5 decoration-linea underline-offset-4 hover:decoration-tinta"
                             >
                               Editar
                             </button>
@@ -148,10 +164,10 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
               })}
             </ul>
 
-            <dl className="mt-5 space-y-2 px-1 text-[15px]">
+            <dl className="perforado mt-5 space-y-2 px-1 text-[15px] caramelo:mt-0 caramelo:px-4 caramelo:pt-4">
               <div className="flex justify-between">
                 <dt className="text-tinta-suave">Subtotal</dt>
-                <dd className="font-semibold tabular-nums">{formatearPesos(resumen.subtotalCents)}</dd>
+                <dd className="font-semibold tabular-nums caramelo:font-display caramelo:text-[1.35rem] caramelo:leading-none">{formatearPesos(resumen.subtotalCents)}</dd>
               </div>
               {negocio.deliveryEnabled && (
                 <div className="flex justify-between">
@@ -162,8 +178,10 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
             </dl>
 
             {resumen.lineas.some((l) => l.estado === "ok" && l.producto.saleUnit === "WEIGHT") && (
-              <p className="mt-3 px-1 text-[14px] text-tinta-suave">Lo que va por peso puede variar apenas al cortarlo: el local te confirma el total final.</p>
+              <p className="mt-3 px-1 text-[14px] text-tinta-suave caramelo:px-4">Lo que va por peso puede variar apenas al cortarlo: el local te confirma el total final.</p>
             )}
+            </div>
+            </div>
 
             {negocio.minOrderCents > 0 && (
               <div className="mt-5 rounded-tarjeta border border-linea bg-superficie px-4 py-3.5">
@@ -173,9 +191,22 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                   </span>
                   <span className="tabular-nums text-tinta-suave">Mínimo {formatearPesos(negocio.minOrderCents)}</span>
                 </div>
+                {caramelo ? (
+                  <div className="minimo" style={{ "--avance": avanceMinimo } as CSSProperties} aria-hidden>
+                    <span className="minimo-pista">
+                      <span className="minimo-relleno" />
+                    </span>
+                    <span className="minimo-canasta">
+                      <span className="grid size-8 place-items-center rounded-full bg-acento text-sobre-acento">
+                        <ShoppingBasket className="size-4" />
+                      </span>
+                    </span>
+                  </div>
+                ) : (
                 <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-realce" aria-hidden>
                   <div style={{ transform: `scaleX(${avanceMinimo})` }} className="h-full origin-left rounded-full bg-acento transition-transform duration-500 ease-salida" />
                 </div>
+                )}
               </div>
             )}
           </>

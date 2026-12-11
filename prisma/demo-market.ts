@@ -210,6 +210,14 @@ export const MARKET: Demo = {
 /** Primero lo que más se pide: en el estilo Caramelo esas cuatro van como tarjeta con foto. */
 const PORTADA_ADA = ["Almacén", "Bebidas", "Fiambrería", "Golosinas"];
 
+/** Las mismas fotos en algún producto, para ver cómo queda la tarjeta. Las demás llevan el dibujo. */
+const FOTOS_ADA: Record<string, string> = {
+  "Fideos spaghetti 500 g": "/demos/ada/almacen.webp",
+  "Gaseosa lima limón 2,25 L": "/demos/ada/bebidas.webp",
+  "Salame milán": "/demos/ada/fiambreria.webp",
+  "Chocolate con maní 110 g": "/demos/ada/golosinas.webp",
+};
+
 /** Demo para mostrarle a un cliente: mismo catálogo que el market, con el estilo Caramelo. Sin dirección: es inventado. */
 export const ADA: Demo = {
   ...MARKET,
@@ -227,5 +235,5 @@ export const ADA: Demo = {
       foto: `/demos/ada/${nombre.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase()}.webp`,
     })),
     ...MARKET.categorias.filter((c) => !PORTADA_ADA.includes(c.nombre)),
-  ],
+  ].map((c) => ({ ...c, productos: c.productos.map((p) => ({ ...p, foto: FOTOS_ADA[p.n] })) })),
 };

@@ -36,7 +36,7 @@ const pesos = (n: number) => n * 100;
 
 type Opcion = [nombre: string, adicional?: number, noDisponible?: boolean];
 type Grupo = { name: string; kind?: "CHOICE" | "REMOVE"; min: number; max: number; opciones: Opcion[] };
-type Producto = { n: string; p: number; d?: string; g?: string[]; t?: string[]; agotado?: boolean; oculto?: boolean; codigo?: string; /** Se vende por peso: `p` es el precio por kilo. */ kg?: boolean };
+type Producto = { n: string; p: number; d?: string; g?: string[]; t?: string[]; agotado?: boolean; oculto?: boolean; codigo?: string; foto?: string; /** Se vende por peso: `p` es el precio por kilo. */ kg?: boolean };
 type Categoria = { nombre: string; bebida?: boolean; /** Foto de portada, en public/. */ foto?: string; productos: Producto[] };
 type Franja = [weekday: number, abre: string, cierra: string];
 
@@ -493,6 +493,7 @@ async function crearDemo(demo: Demo, passwordHash: string) {
           priceCents: p.kg ? pesos(p.p) / PASOS_POR_KILO : pesos(p.p),
           saleUnit: p.kg ? "WEIGHT" : "UNIT",
           code: p.codigo ?? null,
+          imageUrl: p.foto ?? null,
           position,
           tags: p.t ?? [],
           isSoldOut: p.agotado ?? false,

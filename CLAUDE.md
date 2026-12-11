@@ -81,7 +81,9 @@ identifica por su `slug` (`/{slug}`).
   `mantel:`, `mostrador:`, `caramelo:`. Animaciones solo con transform y opacidad, curvas `ease-salida` / `ease-hoja`, y
   `prefers-reduced-motion` las apaga. La hoja de producto anima la salida antes de `dialog.close()` y se cierra arrastrando.
 - Estilo Caramelo (`componentes/menu/caramelo.tsx`, demo `demo-ada` "Supercito Ada"): toldo animado, las 4 primeras categorías con
-  foto y el resto en grilla. La foto sale de `category.image_url` (panel, Menú) o del primer producto con foto. Las listas aparecen con
+  foto, el resto en grilla y debajo el catálogo completo por secciones (de a tandas). Producto en `tarjeta-caramelo.tsx` (memo: pasarle
+  funciones estables); sin foto lleva un ícono según nombre y categoría (`icono-producto.ts`). Barra del carrito en `barra-caramelo.tsx`; el carrito es un ticket
+  (`.ticket`, `.perforado`, `.minimo` en globals.css). La foto sale de `category.image_url` (panel, Menú) o del primer producto con foto. Las listas aparecen con
   `use-aparicion.ts`, que oculta recién en el navegador: nunca poner `opacity: 0` en el HTML del servidor. Fotos CC0 en `public/demos/ada`.
 - Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos) carga 5 locales
   ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe`, `demo-market` y `demo-ada`, los dos últimos en `prisma/demo-market.ts`) con usuarios

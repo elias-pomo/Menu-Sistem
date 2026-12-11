@@ -10,6 +10,7 @@ import type { CategoriaPublica, MenuPublico, NegocioPublico, ProductoPublico } f
 import { MAXIMO_POR_UNIDAD, precioDeLista } from "@/modulos/pedidos/peso";
 import { MINIMO_CATALOGO } from "./buscar";
 import { agregarItem, cambiarCantidad, claveItem, evaluarCarrito, type Carrito } from "./carrito";
+import { BarraCaramelo } from "./barra-caramelo";
 import { HeroCaramelo } from "./caramelo";
 import { Catalogo } from "./catalogo";
 import { EstadoApertura, useApertura } from "./estado-apertura";
@@ -119,7 +120,8 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
         {aviso}
       </p>
 
-      {resumen.unidades > 0 && (
+      {resumen.unidades > 0 && estilo === "CARAMELO" && <BarraCaramelo menu={menu} resumen={resumen} />}
+      {resumen.unidades > 0 && estilo !== "CARAMELO" && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Link
             href={`/${negocio.slug}/carrito`}

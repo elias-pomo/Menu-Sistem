@@ -217,6 +217,132 @@ body:has([data-estilo="CARAMELO"]) {
   background: linear-gradient(90deg, var(--velo) 34%, color-mix(in srgb, var(--velo) 86%, transparent) 48%, transparent 78%);
 }
 
+/* Producto de Caramelo: la foto termina en ondas, como el toldo. */
+.tarjeta-producto {
+  overflow: hidden;
+  border: 1px solid var(--m-linea);
+  border-radius: var(--m-radio);
+  background: var(--m-superficie);
+  box-shadow: 0 10px 22px -18px rgb(96 52 140 / 0.45);
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+.tarjeta-producto.en-carrito {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--primary),
+    0 12px 24px -16px rgb(96 52 140 / 0.55);
+}
+.ondas {
+  --onda: 0.625rem;
+  isolation: isolate;
+  background: var(--tono);
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--onda) + 0.5px) no-repeat,
+    radial-gradient(circle var(--onda) at 50% 0, #000 96%, transparent) bottom left / calc(var(--onda) * 2) var(--onda) round no-repeat;
+  -webkit-mask-repeat: no-repeat, round no-repeat;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--onda) + 0.5px) no-repeat,
+    radial-gradient(circle var(--onda) at 50% 0, #000 96%, transparent) bottom left / calc(var(--onda) * 2) var(--onda) round no-repeat;
+}
+/* El "+" se abre en contador desde la derecha, donde está el dedo. */
+.contador {
+  box-shadow: 0 6px 16px -6px rgb(96 52 140 / 0.5);
+  transform-origin: right center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .contador {
+    animation: abrir-contador 240ms var(--ease-salida) both;
+  }
+}
+@keyframes abrir-contador {
+  from {
+    transform: scaleX(0.4);
+    opacity: 0.4;
+  }
+}
+
+/* Barra del carrito y carrito de Caramelo: el toldo en chico, y el pedido como un ticket con ondas. */
+.toldito {
+  --onda: 0.5rem;
+  display: block;
+  height: 0.875rem;
+  background:
+    linear-gradient(rgb(75 40 110 / 0.1), transparent 60%),
+    repeating-linear-gradient(90deg, var(--rosa) 0 1rem, #f7eefb 1rem 2rem, var(--lila) 2rem 3rem, #f7eefb 3rem 4rem);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--onda) + 0.5px) no-repeat,
+    radial-gradient(circle var(--onda) at 50% 0, #000 94%, transparent) bottom left / 1rem var(--onda) repeat-x;
+}
+.toldito.hidden {
+  display: none;
+}
+[data-estilo="CARAMELO"] .toldito {
+  display: block;
+}
+.barra-carrito {
+  box-shadow:
+    0 0 0 1px var(--m-linea),
+    0 18px 36px -14px rgb(70 34 110 / 0.5);
+}
+[data-estilo="CARAMELO"] .ticket-sombra {
+  filter: drop-shadow(0 0 0.5px rgb(110 66 150 / 0.45)) drop-shadow(0 10px 14px rgb(96 52 140 / 0.13));
+}
+[data-estilo="CARAMELO"] .ticket {
+  --onda: 0.625rem;
+  padding-bottom: 1.625rem;
+  border-radius: var(--m-radio) var(--m-radio) 0 0;
+  background: linear-gradient(#ffffff, #fbf4fd);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--onda) + 0.5px) no-repeat,
+    radial-gradient(circle var(--onda) at 50% 0, #000 96%, transparent) bottom left / calc(var(--onda) * 2) var(--onda) round no-repeat;
+}
+/* Línea de puntos, como el troquel de un ticket. */
+[data-estilo="CARAMELO"] .perforado {
+  border-top: 0;
+  background: radial-gradient(circle, #d9c3ec 1.25px, transparent 1.75px) 1rem 0 / 0.5rem 3px repeat-x;
+}
+.minimo {
+  position: relative;
+  margin-top: 0.75rem;
+  /* La canasta se corre con su caja entera: sin esto ensancha la página en el celular. */
+  overflow: hidden;
+  padding-inline: 0 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+}
+.minimo-pista {
+  display: block;
+  width: calc(100% + 1rem);
+  margin-right: -1rem;
+  height: 0.625rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--m-realce);
+}
+.minimo-relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: repeating-linear-gradient(115deg, var(--rosa) 0 0.5rem, var(--lila) 0.5rem 1rem);
+  transform: translateX(calc((var(--avance) - 1) * 100%));
+  transition: transform 600ms var(--ease-salida);
+}
+.minimo-canasta {
+  position: absolute;
+  inset: 0 2rem 0 0;
+  transform: translateX(calc(var(--avance) * 100%));
+  transition: transform 600ms var(--ease-salida);
+}
+@keyframes brotar {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
 /* Listas que aparecen al entrar en pantalla (use-aparicion.ts). */
 [data-espera] {
   opacity: 0;

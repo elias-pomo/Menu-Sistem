@@ -2,13 +2,14 @@
 
 import { ChevronRight, Minus, Plus, Search, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { CategoriaPublica, ProductoPublico } from "@/modulos/menu/tipos";
 import { MAXIMO_POR_UNIDAD, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
 import type { EstiloMenu } from "@/modulos/menu/estilos";
 import { buscarProductos, crearIndice } from "./buscar";
 import { PortadaCaramelo } from "./caramelo";
+import { TarjetaCaramelo } from "./tarjeta-caramelo";
 import { useAparicion } from "./use-aparicion";
 
 /** Productos que se dibujan por tanda: con cientos de tarjetas juntas, un celular común se traba. */
@@ -42,7 +43,14 @@ function abrirGondola(id: string | null) {
 }
 
 /** Menú como catálogo (minimarkets): góndolas, buscador y contador en cada producto. */
-export function Catalogo({ estilo, categorias, aceptaPedidos, cantidades, onElegir, onCambiar }: Props) {
+export function Catalogo({ estilo, categorias, aceptaPedidos, cantidades, onElegir: elegir, onCambiar: cambiar }: Props) {
+  // Funciones estables para las tarjetas con memo: siempre llaman a la última versión.
+  const acciones = useRef({ elegir, cambiar });
+  useEffect(() => {
+    acciones.current = { elegir, cambiar };
+  });
+  const onElegir = useCallback((p: ProductoPublico) => acciones.current.elegir(p), []);
+  const onCambiar = useCallback((p: ProductoPublico, n: number) => acciones.current.cambiar(p, n), []);
   const [consulta, setConsulta] = useState("");
   const hash = useSyncExternalStore(
     suscribirHash,
@@ -75,8 +83,9 @@ export function Catalogo({ estilo, categorias, aceptaPedidos, cantidades, onEleg
     if (ul && activo) ul.scrollTo({ left: activo.offsetLeft - 20, behavior: "smooth" });
   }, [gondola?.id]);
 
+  const categoriaDe = useMemo(() => new Map(categorias.flatMap((c) => c.products.map((p) => [p.id, c.name] as const))), [categorias]);
   const productos = (lista: ProductoPublico[], clave: string) => (
-    <ListaProductos key={clave} estilo={estilo} lista={lista} aceptaPedidos={aceptaPedidos} cantidades={cantidades} onElegir={onElegir} onCambiar={onCambiar} />
+    <ListaProductos key={clave} estilo={estilo} categoriaDe={categoriaDe} lista={lista} aceptaPedidos={aceptaPedidos} cantidades={cantidades} onElegir={onElegir} onCambiar={onCambiar} />
   );
 
   return (
@@ -162,7 +171,10 @@ export function Catalogo({ estilo, categorias, aceptaPedidos, cantidades, onEleg
             {productos(gondola.products, gondola.id)}
           </section>
         ) : estilo === "CARAMELO" ? (
-          <PortadaCaramelo categorias={categorias} onElegir={elegirGondola} />
+          <>
+            <PortadaCaramelo categorias={categorias} onElegir={elegirGondola} />
+            <CatalogoCompleto estilo={estilo} categorias={categorias} categoriaDe={categoriaDe} aceptaPedidos={aceptaPedidos} cantidades={cantidades} onElegir={onElegir} onCambiar={onCambiar} />
+          </>
         ) : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {categorias.map((c) => (
@@ -217,18 +229,13 @@ function MuestraCategoria({ categoria }: { categoria: CategoriaPublica }) {
   return foto ? <Image src={foto} alt="" width={56} height={56} className="size-14 shrink-0 rounded-[calc(var(--m-radio)-0.25rem)] object-cover" /> : null;
 }
 
-function ListaProductos({
-  estilo,
-  lista,
-  aceptaPedidos,
-  cantidades,
-  onElegir,
-  onCambiar,
-}: Omit<Props, "categorias"> & { lista: ProductoPublico[] }) {
+type PropsLista = Omit<Props, "categorias"> & { categoriaDe: ReadonlyMap<string, string> };
+
+/** Dibuja de a tandas: la siguiente entra antes de llegar al final. */
+function useTandas(total: number) {
   const [visibles, setVisibles] = useState(TANDA);
   const final = useRef<HTMLButtonElement>(null);
-  const grilla = useAparicion<HTMLUListElement>(estilo === "CARAMELO", visibles);
-  const faltan = lista.length - visibles;
+  const faltan = total - visibles;
 
   // La tanda siguiente se dibuja antes de llegar al final; el botón queda por si el observador no anda.
   useEffect(() => {
@@ -239,19 +246,58 @@ function ListaProductos({
     return () => observador.disconnect();
   }, [visibles, faltan]);
 
+  const verMas = faltan > 0 && (
+    <button ref={final} type="button" onClick={() => setVisibles((v) => v + TANDA)} className="mt-5 h-12 w-full rounded-full border border-linea font-medium mantel:rounded-tarjeta">
+      Ver {faltan} más
+    </button>
+  );
+  return { visibles, verMas };
+}
+
+function ListaProductos({ lista, ...resto }: PropsLista & { lista: ProductoPublico[] }) {
+  const { visibles, verMas } = useTandas(lista.length);
   return (
     <>
-      <ul ref={grilla} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {lista.slice(0, visibles).map((p) => (
-          <TarjetaCatalogo key={p.id} producto={p} aceptaPedidos={aceptaPedidos} cantidad={cantidades.get(p.id) ?? 0} onElegir={() => onElegir(p)} onCambiar={(n) => onCambiar(p, n)} />
-        ))}
-      </ul>
-      {faltan > 0 && (
-        <button ref={final} type="button" onClick={() => setVisibles((v) => v + TANDA)} className="mt-5 h-12 w-full rounded-full border border-linea font-medium mantel:rounded-tarjeta">
-          Ver {faltan} más
-        </button>
-      )}
+      <Grilla lista={lista.slice(0, visibles)} {...resto} />
+      {verMas}
     </>
+  );
+}
+
+/** Todos los productos, sección por sección, debajo de la portada. */
+function CatalogoCompleto({ categorias, ...resto }: PropsLista & { categorias: CategoriaPublica[] }) {
+  const { visibles, verMas } = useTandas(categorias.reduce((s, c) => s + c.products.length, 0));
+  // Cuántos productos hay antes de cada sección: las que todavía no tocan no se dibujan.
+  const antes = categorias.map((_, i) => categorias.slice(0, i).reduce((s, c) => s + c.products.length, 0));
+  return (
+    <div className="mt-12 flex flex-col gap-11">
+      {categorias.map(
+        (c, i) =>
+          antes[i] < visibles && (
+            <section key={c.id} aria-labelledby={`seccion-${c.id}`}>
+              <Titulo id={`seccion-${c.id}`} texto={c.name} cantidad={c.products.length} />
+              <Grilla lista={c.products.slice(0, visibles - antes[i])} {...resto} />
+            </section>
+          ),
+      )}
+      {verMas}
+    </div>
+  );
+}
+
+function Grilla({ estilo, lista, categoriaDe, aceptaPedidos, cantidades, onElegir, onCambiar }: PropsLista & { lista: ProductoPublico[] }) {
+  const caramelo = estilo === "CARAMELO";
+  const ul = useAparicion<HTMLUListElement>(caramelo, lista.length);
+  return (
+    <ul ref={ul} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {lista.map((p, i) =>
+        caramelo ? (
+          <TarjetaCaramelo key={p.id} producto={p} categoria={categoriaDe.get(p.id) ?? ""} indice={i} aceptaPedidos={aceptaPedidos} cantidad={cantidades.get(p.id) ?? 0} onElegir={onElegir} onCambiar={onCambiar} />
+        ) : (
+          <TarjetaCatalogo key={p.id} producto={p} aceptaPedidos={aceptaPedidos} cantidad={cantidades.get(p.id) ?? 0} onElegir={() => onElegir(p)} onCambiar={(n) => onCambiar(p, n)} />
+        ),
+      )}
+    </ul>
   );
 }
 
@@ -274,7 +320,7 @@ function TarjetaCatalogo({
   const boton = "presionable grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento mantel:rounded-tarjeta";
 
   return (
-    <li className={`flex flex-col rounded-tarjeta border bg-superficie p-3 transition-colors duration-200 caramelo:shadow-[0_10px_22px_-18px_rgb(96_52_140/0.45)] ${cantidad > 0 && pedible ? "border-acento caramelo:bg-realce" : "border-linea"}`}>
+    <li className={`flex flex-col rounded-tarjeta border bg-superficie p-3 transition-colors duration-200 ${cantidad > 0 && pedible ? "border-acento" : "border-linea"}`}>
       {producto.imageUrl && (
         <Image src={producto.imageUrl} alt="" width={200} height={200} className={`mb-2.5 aspect-square w-full rounded-[calc(var(--m-radio)-0.375rem)] bg-white object-contain ${producto.isSoldOut ? "grayscale" : ""}`} />
       )}
@@ -305,9 +351,7 @@ function TarjetaCatalogo({
                     <Minus className="size-4" aria-hidden />
                   </button>
                   <span className="text-[17px] font-semibold tabular-nums" aria-live="polite">
-                    <span key={cantidad} className="inline-block caramelo:motion-safe:animate-[latido_260ms_var(--ease-salida)]">
-                      {cantidad}
-                    </span>
+                    {cantidad}
                   </span>
                   <button
                     type="button"
