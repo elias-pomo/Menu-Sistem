@@ -40,7 +40,7 @@
     "date-fns": "^4.4.0",
     "libphonenumber-js": "^1.13.15",
     "lucide-react": "^1.61.0",
-    "next": "16.4.2",
+    "next": "16.5.1",
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -59,7 +59,7 @@
     "@types/web-push": "^3.6.4",
     "dotenv": "^18.0.8",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.5.1",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
@@ -72,6 +72,10 @@
   "overrides": {
     "@vercel/cli-config": {
       "zod": "$zod"
-    }
+    },
+    "@prisma/config": {
+      "effect": "^3.22.6"
+    },
+    "cross-spawn": "^7.1.2"
   }
 }
