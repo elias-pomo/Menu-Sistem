@@ -1,6 +1,6 @@
 # Negocios demo: qué tienen y cómo probarlos
 
-Hay cuatro locales ficticios para probar el sistema de punta a punta. Se cargan con `npm run db:demos` (base local) y `npm run db:prod:demos` (producción).
+Hay cinco locales ficticios para probar el sistema de punta a punta. Se cargan con `npm run db:demos` (base local) y `npm run db:prod:demos` (producción).
 
 | Local | Menú | Panel |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ Hay cuatro locales ficticios para probar el sistema de punta a punta. Se cargan 
 | Restó Los Arrayanes | `/demo-resto` | `dueno@demo-resto.test` |
 | Café Alma | `/demo-cafe` | `dueno@demo-cafe.test` |
 | Market Don Julián | `/demo-market` | `dueno@demo-market.test` |
+| Supercito Ada | `/demo-ada` | `dueno@demo-ada.test` |
 
 **Usuarios.** Cada local tiene tres usuarios con la misma contraseña, `DEMO_PASSWORD`, que está en `.env` y en `.env.produccion`:
 
@@ -32,6 +33,8 @@ Hay cuatro locales ficticios para probar el sistema de punta a punta. Se cargan 
 | Platos y bebidas | 23 platos y 6 bebidas | 21 platos y 7 bebidas | 22 productos de desayuno, panadería, pastelería y salado, y 10 bebidas |
 
 **Market Don Julián** es un minimarket: 151 productos genéricos en 11 categorías, fiambrería y verdulería por peso, delivery de $ 1.500 con mínimo de $ 8.000, abierto de 8:00 a 22:00 (domingo, 9:00 a 13:00 y 18:00 a 22:00) y pedidos también por WhatsApp.
+
+**Supercito Ada** tiene el mismo catálogo con el estilo **Caramelo** (blanco, rosa y lila, con toldo). Las cuatro primeras categorías van como tarjeta con foto: se eligen con las flechas de Menú, y la foto se cambia con el botón de imagen de cada categoría. Fotos CC0: [pasta](https://stocksnap.io/photo/spaghetti-pasta-A06F9A9896), [soda](https://www.rawpixel.com/image/5922645/photo-image-background-public-domain-food), [salame](https://www.rawpixel.com/image/5925581/free-salami-image-public-domain-food-cc0-photo) y [confites](https://stocksnap.io/photo/m&ms-chocolate-7LZI1C9X75).
 
 ## Recorrido de prueba
 

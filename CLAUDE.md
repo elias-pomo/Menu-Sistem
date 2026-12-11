@@ -74,14 +74,17 @@ identifica por su `slug` (`/{slug}`).
   del navegador con `page.clock` (el servidor usa la hora real: `pedido.spec.ts` abre la-esquina todo el día y después
   restaura sus horarios). Después de los e2e, PGlite a veces queda cortando conexiones ("Server has closed the
   connection"): `npx prisma dev stop menu-local` y volver a levantarla con `npm run db:dev`.
-- Estilos del menú público (`business.menu_style`: NOCTURNO, MANTEL, MOSTRADOR; `modulos/menu/estilos.ts`, puro): se
+- Estilos del menú público (`business.menu_style`: NOCTURNO, MANTEL, MOSTRADOR, CARAMELO; `modulos/menu/estilos.ts`, puro): se
   eligen en Ajustes. Toda pantalla del cliente va dentro de `MarcoMenu` (`componentes/menu/marco.tsx`), que pone
   `data-estilo`, las fuentes (`fuentes.ts`, next/font sin precarga) y el color. En globals.css: tokens (`bg-lienzo`,
   `text-tinta`, `text-tinta-suave`, `border-linea`, `bg-acento`, `rounded-tarjeta`, `.titulo`) y variantes `nocturno:`,
-  `mantel:`, `mostrador:`. Animaciones solo con transform y opacidad, curvas `ease-salida` / `ease-hoja`, y
+  `mantel:`, `mostrador:`, `caramelo:`. Animaciones solo con transform y opacidad, curvas `ease-salida` / `ease-hoja`, y
   `prefers-reduced-motion` las apaga. La hoja de producto anima la salida antes de `dialog.close()` y se cierra arrastrando.
-- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos) carga 4 locales
-  ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe` y `demo-market`, en `prisma/demo-market.ts`) con usuarios
+- Estilo Caramelo (`componentes/menu/caramelo.tsx`, demo `demo-ada` "Supercito Ada"): toldo animado, las 4 primeras categorías con
+  foto y el resto en grilla. La foto sale de `category.image_url` (panel, Menú) o del primer producto con foto. Las listas aparecen con
+  `use-aparicion.ts`, que oculta recién en el navegador: nunca poner `opacity: 0` en el HTML del servidor. Fotos CC0 en `public/demos/ada`.
+- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos) carga 5 locales
+  ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe`, `demo-market` y `demo-ada`, los dos últimos en `prisma/demo-market.ts`) con usuarios
   `dueno|encargado|personal@<slug>.test` (`DEMO_PASSWORD`) e historial de pedidos. Recorrido de prueba en `docs/demos.md`.
   Los scripts fuera de Next importan de `autenticacion/contrasenas` directo: el `index.ts` arrastra `next/navigation`.
 - Minimarkets (dic. 2026): con más de 60 productos el menú público pasa solo a catálogo (`componentes/menu/catalogo.tsx`:

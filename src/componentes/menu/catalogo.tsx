@@ -6,12 +6,16 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { formatearPesos } from "@/lib/dinero";
 import type { CategoriaPublica, ProductoPublico } from "@/modulos/menu/tipos";
 import { MAXIMO_POR_UNIDAD, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
+import type { EstiloMenu } from "@/modulos/menu/estilos";
 import { buscarProductos, crearIndice } from "./buscar";
+import { PortadaCaramelo } from "./caramelo";
+import { useAparicion } from "./use-aparicion";
 
 /** Productos que se dibujan por tanda: con cientos de tarjetas juntas, un celular común se traba. */
 const TANDA = 24;
 
 type Props = {
+  estilo: EstiloMenu;
   categorias: CategoriaPublica[];
   aceptaPedidos: boolean;
   /** Cantidad en el carrito por producto (en pasos de 50 g si va por peso). */
@@ -38,7 +42,7 @@ function abrirGondola(id: string | null) {
 }
 
 /** Menú como catálogo (minimarkets): góndolas, buscador y contador en cada producto. */
-export function Catalogo({ categorias, aceptaPedidos, cantidades, onElegir, onCambiar }: Props) {
+export function Catalogo({ estilo, categorias, aceptaPedidos, cantidades, onElegir, onCambiar }: Props) {
   const [consulta, setConsulta] = useState("");
   const hash = useSyncExternalStore(
     suscribirHash,
@@ -72,13 +76,13 @@ export function Catalogo({ categorias, aceptaPedidos, cantidades, onElegir, onCa
   }, [gondola?.id]);
 
   const productos = (lista: ProductoPublico[], clave: string) => (
-    <ListaProductos key={clave} lista={lista} aceptaPedidos={aceptaPedidos} cantidades={cantidades} onElegir={onElegir} onCambiar={onCambiar} />
+    <ListaProductos key={clave} estilo={estilo} lista={lista} aceptaPedidos={aceptaPedidos} cantidades={cantidades} onElegir={onElegir} onCambiar={onCambiar} />
   );
 
   return (
     <>
       <div ref={barra} aria-hidden />
-      <div className="sticky top-0 z-10 border-b border-linea bg-lienzo/95 backdrop-blur-xl">
+      <div className="sticky top-0 z-10 border-b border-linea bg-lienzo/95 backdrop-blur-xl caramelo:bg-lienzo">
         <div className="mx-auto max-w-4xl pb-2 pt-3">
           <form
             role="search"
@@ -120,7 +124,7 @@ export function Catalogo({ categorias, aceptaPedidos, cantidades, onElegir, onCa
                       onClick={() => elegirGondola(c.id)}
                       aria-current={activa ? "true" : undefined}
                       className={`presionable h-11 whitespace-nowrap rounded-full px-4 text-[15px] font-medium mantel:rounded-tarjeta ${
-                        activa ? "bg-tinta text-lienzo" : "text-tinta-suave hover:bg-realce hover:text-tinta"
+                        activa ? "bg-tinta text-lienzo caramelo:bg-acento caramelo:text-sobre-acento" : "text-tinta-suave hover:bg-realce hover:text-tinta"
                       }`}
                     >
                       {c.name}
@@ -157,6 +161,8 @@ export function Catalogo({ categorias, aceptaPedidos, cantidades, onElegir, onCa
             <Titulo id="titulo-gondola" texto={gondola.name} cantidad={gondola.products.length} />
             {productos(gondola.products, gondola.id)}
           </section>
+        ) : estilo === "CARAMELO" ? (
+          <PortadaCaramelo categorias={categorias} onElegir={elegirGondola} />
         ) : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {categorias.map((c) => (
@@ -194,7 +200,7 @@ export function Catalogo({ categorias, aceptaPedidos, cantidades, onElegir, onCa
 
 function Titulo({ id, texto, cantidad }: { id?: string; texto: string; cantidad: number }) {
   return (
-    <div className="mb-4 flex items-baseline gap-3">
+    <div className="mb-4 flex items-baseline gap-3 caramelo:motion-safe:animate-[entrar-suave_360ms_var(--ease-salida)_both]">
       <h2 id={id} className="titulo min-w-0 text-[1.75rem] nocturno:text-[2.1rem] mantel:italic">
         {texto}
       </h2>
@@ -205,13 +211,14 @@ function Titulo({ id, texto, cantidad }: { id?: string; texto: string; cantidad:
   );
 }
 
-/** Foto del primer producto que tenga; si no hay fotos, no ocupa lugar. */
+/** Foto de la categoría; si no tiene, no ocupa lugar. */
 function MuestraCategoria({ categoria }: { categoria: CategoriaPublica }) {
-  const foto = categoria.products.find((p) => p.imageUrl)?.imageUrl;
+  const foto = categoria.imageUrl;
   return foto ? <Image src={foto} alt="" width={56} height={56} className="size-14 shrink-0 rounded-[calc(var(--m-radio)-0.25rem)] object-cover" /> : null;
 }
 
 function ListaProductos({
+  estilo,
   lista,
   aceptaPedidos,
   cantidades,
@@ -220,6 +227,7 @@ function ListaProductos({
 }: Omit<Props, "categorias"> & { lista: ProductoPublico[] }) {
   const [visibles, setVisibles] = useState(TANDA);
   const final = useRef<HTMLButtonElement>(null);
+  const grilla = useAparicion<HTMLUListElement>(estilo === "CARAMELO", visibles);
   const faltan = lista.length - visibles;
 
   // La tanda siguiente se dibuja antes de llegar al final; el botón queda por si el observador no anda.
@@ -233,7 +241,7 @@ function ListaProductos({
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <ul ref={grilla} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {lista.slice(0, visibles).map((p) => (
           <TarjetaCatalogo key={p.id} producto={p} aceptaPedidos={aceptaPedidos} cantidad={cantidades.get(p.id) ?? 0} onElegir={() => onElegir(p)} onCambiar={(n) => onCambiar(p, n)} />
         ))}
@@ -266,7 +274,7 @@ function TarjetaCatalogo({
   const boton = "presionable grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento mantel:rounded-tarjeta";
 
   return (
-    <li className={`flex flex-col rounded-tarjeta border bg-superficie p-3 transition-colors duration-200 ${cantidad > 0 && pedible ? "border-acento" : "border-linea"}`}>
+    <li className={`flex flex-col rounded-tarjeta border bg-superficie p-3 transition-colors duration-200 caramelo:shadow-[0_10px_22px_-18px_rgb(96_52_140/0.45)] ${cantidad > 0 && pedible ? "border-acento caramelo:bg-realce" : "border-linea"}`}>
       {producto.imageUrl && (
         <Image src={producto.imageUrl} alt="" width={200} height={200} className={`mb-2.5 aspect-square w-full rounded-[calc(var(--m-radio)-0.375rem)] bg-white object-contain ${producto.isSoldOut ? "grayscale" : ""}`} />
       )}
@@ -293,11 +301,13 @@ function TarjetaCatalogo({
             <div className="mt-1.5 flex h-11 items-center justify-between">
               {cantidad > 0 && !conHoja ? (
                 <>
-                  <button type="button" onClick={() => onCambiar(cantidad - 1)} aria-label={`Restar uno de ${producto.name}`} className={`${boton} border border-linea text-tinta`}>
+                  <button type="button" onClick={() => onCambiar(cantidad - 1)} aria-label={`Restar uno de ${producto.name}`} className={`${boton} border border-linea bg-superficie text-tinta`}>
                     <Minus className="size-4" aria-hidden />
                   </button>
                   <span className="text-[17px] font-semibold tabular-nums" aria-live="polite">
-                    {cantidad}
+                    <span key={cantidad} className="inline-block caramelo:motion-safe:animate-[latido_260ms_var(--ease-salida)]">
+                      {cantidad}
+                    </span>
                   </span>
                   <button
                     type="button"

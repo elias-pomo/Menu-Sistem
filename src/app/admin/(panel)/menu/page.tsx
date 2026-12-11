@@ -24,6 +24,7 @@ async function Contenido() {
       categorias={categorias.map((c) => ({
         id: c.id,
         name: c.name,
+        imageUrl: c.imageUrl,
         isActive: c.isActive,
         products: c.products.map((p) => ({
           id: p.id,

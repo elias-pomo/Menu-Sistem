@@ -10,6 +10,7 @@ import type { CategoriaPublica, MenuPublico, NegocioPublico, ProductoPublico } f
 import { MAXIMO_POR_UNIDAD, precioDeLista } from "@/modulos/pedidos/peso";
 import { MINIMO_CATALOGO } from "./buscar";
 import { agregarItem, cambiarCantidad, claveItem, evaluarCarrito, type Carrito } from "./carrito";
+import { HeroCaramelo } from "./caramelo";
 import { Catalogo } from "./catalogo";
 import { EstadoApertura, useApertura } from "./estado-apertura";
 import { HojaProducto } from "./hoja-producto";
@@ -71,7 +72,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
 
   return (
     <MarcoMenu estilo={estilo} color={negocio.primaryColor} className="pb-32">
-      <Encabezado negocio={negocio} />
+      {estilo === "CARAMELO" ? <HeroCaramelo negocio={negocio} /> : <Encabezado negocio={negocio} />}
 
       {apertura && !apertura.abierto && (
         <div className="mx-auto max-w-2xl px-5 pb-5">
@@ -83,6 +84,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
 
       {esCatalogo ? (
         <Catalogo
+          estilo={estilo}
           categorias={menu.categories}
           aceptaPedidos={aceptaPedidos}
           cantidades={cantidades}
@@ -214,6 +216,7 @@ function Seccion({ categoria, indice, estilo, children }: { categoria: Categoria
     NOCTURNO: "flex flex-col divide-y divide-linea border-y border-linea",
     MANTEL: "flex flex-col gap-1",
     MOSTRADOR: "grid grid-cols-2 gap-3 sm:grid-cols-3",
+    CARAMELO: "grid grid-cols-2 gap-3 sm:grid-cols-3",
   }[estilo];
 
   return (
@@ -256,6 +259,7 @@ function Etiquetas({ tags, estilo }: { tags: string[]; estilo: EstiloMenu }) {
     NOCTURNO: "rounded-sm border border-linea px-1.5 py-px text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-suave",
     MANTEL: "text-[13px] italic text-tinta-suave",
     MOSTRADOR: "rounded-full bg-realce px-2 py-0.5 text-[12px] font-medium text-tinta",
+    CARAMELO: "rounded-full bg-realce px-2 py-0.5 text-[12px] font-medium text-tinta",
   }[estilo];
   return (
     <span className="flex flex-wrap gap-1.5">
@@ -282,6 +286,7 @@ function TarjetaProducto({
   onElegir: () => void;
 }) {
   const pedible = aceptaPedidos && !producto.isSoldOut;
+  const enGrilla = estilo === "MOSTRADOR" || estilo === "CARAMELO";
   const precio = (
     <span className={`tabular-nums ${producto.isSoldOut ? "text-tinta-suave line-through decoration-1" : "text-tinta"}`}>
       {tieneAdicionales(producto) && <span className="text-tinta-suave">desde </span>}
@@ -299,10 +304,10 @@ function TarjetaProducto({
     <Image
       src={producto.imageUrl}
       alt=""
-      width={estilo === "MOSTRADOR" ? 240 : 88}
-      height={estilo === "MOSTRADOR" ? 240 : 88}
+      width={enGrilla ? 240 : 88}
+      height={enGrilla ? 240 : 88}
       className={
-        estilo === "MOSTRADOR"
+        enGrilla
           ? "aspect-square w-full rounded-[calc(var(--m-radio)-0.375rem)] object-cover"
           : "size-[5.5rem] shrink-0 rounded-tarjeta object-cover"
       }
@@ -327,7 +332,7 @@ function TarjetaProducto({
   // Contenedor común: recorta el área del botón y responde al toque como una sola pieza.
   const tarjeta = `relative overflow-hidden transition-[transform,background-color] duration-150 ease-salida ${pedible ? "has-[button:active]:scale-[0.985]" : ""}`;
 
-  if (estilo === "MOSTRADOR") {
+  if (enGrilla) {
     return (
       <li className={`${tarjeta} flex flex-col gap-3 rounded-tarjeta border border-linea bg-superficie p-3 pb-3.5 ${pedible ? "hover:border-tinta/25" : ""}`}>
         {foto}

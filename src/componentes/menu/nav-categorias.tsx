@@ -74,6 +74,7 @@ export function NavCategorias({ categorias, estilo }: { categorias: CategoriaPub
     NOCTURNO: "text-[13px] font-bold uppercase tracking-[0.1em]",
     MANTEL: "font-[family-name:var(--m-display)] text-[17px] italic",
     MOSTRADOR: "text-[15px] font-medium",
+    CARAMELO: "text-[15px] font-medium",
   }[estilo];
 
   return (
@@ -91,7 +92,7 @@ export function NavCategorias({ categorias, estilo }: { categorias: CategoriaPub
               aria-hidden
               style={{ transform: `translateX(${indicador.x}px)`, width: indicador.ancho }}
               className={`pointer-events-none absolute left-0 transition-[transform,width] duration-300 ease-salida ${
-                estilo === "MOSTRADOR" ? "top-1.5 h-11 rounded-full bg-realce" : "bottom-0 h-0.5 bg-acento mantel:bg-tinta"
+                estilo === "MOSTRADOR" || estilo === "CARAMELO" ? "top-1.5 h-11 rounded-full bg-realce" : "bottom-0 h-0.5 bg-acento mantel:bg-tinta"
               }`}
             />
           )}

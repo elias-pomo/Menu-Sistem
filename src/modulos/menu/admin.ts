@@ -106,7 +106,7 @@ export async function crearCategoria(sesion: UsuarioSesion, datos: { name: strin
   });
 }
 
-export async function editarCategoria(sesion: UsuarioSesion, id: string, cambios: { name?: string; isActive?: boolean }) {
+export async function editarCategoria(sesion: UsuarioSesion, id: string, cambios: { name?: string; isActive?: boolean; imageUrl?: string | null }) {
   exigir(sesion, "menu.editar");
   const { businessId } = sesion;
   return cambiarMenu(businessId, async (tx) => {

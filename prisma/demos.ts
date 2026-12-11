@@ -1,5 +1,5 @@
 /**
- * Cuatro negocios de demostración para probar el sistema de punta a punta, en local y en producción:
+ * Cinco negocios de demostración para probar el sistema de punta a punta, en local y en producción:
  *
  * - Pizzería La Fugazza: de noche, con horarios que cruzan la medianoche, delivery con mínimo,
  *   tamaño obligatorio, media y media (2 gustos), adicionales y empanadas por unidad.
@@ -9,6 +9,7 @@
  *   color claro (texto oscuro automático), sin descripciones, porción o torta entera.
  * - Market Don Julián (demo-market.ts): minimarket con catálogo grande, venta por peso y pedidos
  *   también por WhatsApp.
+ * - Supercito Ada (demo-market.ts): el mismo catálogo con el estilo Caramelo, para mostrarle a un cliente.
  *
  * Cada uno trae dueño, encargado y personal (`dueno|encargado|personal@<slug>.test` con la contraseña
  * de DEMO_PASSWORD), unos 55 pedidos de los últimos 30 días dentro de su horario y algunos pedidos de
@@ -29,24 +30,24 @@ import { cargarProductosParaPedido } from "@/modulos/menu";
 import { fechaDeNegocio, negocioResuelto, type NegocioId } from "@/modulos/negocio";
 import { calcularPedido, insertarPedido, type CarritoPedido, type EstadoPedido } from "@/modulos/pedidos";
 import { PASOS_POR_KILO } from "@/modulos/pedidos/peso";
-import { MARKET } from "./demo-market";
+import { ADA, MARKET } from "./demo-market";
 
 const pesos = (n: number) => n * 100;
 
 type Opcion = [nombre: string, adicional?: number, noDisponible?: boolean];
 type Grupo = { name: string; kind?: "CHOICE" | "REMOVE"; min: number; max: number; opciones: Opcion[] };
 type Producto = { n: string; p: number; d?: string; g?: string[]; t?: string[]; agotado?: boolean; oculto?: boolean; codigo?: string; /** Se vende por peso: `p` es el precio por kilo. */ kg?: boolean };
-type Categoria = { nombre: string; bebida?: boolean; productos: Producto[] };
+type Categoria = { nombre: string; bebida?: boolean; /** Foto de portada, en public/. */ foto?: string; productos: Producto[] };
 type Franja = [weekday: number, abre: string, cierra: string];
 
 export type Demo = {
   slug: string;
   name: string;
-  address: string;
+  address: string | null;
   whatsappE164: string;
   whatsappOrders?: boolean;
   primaryColor: string;
-  menuStyle: "NOCTURNO" | "MANTEL" | "MOSTRADOR";
+  menuStyle: "NOCTURNO" | "MANTEL" | "MOSTRADOR" | "CARAMELO";
   deliveryEnabled: boolean;
   deliveryFeeCents: number;
   minOrderCents: number;
@@ -392,7 +393,7 @@ const CAFE: Demo = {
   minutosEstimados: [10, 25],
 };
 
-const DEMOS = [PIZZERIA, RESTO, CAFE, MARKET];
+const DEMOS = [PIZZERIA, RESTO, CAFE, MARKET, ADA];
 
 // ─── Creación ────────────────────────────────────────────────────────────────
 
@@ -480,7 +481,7 @@ async function crearDemo(demo: Demo, passwordHash: string) {
   const pedibles: ProductoCreado[] = [];
   let cantidad = 0;
   for (const [posicionCategoria, c] of demo.categorias.entries()) {
-    const categoria = await db.category.create({ data: { businessId, name: c.nombre, position: posicionCategoria } });
+    const categoria = await db.category.create({ data: { businessId, name: c.nombre, imageUrl: c.foto ?? null, position: posicionCategoria } });
     for (const [position, p] of c.productos.entries()) {
       const claves = p.g ?? [];
       const producto = await db.product.create({

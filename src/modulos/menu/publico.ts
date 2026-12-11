@@ -69,6 +69,7 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
       .map((c) => ({
         id: c.id,
         name: c.name,
+        imageUrl: negocio.showPhotos ? (c.imageUrl ?? c.products.find((p) => p.imageUrl)?.imageUrl ?? null) : null,
         products: c.products.map((p) => ({
           id: p.id,
           name: p.name,

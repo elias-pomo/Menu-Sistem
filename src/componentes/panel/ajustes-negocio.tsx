@@ -201,7 +201,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
       </div>
       <fieldset>
         <legend className="font-medium">Estilo del menú</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {ESTILOS_MENU.map((estilo) => (
             <label
               key={estilo}
@@ -236,7 +236,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
 
 /** Miniatura de cada estilo: fondo, tipografía y un renglón de la carta con el color del local. */
 function MuestraEstilo({ estilo, color }: { estilo: EstiloMenu; color: string }) {
-  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]" }[estilo];
+  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]" }[estilo];
   return (
     <span aria-hidden className={`flex h-20 flex-col justify-between rounded-xl p-3 ${fondo}`}>
       <span className={estilo === "NOCTURNO" ? "font-bold uppercase tracking-tight" : estilo === "MANTEL" ? "font-serif text-lg italic" : "font-semibold"}>

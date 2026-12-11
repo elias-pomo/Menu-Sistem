@@ -33,7 +33,13 @@ export type ProductoPublico = {
   groups: GrupoPublico[];
 };
 
-export type CategoriaPublica = { id: string; name: string; products: ProductoPublico[] };
+export type CategoriaPublica = {
+  id: string;
+  name: string;
+  /** Foto de portada: la propia de la categoría o la del primer producto que tenga. */
+  imageUrl: string | null;
+  products: ProductoPublico[];
+};
 
 export type NegocioPublico = {
   slug: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Pencil, Plus, Search, Settings2, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, ImagePlus, Pencil, Plus, Search, Settings2, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -9,9 +9,10 @@ import { useHidratado } from "@/componentes/use-hidratado";
 import { clavePlanilla } from "@/modulos/menu/planilla";
 import { precioDeLista, type UnidadVenta } from "@/modulos/pedidos/peso";
 import { ErrorApi, llamarApi } from "./api";
+import { SubirFoto } from "./subir-foto";
 
 type ProductoFila = { id: string; name: string; code: string | null; priceCents: number; saleUnit: UnidadVenta; isActive: boolean; isSoldOut: boolean; imageUrl: string | null; grupos: number };
-type CategoriaFila = { id: string; name: string; isActive: boolean; products: ProductoFila[] };
+type CategoriaFila = { id: string; name: string; imageUrl: string | null; isActive: boolean; products: ProductoFila[] };
 
 /** Con más productos que esto aparece el buscador, y las categorías arrancan plegadas. */
 const MUCHOS = 40;
@@ -27,6 +28,7 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
   const total = categorias.reduce((s, c) => s + c.products.length, 0);
   const muchos = total > MUCHOS;
   const [consulta, setConsulta] = useState("");
+  const [conFoto, setConFoto] = useState<string | null>(null);
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set());
   const palabras = clavePlanilla(consulta).split(" ").filter(Boolean);
   const buscando = muchos && palabras.length > 0;
@@ -175,6 +177,9 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
                   >
                     <Pencil className="size-4" />
                   </BotonIcono>
+                  <BotonIcono etiqueta={`Foto de ${categoria.name}`} onClick={() => setConFoto((id) => (id === categoria.id ? null : categoria.id))}>
+                    <ImagePlus className="size-4" />
+                  </BotonIcono>
                   <BotonIcono
                     etiqueta={`Archivar ${categoria.name}`}
                     onClick={() => {
@@ -188,6 +193,13 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
                 </>
               )}
             </header>
+
+            {conFoto === categoria.id && (
+              <div className="flex flex-col gap-2 border-b border-stone-100 px-4 py-4">
+                <SubirFoto url={categoria.imageUrl} onCambio={(imageUrl) => accion(() => llamarApi("PATCH", `/api/v1/admin/categories/${categoria.id}`, { imageUrl }))} />
+                <p className="text-sm text-muted">Se ve en la portada del menú. Sin foto propia, se usa la del primer producto que tenga.</p>
+              </div>
+            )}
 
             {muchos && !abiertas.has(categoria.id) ? null : categoria.products.length === 0 ? (
               <p className="px-4 py-4 text-sm text-muted">Sin productos.</p>

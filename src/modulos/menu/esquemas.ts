@@ -27,10 +27,15 @@ const centavos = z
 
 const uuid = z.uuid("ID inválido.");
 
+/** Solo fotos subidas desde el panel (Vercel Blob), nunca una URL de otro sitio. */
+const urlFoto = z
+  .url({ protocol: /^https$/, hostname: /\.public\.blob\.vercel-storage\.com$/, error: "Subí la foto desde el panel." })
+  .max(500);
+
 export const CategoriaNueva = z.object({ name: texto(60, "el nombre") }).strict();
 
 export const CategoriaCambios = z
-  .object({ name: texto(60, "el nombre").optional(), isActive: z.boolean().optional() })
+  .object({ name: texto(60, "el nombre").optional(), isActive: z.boolean().optional(), imageUrl: urlFoto.nullable().optional() })
   .strict()
   .refine((v) => Object.keys(v).length > 0, "No hay cambios.");
 
@@ -45,12 +50,7 @@ export const Producto = z
     priceCents: centavos,
     saleUnit: z.enum(["UNIT", "WEIGHT"], { error: "Elegí cómo se vende." }).optional(),
     code: textoOpcional(40).optional(),
-    // Solo fotos subidas desde el panel (Vercel Blob), nunca una URL de otro sitio.
-    imageUrl: z
-      .url({ protocol: /^https$/, hostname: /\.public\.blob\.vercel-storage\.com$/, error: "Subí la foto desde el panel." })
-      .max(500)
-      .nullish()
-      .transform((v) => v || null),
+    imageUrl: urlFoto.nullish().transform((v) => v || null),
     tags: z.array(z.string().trim().min(1).max(20)).max(5, "Hasta 5 etiquetas.").default([]),
     groupIds: z.array(uuid).max(10, "Hasta 10 grupos de opciones.").default([]),
   })

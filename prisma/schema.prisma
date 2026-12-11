@@ -23,6 +23,7 @@ enum MenuStyle {
   NOCTURNO // oscuro, tipografía condensada: pizzerías, hamburgueserías, bares
   MANTEL // papel claro, serif clásica, carta con puntos guía: restaurantes
   MOSTRADOR // cálido y redondeado, tarjetas en grilla: cafeterías, panaderías
+  CARAMELO // blanco con rosa y lila, toldo y categorías con foto: almacenes, minimarkets
 }
 
 /// Cómo se vende un producto. WEIGHT: la cantidad va en pasos de 50 g y price_cents es el precio de un
@@ -197,6 +198,8 @@ model Category {
   name       String    @db.VarChar(60)
   position   Int       @default(0)
   isActive   Boolean   @default(true) @map("is_active")
+  // Foto de portada; si falta, el menú usa la del primer producto que tenga.
+  imageUrl   String?   @map("image_url")
   archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)

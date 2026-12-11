@@ -30,13 +30,14 @@ textarea {
 }
 
 /* ─── Menú público ──────────────────────────────────────────────────────────
- * Tres estilos que elige cada local (MenuStyle). Los componentes usan los tokens semánticos
+ * Cuatro estilos que elige cada local (MenuStyle). Los componentes usan los tokens semánticos
  * (bg-lienzo, text-tinta, font-display, rounded-tarjeta) y las variantes nocturno:, mantel:,
- * mostrador: para lo que cambia de forma. El color de acento es el del local (--primary).
+ * mostrador:, caramelo: para lo que cambia de forma. El color de acento es el del local (--primary).
  */
 @custom-variant nocturno (&:where([data-estilo="NOCTURNO"], [data-estilo="NOCTURNO"] *));
 @custom-variant mantel (&:where([data-estilo="MANTEL"], [data-estilo="MANTEL"] *));
 @custom-variant mostrador (&:where([data-estilo="MOSTRADOR"], [data-estilo="MOSTRADOR"] *));
+@custom-variant caramelo (&:where([data-estilo="CARAMELO"], [data-estilo="CARAMELO"] *));
 
 @theme inline {
   --color-lienzo: var(--m-lienzo);
@@ -103,6 +104,20 @@ textarea {
   --m-radio: 1.375rem;
 }
 
+[data-estilo="CARAMELO"] {
+  --m-lienzo: #ffffff;
+  --m-superficie: #ffffff;
+  --m-realce: #f9f0fb;
+  --m-tinta: #33204a;
+  --m-tinta-suave: #6c5b80;
+  --m-linea: #ecdff2;
+  --m-cuerpo: var(--fuente-figtree), system-ui, sans-serif;
+  --m-display: var(--fuente-dynapuff), system-ui, sans-serif;
+  --m-radio: 1.5rem;
+  --rosa: #f9c9de;
+  --lila: #d8c3fa;
+}
+
 /* El rebote del scroll en iOS deja ver el body: que tenga el fondo del estilo. */
 body:has([data-estilo="NOCTURNO"]) {
   background: #110f0d;
@@ -112,6 +127,10 @@ body:has([data-estilo="MANTEL"]) {
 }
 body:has([data-estilo="MOSTRADOR"]) {
   background: #f8f1e8;
+}
+
+body:has([data-estilo="CARAMELO"]) {
+  background: #ffffff;
 }
 
 /* Títulos: cada estilo con su voz. */
@@ -136,6 +155,76 @@ body:has([data-estilo="MOSTRADOR"]) {
   line-height: 1.08;
 }
 
+[data-estilo="CARAMELO"] .titulo {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+
+/* Caramelo: el color del local suele ser claro; el foco va en tinta para que se vea siempre. */
+[data-estilo="CARAMELO"] :focus-visible {
+  outline-color: var(--m-tinta);
+}
+
+/* Toldo del encabezado: cada raya cae un poquito después que la anterior. */
+.hero-caramelo {
+  background:
+    radial-gradient(60rem 22rem at 100% -4rem, rgb(216 195 250 / 0.45), transparent 70%),
+    radial-gradient(46rem 20rem at -10% -2rem, rgb(249 201 222 / 0.5), transparent 70%);
+}
+.toldo {
+  display: flex;
+  height: 3.75rem;
+  filter: drop-shadow(0 5px 8px rgb(110 66 150 / 0.16));
+}
+.toldo > span {
+  flex: 1 0 1.875rem;
+  border-radius: 0 0 999px 999px;
+  background: linear-gradient(rgb(75 40 110 / 0.12), transparent 55%) var(--raya, #ffffff);
+  transform-origin: top;
+}
+.toldo > :nth-child(4n + 1) {
+  --raya: var(--rosa);
+}
+.toldo > :nth-child(4n + 3) {
+  --raya: var(--lila);
+}
+
+/* Tarjetas de Caramelo: filo claro por dentro, línea por fuera y una sombra apenas violeta. */
+.tarjeta-caramelo {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--m-linea);
+  border-radius: var(--m-radio);
+  background: linear-gradient(165deg, #ffffff 35%, var(--tono, #fdf8fe));
+  box-shadow: 0 10px 22px -18px rgb(96 52 140 / 0.45);
+}
+.tarjeta-foto {
+  background: var(--velo);
+}
+.tarjeta-foto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--m-radio) - 1px);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.65);
+  pointer-events: none;
+}
+.velo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--velo) 34%, color-mix(in srgb, var(--velo) 86%, transparent) 48%, transparent 78%);
+}
+
+/* Listas que aparecen al entrar en pantalla (use-aparicion.ts). */
+[data-espera] {
+  opacity: 0;
+}
+[data-aparece] {
+  animation: aparecer 380ms var(--ease-salida) both;
+}
+
 /* Puntos guía entre el nombre y el precio, como en una carta impresa (Mantel). */
 .guia {
   flex: 1;
@@ -158,6 +247,25 @@ body:has([data-estilo="MOSTRADOR"]) {
     transform: translateY(8px);
   }
 }
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+}
+@keyframes acercar {
+  from {
+    transform: scale(1.1);
+  }
+}
+@keyframes desplegar {
+  from {
+    transform: scaleY(0);
+  }
+  60% {
+    transform: scaleY(1.07);
+  }
+}
 @keyframes latido {
   40% {
     transform: scale(1.22);
@@ -169,6 +277,13 @@ body:has([data-estilo="MOSTRADOR"]) {
   }
   to {
     box-shadow: 0 0 0 10px color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toldo > span {
+    animation: desplegar 520ms var(--ease-salida) both;
+    animation-delay: calc(var(--i) * 16ms);
   }
 }
 

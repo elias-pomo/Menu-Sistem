@@ -206,3 +206,26 @@ export const MARKET: Demo = {
   demanda: [3, 3, 3, 3, 4, 5, 5],
   minutosEstimados: [25, 45],
 };
+
+/** Primero lo que más se pide: en el estilo Caramelo esas cuatro van como tarjeta con foto. */
+const PORTADA_ADA = ["Almacén", "Bebidas", "Fiambrería", "Golosinas"];
+
+/** Demo para mostrarle a un cliente: mismo catálogo que el market, con el estilo Caramelo. Sin dirección: es inventado. */
+export const ADA: Demo = {
+  ...MARKET,
+  slug: "demo-ada",
+  name: "Supercito Ada",
+  address: null,
+  whatsappE164: "+5493815550105",
+  primaryColor: "#c9aaf5",
+  menuStyle: "CARAMELO",
+  transferAlias: "supercito.ada.demo",
+  transferHolder: "Supercito Ada (demo)",
+  categorias: [
+    ...PORTADA_ADA.map((nombre) => ({
+      ...MARKET.categorias.find((c) => c.nombre === nombre)!,
+      foto: `/demos/ada/${nombre.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase()}.webp`,
+    })),
+    ...MARKET.categorias.filter((c) => !PORTADA_ADA.includes(c.nombre)),
+  ],
+};

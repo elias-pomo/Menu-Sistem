@@ -39,6 +39,7 @@ const MENU: MenuPublico = {
     {
       id: "c1",
       name: "Nueva línea de hamburguesas",
+      imageUrl: null,
       products: [
         {
           id: "cheesse",
