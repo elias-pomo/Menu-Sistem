@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useHidratado } from "@/componentes/use-hidratado";
 import { formatearPesos } from "@/lib/dinero";
 import { MOTIVOS_CANCELACION, type MotivoCancelacion } from "@/modulos/pedidos/motivos";
+import { textoCantidad, unidadesDe } from "@/modulos/pedidos/peso";
 import { ETIQUETA_ACCION, ETIQUETA_ESTADO, siguienteEstado, type EstadoPedido } from "@/modulos/pedidos/estados";
 import type { PedidoPanel } from "@/modulos/pedidos";
 import { activarSonido, sonidoActivo } from "./alerta-sonido";
@@ -213,7 +214,7 @@ function TarjetaPedido({
   const [eligiendo, setEligiendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const destino = siguienteEstado(p.status, p.fulfillment);
-  const unidades = p.items.reduce((s, i) => s + i.quantity, 0);
+  const unidades = p.items.reduce((s, i) => s + unidadesDe(i.quantity, i.saleUnit), 0);
   const notas = [p.note, ...p.items.map((i) => i.note && `${i.name}: ${i.note}`)].filter(Boolean);
 
   const ejecutar = async (minutos?: number) => {
@@ -361,7 +362,7 @@ function DetallePedido({
           <ul className="divide-y divide-stone-100">
             {p.items.map((i) => (
               <li key={i.id} className="flex gap-3 py-2">
-                <span className="font-bold tabular-nums">{i.quantity}×</span>
+                <span className="shrink-0 font-bold tabular-nums">{textoCantidad(i.quantity, i.saleUnit)}</span>
                 <span className="flex-1">
                   {i.name}
                   {i.options.length > 0 && <span className="block text-muted">{i.options.map((o) => o.name).join(" · ")}</span>}

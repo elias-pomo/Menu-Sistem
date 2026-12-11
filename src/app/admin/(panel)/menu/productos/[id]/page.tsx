@@ -29,6 +29,8 @@ async function Contenido({ params }: { params: PageProps<"/admin/menu/productos/
         name: producto.name,
         description: producto.description,
         priceCents: producto.priceCents,
+        saleUnit: producto.saleUnit,
+        code: producto.code,
         imageUrl: producto.imageUrl,
         tags: producto.tags,
         groupIds: producto.optionGroups.map((g) => g.groupId),

@@ -1,5 +1,6 @@
 import type { EstiloMenu } from "./estilos";
 import type { ProductoMenu, TipoGrupo } from "@/modulos/pedidos/calculo";
+import type { UnidadVenta } from "@/modulos/pedidos/peso";
 
 /**
  * Menú público tal como lo recibe el navegador. Solo datos que se pueden mostrar a cualquiera: sin
@@ -22,6 +23,10 @@ export type ProductoPublico = {
   name: string;
   description: string | null;
   priceCents: number;
+  /** WEIGHT: `priceCents` es el precio de 50 g (ver pedidos/peso.ts). */
+  saleUnit: UnidadVenta;
+  /** Código de barras o interno: se puede buscar por él. */
+  code: string | null;
   imageUrl: string | null;
   tags: string[];
   isSoldOut: boolean;
@@ -65,6 +70,7 @@ export function productosParaCalculo(menu: MenuPublico): Map<string, ProductoMen
           name: p.name,
           categoryName: categoria.name,
           priceCents: p.priceCents,
+          saleUnit: p.saleUnit,
           isOrderable: true,
           isSoldOut: p.isSoldOut,
           groups: p.groups,

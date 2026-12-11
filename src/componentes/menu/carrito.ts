@@ -1,4 +1,5 @@
 import { calcularPedido, LIMITES_PEDIDO, type CambioMenu } from "@/modulos/pedidos/calculo";
+import { MAXIMO_POR_UNIDAD, unidadesDe } from "@/modulos/pedidos/peso";
 import { productosParaCalculo, type MenuPublico, type ProductoPublico } from "@/modulos/menu/tipos";
 
 /**
@@ -25,21 +26,21 @@ export function claveItem(productId: string, optionIds: readonly string[], note:
   return [productId, [...optionIds].sort().join(","), note?.trim() ?? ""].join("|");
 }
 
-/** Agrega un ítem; si ya hay uno igual, suma la cantidad (con el tope de 20). */
-export function agregarItem(carrito: Carrito, item: Omit<ItemCarrito, "key">, menuVersion: number): Carrito {
+/** Agrega un ítem; si ya hay uno igual, suma la cantidad (hasta el tope de cómo se vende). */
+export function agregarItem(carrito: Carrito, item: Omit<ItemCarrito, "key">, menuVersion: number, maximo: number = MAXIMO_POR_UNIDAD.UNIT): Carrito {
   const key = claveItem(item.productId, item.optionIds, item.note);
   const existente = carrito.items.find((i) => i.key === key);
   const items = existente
     ? carrito.items.map((i) =>
-        i.key === key ? { ...i, quantity: Math.min(LIMITES_PEDIDO.maxQuantity, i.quantity + item.quantity), unitCents: item.unitCents } : i,
+        i.key === key ? { ...i, quantity: Math.min(maximo, i.quantity + item.quantity), unitCents: item.unitCents } : i,
       )
     : [...carrito.items, { ...item, key }];
   return { menuVersion, items: items.slice(0, LIMITES_PEDIDO.maxItems) };
 }
 
-export function cambiarCantidad(carrito: Carrito, key: string, quantity: number): Carrito {
+export function cambiarCantidad(carrito: Carrito, key: string, quantity: number, maximo: number = MAXIMO_POR_UNIDAD.UNIT): Carrito {
   if (quantity < LIMITES_PEDIDO.minQuantity) return quitarItem(carrito, key);
-  const cantidad = Math.min(LIMITES_PEDIDO.maxQuantity, Math.floor(quantity));
+  const cantidad = Math.min(maximo, Math.floor(quantity));
   return { ...carrito, items: carrito.items.map((i) => (i.key === key ? { ...i, quantity: cantidad } : i)) };
 }
 
@@ -47,8 +48,8 @@ export function quitarItem(carrito: Carrito, key: string): Carrito {
   return { ...carrito, items: carrito.items.filter((i) => i.key !== key) };
 }
 
-export function reemplazarItem(carrito: Carrito, key: string, nuevo: Omit<ItemCarrito, "key">, menuVersion: number): Carrito {
-  return agregarItem(quitarItem(carrito, key), nuevo, menuVersion);
+export function reemplazarItem(carrito: Carrito, key: string, nuevo: Omit<ItemCarrito, "key">, menuVersion: number, maximo?: number): Carrito {
+  return agregarItem(quitarItem(carrito, key), nuevo, menuVersion, maximo);
 }
 
 export type LineaCarrito =
@@ -103,7 +104,7 @@ export function evaluarCarrito(menu: MenuPublico, carrito: Carrito) {
   });
 
   const subtotalCents = lineas.reduce((s, l) => s + (l.estado === "ok" ? l.lineCents : 0), 0);
-  const unidades = lineas.reduce((s, l) => s + (l.estado === "ok" ? l.item.quantity : 0), 0);
+  const unidades = lineas.reduce((s, l) => s + (l.estado === "ok" ? unidadesDe(l.item.quantity, l.producto.saleUnit) : 0), 0);
   const faltanteMinimoCents = Math.max(0, menu.business.minOrderCents - subtotalCents);
   return {
     lineas,

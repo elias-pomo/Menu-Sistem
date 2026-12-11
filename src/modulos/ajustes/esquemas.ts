@@ -28,6 +28,8 @@ export const DatosNegocio = z
     address: textoOpcional(160),
     // Lo que escribió el local; el servidor lo pasa a E.164 o lo rechaza.
     whatsapp: textoOpcional(30),
+    /** El cliente también manda el pedido por WhatsApp. Opcional: si no viene, no cambia. */
+    whatsappOrders: z.boolean().optional(),
     logoUrl: z
       .url({ protocol: /^https$/, hostname: /\.public\.blob\.vercel-storage\.com$/, error: "Subí el logo desde el panel." })
       .nullish()

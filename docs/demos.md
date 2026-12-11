@@ -1,12 +1,13 @@
 # Negocios demo: qué tienen y cómo probarlos
 
-Hay tres locales ficticios para probar el sistema de punta a punta. Se cargan con `npm run db:demos` (base local) y `npm run db:prod:demos` (producción).
+Hay cuatro locales ficticios para probar el sistema de punta a punta. Se cargan con `npm run db:demos` (base local) y `npm run db:prod:demos` (producción).
 
 | Local | Menú | Panel |
 | --- | --- | --- |
 | Pizzería La Fugazza | `/demo-pizzeria` | `dueno@demo-pizzeria.test` |
 | Restó Los Arrayanes | `/demo-resto` | `dueno@demo-resto.test` |
 | Café Alma | `/demo-cafe` | `dueno@demo-cafe.test` |
+| Market Don Julián | `/demo-market` | `dueno@demo-market.test` |
 
 **Usuarios.** Cada local tiene tres usuarios con la misma contraseña, `DEMO_PASSWORD`, que está en `.env` y en `.env.produccion`:
 
@@ -30,7 +31,16 @@ Hay tres locales ficticios para probar el sistema de punta a punta. Se cargan co
 | Aspecto | Estilo **Nocturno**, rojo oscuro, con descripciones | Estilo **Mantel**, verde, con descripciones; aviso de demora a los 10 min | Estilo **Mostrador**, **amarillo claro**: el texto de los botones pasa a oscuro. **Sin descripciones** |
 | Platos y bebidas | 23 platos y 6 bebidas | 21 platos y 7 bebidas | 22 productos de desayuno, panadería, pastelería y salado, y 10 bebidas |
 
+**Market Don Julián** es un minimarket: 151 productos genéricos en 11 categorías, fiambrería y verdulería por peso, delivery de $ 1.500 con mínimo de $ 8.000, abierto de 8:00 a 22:00 (domingo, 9:00 a 13:00 y 18:00 a 22:00) y pedidos también por WhatsApp.
+
 ## Recorrido de prueba
+
+### Minimarket
+1. **Buscador:** escribí "limon" sin acento. Primero aparece Limón y después lo demás que lo lleva en el nombre.
+2. **Fiambre:** entrá a Fiambrería y agregá jamón cocido. Arranca en ¼ kg y se ajusta de a 50 g; en la aclaración poné "cortado fino".
+3. **Atrás:** desde una categoría, el botón "atrás" del celular vuelve a las categorías.
+4. **WhatsApp:** antes de probar, poné tu número en Ajustes → Datos del local (el del demo es inventado). Confirmá un pedido y tocá "Enviar pedido por WhatsApp": el chat se abre con el carrito, la dirección y el pago.
+5. **Importar:** en el panel, Menú → Importar. Descargá el catálogo, cambiá algunos precios en Excel y volvé a subirlo: antes de guardar te muestra qué cambia.
 
 ### Cliente, desde el celular
 1. **Pizzería, de noche:** armá una media y media.

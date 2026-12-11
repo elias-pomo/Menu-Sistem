@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import { productosParaCalculo, type GrupoPublico, type MenuPublico, type ProductoPublico } from "@/modulos/menu/tipos";
 import { calcularPedido, LIMITES_PEDIDO } from "@/modulos/pedidos/calculo";
+import { ATAJOS_PESO, MAXIMO_POR_UNIDAD, PASOS_INICIALES, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
 import type { ItemCarrito } from "./carrito";
 
 type Props = {
@@ -153,8 +154,10 @@ function Contenido({
   onConfirmar: (item: Omit<ItemCarrito, "key">) => void;
   arrastre: Arrastre;
 }) {
+  const porPeso = producto.saleUnit === "WEIGHT";
+  const maximo = MAXIMO_POR_UNIDAD[producto.saleUnit];
   const [seleccion, setSeleccion] = useState(() => seleccionInicial(producto, inicial));
-  const [cantidad, setCantidad] = useState(inicial?.quantity ?? 1);
+  const [cantidad, setCantidad] = useState(inicial?.quantity ?? (porPeso ? PASOS_INICIALES : 1));
   const [nota, setNota] = useState(inicial?.note ?? "");
   const [intento, setIntento] = useState(false);
   const productos = useMemo(() => productosParaCalculo(menu), [menu]);
@@ -203,7 +206,9 @@ function Contenido({
               {producto.name}
             </h2>
             {producto.description && <p className="mt-2 text-[15px] leading-relaxed text-tinta-suave">{producto.description}</p>}
-            <p className="mt-2 text-[15px] font-medium tabular-nums text-tinta">{formatearPesos(producto.priceCents)}</p>
+            <p className="mt-2 text-[15px] font-medium tabular-nums text-tinta">{formatearPesos(precioDeLista(producto.priceCents, producto.saleUnit))}
+              {porPeso && <span className="text-tinta-suave"> el kilo</span>}
+            </p>
           </div>
           <button
             type="button"
@@ -218,6 +223,25 @@ function Contenido({
       </header>
 
       <div className="flex-1 overflow-y-auto overscroll-contain border-t border-linea px-5 pb-2 pt-5">
+        {porPeso && (
+          <fieldset className="mb-7">
+            <legend className="mb-3 text-[17px] font-semibold">¿Cuánto querés?</legend>
+            <div className="grid grid-cols-4 gap-2">
+              {ATAJOS_PESO.map((a) => (
+                <label
+                  key={a.pasos}
+                  className={`presionable relative grid h-12 cursor-pointer place-items-center rounded-tarjeta border text-[15px] font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento ${
+                    cantidad === a.pasos ? "border-acento bg-acento text-sobre-acento" : "border-linea bg-superficie text-tinta"
+                  }`}
+                >
+                  <input type="radio" name="peso" checked={cantidad === a.pasos} onChange={() => setCantidad(a.pasos)} className="sr-only" />
+                  {a.texto}
+                </label>
+              ))}
+            </div>
+            <p className="mt-2.5 text-[14px] text-tinta-suave">Con − y + lo ajustás de a 50 g. El peso final puede variar apenas al cortarlo.</p>
+          </fieldset>
+        )}
         {producto.groups.map((grupo) => {
           const unica = grupo.maxSelect === 1;
           const elegidas = seleccion[grupo.id] ?? [];
@@ -309,7 +333,7 @@ function Contenido({
             onChange={(e) => setNota(e.target.value)}
             maxLength={LIMITES_PEDIDO.maxItemNote}
             rows={2}
-            placeholder="Ej.: bien cocida, sin sal"
+            placeholder={porPeso ? "Ej.: cortado fino" : "Ej.: bien cocida, sin sal"}
             className="mt-3 w-full resize-none rounded-tarjeta border border-linea bg-lienzo px-4 py-3 text-tinta outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-tinta-suave/70 focus:border-acento focus:ring-4 focus:ring-acento/15"
           />
         </label>
@@ -321,19 +345,19 @@ function Contenido({
             type="button"
             onClick={() => setCantidad((c) => Math.max(1, c - 1))}
             disabled={cantidad <= 1}
-            aria-label="Restar uno"
+            aria-label={porPeso ? "Restar 50 gramos" : "Restar uno"}
             className="presionable grid size-12 place-items-center rounded-full text-tinta disabled:text-tinta/25"
           >
             <Minus className="size-4" aria-hidden />
           </button>
-          <span className="w-7 text-center text-[17px] font-semibold tabular-nums" aria-live="polite">
-            {cantidad}
+          <span className={`text-center text-[17px] font-semibold tabular-nums ${porPeso ? "w-[4.25rem]" : "w-7"}`} aria-live="polite">
+            {porPeso ? textoPeso(cantidad) : cantidad}
           </span>
           <button
             type="button"
-            onClick={() => setCantidad((c) => Math.min(LIMITES_PEDIDO.maxQuantity, c + 1))}
-            disabled={cantidad >= LIMITES_PEDIDO.maxQuantity}
-            aria-label="Sumar uno"
+            onClick={() => setCantidad((c) => Math.min(maximo, c + 1))}
+            disabled={cantidad >= maximo}
+            aria-label={porPeso ? "Sumar 50 gramos" : "Sumar uno"}
             className="presionable grid size-12 place-items-center rounded-full text-tinta disabled:text-tinta/25"
           >
             <Plus className="size-4" aria-hidden />

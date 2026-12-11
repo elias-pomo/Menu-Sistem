@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_CENTAVOS } from "@/lib/dinero";
+import { MAX_FILAS_IMPORTACION } from "./planilla";
 
 /** Validación de las escrituras del menú desde el panel (RF-030 a RF-033). Archivo puro. */
 
@@ -40,7 +41,10 @@ export const Producto = z
     categoryId: uuid,
     name: texto(120, "el nombre"),
     description: textoOpcional(500),
+    /** Por peso, es el precio de 50 g (ver pedidos/peso.ts). */
     priceCents: centavos,
+    saleUnit: z.enum(["UNIT", "WEIGHT"], { error: "Elegí cómo se vende." }).optional(),
+    code: textoOpcional(40).optional(),
     // Solo fotos subidas desde el panel (Vercel Blob), nunca una URL de otro sitio.
     imageUrl: z
       .url({ protocol: /^https$/, hostname: /\.public\.blob\.vercel-storage\.com$/, error: "Subí la foto desde el panel." })
@@ -86,6 +90,30 @@ export const Grupo = z
     path: ["minSelect"],
   });
 
+/** Importación desde una planilla: el navegador ya la leyó (planilla.ts); acá se valida todo de nuevo. */
+export const Importacion = z
+  .object({
+    soloRevisar: z.boolean(),
+    filas: z
+      .array(
+        z
+          .object({
+            fila: z.number().int().min(1).max(100_000),
+            name: texto(120, "el nombre"),
+            precioCents: centavos.min(1, "Falta el precio."),
+            category: textoOpcional(60),
+            code: textoOpcional(40),
+            description: textoOpcional(500),
+            saleUnit: z.enum(["UNIT", "WEIGHT"]).nullable(),
+          })
+          .strict(),
+      )
+      .min(1, "La lista no tiene productos.")
+      .max(MAX_FILAS_IMPORTACION),
+  })
+  .strict();
+
+export type ImportacionDatos = z.infer<typeof Importacion>;
 export type ProductoDatos = z.infer<typeof Producto>;
 export type ProductoCambiosDatos = z.infer<typeof ProductoCambios>;
 export type GrupoDatos = z.infer<typeof Grupo>;

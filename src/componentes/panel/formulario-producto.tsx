@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatearPesos, pesosACentavos } from "@/lib/dinero";
 import { useHidratado } from "@/componentes/use-hidratado";
+import { precioDeLista, precioPorPaso, type UnidadVenta } from "@/modulos/pedidos/peso";
 import { ErrorApi, llamarApi } from "./api";
 import { SubirFoto } from "./subir-foto";
 
@@ -15,6 +16,8 @@ export type ProductoEditable = {
   name: string;
   description: string | null;
   priceCents: number;
+  saleUnit: UnidadVenta;
+  code: string | null;
   imageUrl: string | null;
   tags: string[];
   groupIds: string[];
@@ -33,7 +36,9 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
   const [categoryId, setCategoryId] = useState(producto?.categoryId ?? categorias[0]?.id ?? "");
   const [name, setName] = useState(producto?.name ?? "");
   const [description, setDescription] = useState(producto?.description ?? "");
-  const [precio, setPrecio] = useState(producto ? String(producto.priceCents / 100).replace(".", ",") : "");
+  const [precio, setPrecio] = useState(producto ? String(precioDeLista(producto.priceCents, producto.saleUnit) / 100).replace(".", ",") : "");
+  const [saleUnit, setSaleUnit] = useState<UnidadVenta>(producto?.saleUnit ?? "UNIT");
+  const [code, setCode] = useState(producto?.code ?? "");
   const [tags, setTags] = useState(producto?.tags.join(", ") ?? "");
   const [groupIds, setGroupIds] = useState<string[]>(producto?.groupIds ?? []);
   const [imageUrl, setImageUrl] = useState<string | null>(producto?.imageUrl ?? null);
@@ -42,12 +47,15 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
   const [enviando, setEnviando] = useState(false);
   const hidratado = useHidratado();
 
-  const priceCents = pesosACentavos(precio);
+  const porPeso = saleUnit === "WEIGHT";
+  // Lo que escribe el local: precio por unidad o por kilo. Por peso se guarda el precio de 50 g.
+  const precioEscrito = pesosACentavos(precio);
+  const priceCents = precioEscrito === null ? null : porPeso ? precioPorPaso(precioEscrito) : precioEscrito;
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     if (priceCents === null) {
-      setErrores({ priceCents: "Ingresá el precio en pesos, por ejemplo 9.500." });
+      setErrores({ priceCents: precioEscrito === null ? "Ingresá el precio en pesos, por ejemplo 9.500." : "El precio por kilo va en pesos enteros, sin centavos." });
       return;
     }
     setEnviando(true);
@@ -58,12 +66,14 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
       name,
       description: description || null,
       priceCents,
+      saleUnit,
+      code: code.trim() || null,
       imageUrl,
       tags: tags
         .split(",")
         .map((t) => t.trim())
         .filter(Boolean),
-      groupIds,
+      groupIds: porPeso ? [] : groupIds,
     };
     try {
       if (producto) await llamarApi("PATCH", `/api/v1/admin/products/${producto.id}`, { ...datos, expectedUpdatedAt: producto.updatedAt });
@@ -132,13 +142,36 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
           {error("categoryId")}
         </label>
         <label className="block">
-          <span className="font-medium">Precio</span>
+          <span className="font-medium">{porPeso ? "Precio por kilo" : "Precio"}</span>
           <div className="relative mt-1">
             <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-muted">$</span>
             <input value={precio} onChange={(e) => setPrecio(e.target.value)} inputMode="decimal" placeholder="9.500" className={`${campo} pl-8`} />
           </div>
-          {priceCents !== null && precio && <p className="mt-1 text-sm text-muted">Se muestra como {formatearPesos(priceCents)}</p>}
+          {precioEscrito !== null && precio && (
+            <p className="mt-1 text-sm text-muted">
+              Se muestra como {formatearPesos(precioEscrito)}
+              {porPeso && " el kilo"}
+            </p>
+          )}
           {error("priceCents")}
+        </label>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="block">
+          <span className="font-medium">Se vende</span>
+          <select value={saleUnit} onChange={(e) => setSaleUnit(e.target.value as UnidadVenta)} className={`mt-1 ${campo}`}>
+            <option value="UNIT">Por unidad</option>
+            <option value="WEIGHT">Por peso (kilo)</option>
+          </select>
+          {porPeso && <p className="mt-1 text-sm text-muted">El cliente elige de a 50 g, hasta 5 kg.</p>}
+          {error("saleUnit")}
+        </label>
+        <label className="block">
+          <span className="font-medium">Código</span>
+          <span className="ml-2 text-sm text-muted">Opcional, de barras o propio</span>
+          <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoComplete="off" className={`mt-1 ${campo}`} />
+          {error("code")}
         </label>
       </div>
 
@@ -167,7 +200,9 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
 
       <fieldset>
         <legend className="font-medium">Grupos de opciones</legend>
-        {grupos.length === 0 ? (
+        {porPeso ? (
+          <p className="mt-1 text-sm text-muted">Un producto por peso no lleva opciones: el cliente puede aclarar cómo lo quiere en la nota.</p>
+        ) : grupos.length === 0 ? (
           <p className="mt-1 text-sm text-muted">
             No hay grupos todavía. <Link href="/admin/menu/opciones" className="underline">Crear uno</Link>
           </p>

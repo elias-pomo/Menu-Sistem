@@ -1,4 +1,5 @@
 import { assertCentavos, multiplicarCentavos, sumarCentavos, type Centavos } from "@/lib/dinero";
+import { MAXIMO_POR_UNIDAD, type UnidadVenta } from "./peso";
 
 /**
  * Cálculo de un pedido (RN-02 a RN-09). Función pura: recibe el menú leído fresco de la base y el
@@ -27,6 +28,8 @@ export type ProductoMenu = {
   name: string;
   categoryName: string;
   priceCents: Centavos;
+  /** WEIGHT: `priceCents` y la cantidad van en pasos de 50 g (ver peso.ts). Sin valor, por unidad. */
+  saleUnit?: UnidadVenta;
   /** Activo, no archivado y con la categoría activa. */
   isOrderable: boolean;
   isSoldOut: boolean;
@@ -71,6 +74,7 @@ export type LineaCalculada = {
   unitPriceCents: Centavos;
   optionsTotalCents: Centavos;
   quantity: number;
+  saleUnit: UnidadVenta;
   lineTotalCents: Centavos;
   note: string | null;
   position: number;
@@ -100,8 +104,9 @@ export type ResultadoCalculo =
 
 export const LIMITES_PEDIDO = {
   minQuantity: 1,
-  maxQuantity: 20,
-  maxItems: 30,
+  /** Tope que admite la base; el de cada producto depende de cómo se vende (`MAXIMO_POR_UNIDAD`). */
+  maxQuantity: 100,
+  maxItems: 80,
   maxItemNote: 200,
   maxOrderNote: 300,
 } as const;
@@ -149,6 +154,12 @@ export function calcularPedido(
       return;
     }
 
+    const saleUnit = producto.saleUnit ?? "UNIT";
+    if (quantity > MAXIMO_POR_UNIDAD[saleUnit]) {
+      fields[`${campo}.quantity`] = saleUnit === "WEIGHT" ? "Podés pedir hasta 5 kg de cada producto." : `La cantidad tiene que estar entre 1 y ${MAXIMO_POR_UNIDAD.UNIT}.`;
+      return;
+    }
+
     const resultadoOpciones = resolverOpciones(producto, item.optionIds);
     if (!resultadoOpciones.ok) {
       if ("unavailableOptionId" in resultadoOpciones) {
@@ -172,6 +183,7 @@ export function calcularPedido(
       unitPriceCents: producto.priceCents,
       optionsTotalCents,
       quantity,
+      saleUnit,
       lineTotalCents: multiplicarCentavos(unitCents, quantity),
       note: item.note || null,
       position,

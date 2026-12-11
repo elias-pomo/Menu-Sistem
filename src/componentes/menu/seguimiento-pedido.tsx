@@ -7,6 +7,8 @@ import { formatearPesos } from "@/lib/dinero";
 import type { EstiloMenu } from "@/modulos/menu/estilos";
 import { ETIQUETA_ESTADO, type EstadoPedido } from "@/modulos/pedidos/estados";
 import type { Seguimiento } from "@/modulos/pedidos";
+import { textoCantidad } from "@/modulos/pedidos/peso";
+import { EnviarWhatsapp } from "./enviar-whatsapp";
 import { MarcoMenu } from "./marco";
 
 const INTERVALO_MS = 15_000;
@@ -80,6 +82,8 @@ export function SeguimientoPedido({ slug, token, inicial, color, estilo }: { slu
           )}
         </section>
 
+        {pedido.negocio.pedidosPorWhatsapp && !TERMINALES.includes(pedido.status) && <EnviarWhatsapp pedido={pedido} slug={slug} token={token} />}
+
         {!cancelado && (
           <ol className="relative mt-7 flex flex-col gap-5 pl-1" aria-label="Estado del pedido">
             {/* Riel de fondo y relleno que avanza con el estado (escala, no alto: no recalcula el layout). */}
@@ -124,7 +128,7 @@ export function SeguimientoPedido({ slug, token, inicial, color, estilo }: { slu
           <ul className="mt-4 text-[15px]">
             {pedido.items.map((item, i) => (
               <li key={i} className={`flex gap-3 py-2.5 ${i ? "border-t border-linea" : ""}`}>
-                <span className="w-6 tabular-nums text-tinta-suave">{item.quantity}×</span>
+                <span className={`shrink-0 tabular-nums text-tinta-suave ${item.saleUnit === "WEIGHT" ? "" : "w-6"}`}>{textoCantidad(item.quantity, item.saleUnit)}</span>
                 <span className="flex-1">
                   {item.name}
                   {item.detalle && <span className="block text-[14px] text-tinta-suave">{item.detalle}</span>}

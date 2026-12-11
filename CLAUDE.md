@@ -80,10 +80,20 @@ identifica por su `slug` (`/{slug}`).
   `text-tinta`, `text-tinta-suave`, `border-linea`, `bg-acento`, `rounded-tarjeta`, `.titulo`) y variantes `nocturno:`,
   `mantel:`, `mostrador:`. Animaciones solo con transform y opacidad, curvas `ease-salida` / `ease-hoja`, y
   `prefers-reduced-motion` las apaga. La hoja de producto anima la salida antes de `dialog.close()` y se cierra arrastrando.
-- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos) carga 3 locales
-  ficticios en local y producción (`demo-pizzeria`, `demo-resto`, `demo-cafe`) con usuarios
+- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos) carga 4 locales
+  ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe` y `demo-market`, en `prisma/demo-market.ts`) con usuarios
   `dueno|encargado|personal@<slug>.test` (`DEMO_PASSWORD`) e historial de pedidos. Recorrido de prueba en `docs/demos.md`.
   Los scripts fuera de Next importan de `autenticacion/contrasenas` directo: el `index.ts` arrastra `next/navigation`.
+- Minimarkets (dic. 2026): con más de 60 productos el menú público pasa solo a catálogo (`componentes/menu/catalogo.tsx`:
+  góndolas, buscador en el navegador y contador por tarjeta; `MINIMO_CATALOGO` en `buscar.ts`). Pensado para ~500 productos:
+  baja todo el menú y dibuja de a tandas. Venta por peso: `product.sale_unit = WEIGHT` guarda el precio y la cantidad en
+  pasos de 50 g (`pedidos/peso.ts`); en pantalla siempre usar `precioDeLista`, `textoPeso` y `textoCantidad`. Los productos
+  por peso no llevan grupos de opciones. Topes: 50 unidades o 5 kg por ítem, 80 ítems por pedido.
+- Importar productos (`/admin/menu/importar`, MANAGER): el navegador lee .xlsx (fflate), CSV o texto pegado
+  (`modulos/menu/planilla.ts`, puro) y `POST /admin/products/import` revisa (`soloRevisar`) o guarda. Reconoce por
+  `product.code` (único por negocio, índice parcial) o por nombre; no toca lo que no viene en la lista.
+- Pedido por WhatsApp al local (`business.whatsapp_orders`, en Ajustes): el seguimiento ofrece enviarlo con `mensajeParaLocal`.
+  La dirección y el teléfono salen del dispositivo del cliente (`guardarContactoDelPedido`), nunca del seguimiento público.
 - Piloto: **Hawken's Food** (`/hawkens-food`), local ficticio con el nombre de la marca Hawken y su menú real. Fotos
   genéricas (todavía no cargadas). Se carga con `npm run db:piloto` (local) o `npm run db:prod:piloto` (Neon).
 
@@ -110,7 +120,7 @@ identifica por su `slug` (`/{slug}`).
 - `src/app/api/v1`: rutas finas (validar con Zod, llamar al servicio, responder). Sin reglas de negocio.
 - `src/modulos/*`: reglas de negocio. Un módulo importa de otro por su `index.ts`. Excepción: los archivos
   puros que también usa el navegador (`pedidos/calculo`, `pedidos/estados`, `autenticacion/permisos`,
-  `negocio/horarios`, `negocio/alcance`, `menu/estilos`, `pedidos/motivos`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
+  `negocio/horarios`, `negocio/alcance`, `menu/estilos`, `menu/planilla`, `pedidos/motivos`, `pedidos/peso`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
 - **Multi-negocio:** los repositorios exigen un `NegocioId` (tipo con marca, `negocio/alcance.ts`). Solo sale de la
   sesión (`validarSesion`) o del slug resuelto en el servidor (`obtenerNegocioPorSlug`). Nunca del cuerpo de la solicitud.
   Consultas por ID: siempre con `businessId` en el WHERE; si no coincide, 404 (no 403).

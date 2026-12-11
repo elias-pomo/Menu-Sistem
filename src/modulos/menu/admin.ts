@@ -22,7 +22,7 @@ function exigir(sesion: UsuarioSesion, permiso: Permiso) {
 }
 
 /** Transacción de un cambio de menú: sube la versión y, al terminar bien, invalida la caché. */
-async function cambiarMenu<T>(businessId: NegocioId, cambio: (tx: Tx) => Promise<T>): Promise<T> {
+export async function cambiarMenu<T>(businessId: NegocioId, cambio: (tx: Tx) => Promise<T>, opciones?: { timeout: number }): Promise<T> {
   const { resultado, slug } = await db.$transaction(async (tx) => {
     const resultado = await cambio(tx);
     const negocio = await tx.business.update({
@@ -31,7 +31,7 @@ async function cambiarMenu<T>(businessId: NegocioId, cambio: (tx: Tx) => Promise
       select: { slug: true },
     });
     return { resultado, slug: negocio.slug };
-  });
+  }, opciones);
   // expire 0: el próximo pedido del menú ya trae los datos nuevos (un "agotado" se ve enseguida).
   revalidateTag(etiquetaMenu(slug), { expire: 0 });
   return resultado;
@@ -181,9 +181,11 @@ async function validarCategoria(tx: Tx, businessId: NegocioId, categoryId: strin
   if (!existe) throw campoInvalido("categoryId", "Elegí una categoría.");
 }
 
-const resumenProducto = (p: { name: string; priceCents: number; categoryId: string; isActive: boolean; isSoldOut: boolean; description: string | null; imageUrl: string | null; tags: string[] }, groupIds: string[]) => ({
+const resumenProducto = (p: { name: string; priceCents: number; saleUnit: "UNIT" | "WEIGHT"; code: string | null; categoryId: string; isActive: boolean; isSoldOut: boolean; description: string | null; imageUrl: string | null; tags: string[] }, groupIds: string[]) => ({
   name: p.name,
   priceCents: p.priceCents,
+  saleUnit: p.saleUnit,
+  code: p.code,
   categoryId: p.categoryId,
   isActive: p.isActive,
   isSoldOut: p.isSoldOut,
@@ -193,12 +195,25 @@ const resumenProducto = (p: { name: string; priceCents: number; categoryId: stri
   groupIds,
 });
 
+/** Los adicionales se cobran por unidad: un producto por peso no puede tener grupos de opciones. */
+function validarVentaPorPeso(saleUnit: "UNIT" | "WEIGHT" | undefined, cantidadGrupos: number) {
+  if (saleUnit === "WEIGHT" && cantidadGrupos > 0) throw campoInvalido("groupIds", "Un producto por peso no puede tener opciones. El cliente puede aclarar en la nota.");
+}
+
+async function validarCodigo(tx: Tx, businessId: NegocioId, code: string | null | undefined, productId?: string) {
+  if (!code) return;
+  const otro = await tx.product.findFirst({ where: { businessId, code, archivedAt: null, ...(productId && { id: { not: productId } }) }, select: { name: true } });
+  if (otro) throw campoInvalido("code", `Ese código ya lo tiene "${otro.name}".`);
+}
+
 export async function crearProducto(sesion: UsuarioSesion, datos: ProductoDatos) {
   exigir(sesion, "menu.editar");
   const { businessId } = sesion;
   return cambiarMenu(businessId, async (tx) => {
     await validarCategoria(tx, businessId, datos.categoryId);
     await validarGrupos(tx, businessId, datos.groupIds);
+    validarVentaPorPeso(datos.saleUnit, datos.groupIds.length);
+    await validarCodigo(tx, businessId, datos.code);
     const ultima = await tx.product.aggregate({ where: { businessId, categoryId: datos.categoryId, archivedAt: null }, _max: { position: true } });
     const { groupIds, ...campos } = datos;
     const producto = await tx.product.create({
@@ -224,6 +239,8 @@ export async function editarProducto(sesion: UsuarioSesion, id: string, cambios:
       throw new AppError("EDIT_CONFLICT", "Otro usuario cambió este producto. Recargá para ver los cambios.");
     }
     if (campos.categoryId) await validarCategoria(tx, businessId, campos.categoryId);
+    validarVentaPorPeso(campos.saleUnit ?? antes.saleUnit, (groupIds ?? antes.optionGroups).length);
+    await validarCodigo(tx, businessId, campos.code, id);
     if (groupIds) {
       await validarGrupos(tx, businessId, groupIds);
       await tx.productOptionGroup.deleteMany({ where: { businessId, productId: id } });

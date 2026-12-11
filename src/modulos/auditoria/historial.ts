@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/bd";
 import { formatearPesos } from "@/lib/dinero";
+import { precioPorKilo } from "@/modulos/pedidos/peso";
 import { AppError } from "@/lib/errores";
 import { puede } from "@/modulos/autenticacion/permisos";
 import type { UsuarioSesion } from "@/modulos/autenticacion";
@@ -28,6 +29,7 @@ const ETIQUETAS: Record<string, string> = {
   "product.sold_out_changed": "Cambió el agotado de",
   "product.visibility_changed": "Cambió la visibilidad de",
   "product.reordered": "Reordenó los productos",
+  "menu.imported": "Importó productos",
   "option_group.created": "Creó el grupo de opciones",
   "option_group.updated": "Editó el grupo de opciones",
   "option_group.archived": "Archivó el grupo de opciones",
@@ -54,6 +56,12 @@ const ROL: Record<string, string> = { OWNER: "dueño", MANAGER: "encargado", STA
 type Registro = { action: string; entityId: string | null; before: unknown; after: unknown };
 const objeto = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 
+/** Precio como lo ve el local: por kilo si el producto va por peso. */
+function precioDe(p: Record<string, unknown>): string {
+  const centavos = Number(p.priceCents);
+  return p.saleUnit === "WEIGHT" ? `${formatearPesos(precioPorKilo(centavos))} el kilo` : formatearPesos(centavos);
+}
+
 /** "Cambió el precio de Milanesa: $ 9.500 → $ 10.000". */
 export function describirRegistro(r: Registro, nombres: Map<string, string>): string {
   const antes = objeto(r.before);
@@ -63,8 +71,9 @@ export function describirRegistro(r: Registro, nombres: Map<string, string>): st
   const conNombre = ["user.", "product.", "category.", "option_group.", "order."].some((prefijo) => r.action.startsWith(prefijo));
   let texto = conNombre ? `${etiqueta}${nombre ? ` ${nombre}` : ""}` : etiqueta;
   if (r.action === "product.price_changed" && typeof antes.priceCents === "number" && typeof despues.priceCents === "number") {
-    texto += `: ${formatearPesos(antes.priceCents)} → ${formatearPesos(despues.priceCents)}`;
+    texto += `: ${precioDe(antes)} → ${precioDe(despues)}`;
   }
+  if (r.action === "menu.imported") texto += `: ${Number(despues.nuevos) || 0} nuevos, ${Number(despues.actualizados) || 0} actualizados`;
   if (r.action === "product.sold_out_changed") texto += despues.isSoldOut ? ": agotado" : ": disponible";
   if (r.action === "product.visibility_changed") texto += despues.isActive ? ": visible" : ": oculto";
   if ((r.action === "user.role_changed" || r.action === "user.created") && typeof despues.role === "string") texto += ` (${ROL[despues.role] ?? despues.role})`;

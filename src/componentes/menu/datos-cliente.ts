@@ -1,3 +1,5 @@
+import type { ContactoPedido } from "@/modulos/whatsapp/mensajes";
+
 /**
  * Nombre, celular y dirección recordados en el dispositivo para el próximo pedido (sección 10 del
  * plan). Solo se leen en el navegador, nunca en el render del servidor.
@@ -34,5 +36,40 @@ export function guardarDatosCliente(datos: DatosCliente) {
     window.localStorage.setItem(CLAVE, JSON.stringify(datos));
   } catch {
     // Sin localStorage: la próxima vez se completa de nuevo.
+  }
+}
+
+const CLAVE_ULTIMO = "ultimo-pedido";
+
+/**
+ * Contacto del último pedido, para armar el mensaje de WhatsApp al local desde el seguimiento. El
+ * link de seguimiento no trae teléfono ni dirección, así que solo existe en el dispositivo que pidió.
+ */
+export function guardarContactoDelPedido(token: string, contacto: ContactoPedido) {
+  try {
+    window.localStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ token, contacto }));
+  } catch {
+    // Sin localStorage no se ofrece el mensaje; el pedido ya está en el panel.
+  }
+}
+
+/** Texto guardado tal cual (sirve de instantánea estable para useSyncExternalStore). */
+export function leerUltimoPedido(): string | null {
+  try {
+    return window.localStorage.getItem(CLAVE_ULTIMO);
+  } catch {
+    return null;
+  }
+}
+
+/** Contacto guardado si corresponde a este pedido y está completo. */
+export function contactoDe(texto: string | null, token: string): ContactoPedido | null {
+  try {
+    const g = JSON.parse(texto ?? "null") as { token?: string; contacto?: ContactoPedido } | null;
+    const c = g?.contacto;
+    if (!c || g.token !== token || typeof c.name !== "string" || typeof c.phone !== "string" || typeof c.note !== "string") return null;
+    return c;
+  } catch {
+    return null;
   }
 }

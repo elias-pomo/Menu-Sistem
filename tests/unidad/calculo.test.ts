@@ -115,6 +115,7 @@ describe("calcularPedido", () => {
       unitPriceCents: 920_000,
       optionsTotalCents: 0,
       quantity: 1,
+      saleUnit: "UNIT",
       lineTotalCents: 920_000,
       note: "bien cocida",
       position: 0,
@@ -169,13 +170,13 @@ describe("calcularPedido", () => {
     expect(r).toMatchObject({ code: "VALIDATION_ERROR", fields: { "items.0.optionIds": "Hay opciones repetidas." } });
   });
 
-  it.each([0, 21, -1, 1.5, Number.NaN])("cantidad %s: 400", (quantity) => {
+  it.each([0, 51, -1, 1.5, Number.NaN])("cantidad %s: 400", (quantity) => {
     const r = calcularPedido(carrito([item("gaseosa", { quantity })]), MENU, NEGOCIO);
     expect(r).toMatchObject({ ok: false, code: "VALIDATION_ERROR", fields: { "items.0.quantity": expect.any(String) } });
   });
 
-  it("acepta cantidades 1 y 20", () => {
-    for (const quantity of [1, 20]) {
+  it("acepta cantidades 1 y 50", () => {
+    for (const quantity of [1, 50]) {
       const r = calcularPedido(carrito([item("gaseosa", { quantity })]), MENU, { ...NEGOCIO, minOrderCents: 0 });
       expect(r.ok).toBe(true);
     }
@@ -188,9 +189,9 @@ describe("calcularPedido", () => {
     expect(largo).toMatchObject({ code: "VALIDATION_ERROR", fields: { "items.0.note": expect.any(String) } });
   });
 
-  it("pedido vacío o con más de 30 productos distintos: 400", () => {
+  it("pedido vacío o con más de 80 productos distintos: 400", () => {
     expect(calcularPedido(carrito([]), MENU, NEGOCIO)).toMatchObject({ code: "VALIDATION_ERROR", fields: { items: expect.any(String) } });
-    const muchos = Array.from({ length: 31 }, () => item("gaseosa"));
+    const muchos = Array.from({ length: 81 }, () => item("gaseosa"));
     expect(calcularPedido(carrito(muchos), MENU, NEGOCIO)).toMatchObject({ code: "VALIDATION_ERROR", fields: { items: expect.any(String) } });
   });
 

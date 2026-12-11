@@ -28,7 +28,9 @@ async function Contenido() {
         products: c.products.map((p) => ({
           id: p.id,
           name: p.name,
+          code: p.code,
           priceCents: p.priceCents,
+          saleUnit: p.saleUnit,
           isActive: p.isActive,
           isSoldOut: p.isSoldOut,
           imageUrl: p.imageUrl,

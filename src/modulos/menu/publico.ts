@@ -74,6 +74,8 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
           name: p.name,
           description: negocio.showDescriptions ? p.description : null,
           priceCents: p.priceCents,
+          saleUnit: p.saleUnit,
+          code: p.code,
           imageUrl: negocio.showPhotos ? p.imageUrl : null,
           tags: p.tags,
           isSoldOut: p.isSoldOut,

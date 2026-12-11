@@ -51,6 +51,7 @@ export function pedidoParaPanel(p: PedidoConDetalle) {
       id: i.id,
       name: i.productName,
       quantity: i.quantity,
+      saleUnit: i.saleUnit,
       note: i.note,
       lineTotalCents: i.lineTotalCents,
       options: i.options.map((o) => ({ name: o.optionName, kind: o.kind })),

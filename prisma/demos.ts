@@ -1,5 +1,5 @@
 /**
- * Tres negocios de demostración para probar el sistema de punta a punta, en local y en producción:
+ * Cuatro negocios de demostración para probar el sistema de punta a punta, en local y en producción:
  *
  * - Pizzería La Fugazza: de noche, con horarios que cruzan la medianoche, delivery con mínimo,
  *   tamaño obligatorio, media y media (2 gustos), adicionales y empanadas por unidad.
@@ -7,6 +7,8 @@
  *   carne, salsa de pastas, "sin ingredientes" y carta de vinos.
  * - Café Alma: cafetería, panadería y pastelería con horario corrido, envío gratis con mínimo alto,
  *   color claro (texto oscuro automático), sin descripciones, porción o torta entera.
+ * - Market Don Julián (demo-market.ts): minimarket con catálogo grande, venta por peso y pedidos
+ *   también por WhatsApp.
  *
  * Cada uno trae dueño, encargado y personal (`dueno|encargado|personal@<slug>.test` con la contraseña
  * de DEMO_PASSWORD), unos 55 pedidos de los últimos 30 días dentro de su horario y algunos pedidos de
@@ -26,20 +28,23 @@ import { hashearContrasena, problemaConContrasena } from "@/modulos/autenticacio
 import { cargarProductosParaPedido } from "@/modulos/menu";
 import { fechaDeNegocio, negocioResuelto, type NegocioId } from "@/modulos/negocio";
 import { calcularPedido, insertarPedido, type CarritoPedido, type EstadoPedido } from "@/modulos/pedidos";
+import { PASOS_POR_KILO } from "@/modulos/pedidos/peso";
+import { MARKET } from "./demo-market";
 
 const pesos = (n: number) => n * 100;
 
 type Opcion = [nombre: string, adicional?: number, noDisponible?: boolean];
 type Grupo = { name: string; kind?: "CHOICE" | "REMOVE"; min: number; max: number; opciones: Opcion[] };
-type Producto = { n: string; p: number; d?: string; g?: string[]; t?: string[]; agotado?: boolean; oculto?: boolean };
+type Producto = { n: string; p: number; d?: string; g?: string[]; t?: string[]; agotado?: boolean; oculto?: boolean; codigo?: string; /** Se vende por peso: `p` es el precio por kilo. */ kg?: boolean };
 type Categoria = { nombre: string; bebida?: boolean; productos: Producto[] };
 type Franja = [weekday: number, abre: string, cierra: string];
 
-type Demo = {
+export type Demo = {
   slug: string;
   name: string;
   address: string;
   whatsappE164: string;
+  whatsappOrders?: boolean;
   primaryColor: string;
   menuStyle: "NOCTURNO" | "MANTEL" | "MOSTRADOR";
   deliveryEnabled: boolean;
@@ -387,7 +392,7 @@ const CAFE: Demo = {
   minutosEstimados: [10, 25],
 };
 
-const DEMOS = [PIZZERIA, RESTO, CAFE];
+const DEMOS = [PIZZERIA, RESTO, CAFE, MARKET];
 
 // ─── Creación ────────────────────────────────────────────────────────────────
 
@@ -423,7 +428,7 @@ async function borrarDemos() {
   console.log(`Borrados ${ids.length} negocios demo.`);
 }
 
-type ProductoCreado = { id: string; bebida: boolean; precio: number; grupos: { min: number; max: number; opciones: string[] }[] };
+type ProductoCreado = { id: string; bebida: boolean; kg: boolean; envasado: boolean; precio: number; grupos: { min: number; max: number; opciones: string[] }[] };
 
 async function crearDemo(demo: Demo, passwordHash: string) {
   const creado = await db.business.create({
@@ -432,6 +437,7 @@ async function crearDemo(demo: Demo, passwordHash: string) {
       name: demo.name,
       address: demo.address,
       whatsappE164: demo.whatsappE164,
+      whatsappOrders: demo.whatsappOrders ?? false,
       primaryColor: demo.primaryColor,
       menuStyle: demo.menuStyle,
       deliveryEnabled: demo.deliveryEnabled,
@@ -483,7 +489,9 @@ async function crearDemo(demo: Demo, passwordHash: string) {
           categoryId: categoria.id,
           name: p.n,
           description: p.d ?? null,
-          priceCents: pesos(p.p),
+          priceCents: p.kg ? pesos(p.p) / PASOS_POR_KILO : pesos(p.p),
+          saleUnit: p.kg ? "WEIGHT" : "UNIT",
+          code: p.codigo ?? null,
           position,
           tags: p.t ?? [],
           isSoldOut: p.agotado ?? false,
@@ -493,7 +501,7 @@ async function crearDemo(demo: Demo, passwordHash: string) {
       });
       cantidad++;
       if (!p.agotado && !p.oculto) {
-        pedibles.push({ id: producto.id, bebida: !!c.bebida, precio: p.p, grupos: claves.map((clave) => ({ min: grupos[clave].min, max: grupos[clave].max, opciones: grupos[clave].disponibles })) });
+        pedibles.push({ id: producto.id, bebida: !!c.bebida, kg: !!p.kg, envasado: !!p.codigo, precio: p.p, grupos: claves.map((clave) => ({ min: grupos[clave].min, max: grupos[clave].max, opciones: grupos[clave].disponibles })) });
       }
     }
   }
@@ -524,9 +532,11 @@ function opcionesPara(p: ProductoCreado): string[] {
 
 function itemAlAzar(platos: ProductoCreado[], bebidas: ProductoCreado[], bebida = false) {
   const p = bebida && bebidas.length ? elegir(bebidas) : elegir(platos);
+  // Por peso: entre 200 g y 1 kg.
+  if (p.kg) return { productId: p.id, quantity: 4 + azar(17), optionIds: [], note: azar(8) === 0 ? "Cortado fino" : null };
   // Las empanadas y las cosas baratas se piden de a varias; las bebidas, de a una o dos.
   const quantity = bebida ? 1 + azar(2) : p.precio <= 2_000 ? 6 + azar(7) : 1 + (azar(10) < 3 ? 1 : 0);
-  return { productId: p.id, quantity, optionIds: opcionesPara(p), note: azar(10) === 0 ? "Bien caliente, por favor" : null };
+  return { productId: p.id, quantity, optionIds: opcionesPara(p), note: !p.envasado && azar(10) === 0 ? "Bien caliente, por favor" : null };
 }
 
 function caminoHasta(final: EstadoPedido, fulfillment: "PICKUP" | "DELIVERY"): EstadoPedido[] {
@@ -592,6 +602,8 @@ async function crearPedidos(demo: Demo, businessId: NegocioId, timezone: string,
     const paymentMethod = demo.acceptTransfer && azar(100) < 35 ? "TRANSFER" : "CASH";
     const items: CarritoPedido["items"] = [itemAlAzar(platos, bebidas)];
     if (azar(10) < 4) items.push(itemAlAzar(platos, bebidas));
+    // En un market el carrito es más largo.
+    if (pedibles.length > 60) for (let n = 2 + azar(6); n > 0; n--) items.push(itemAlAzar(platos, bebidas));
     if (azar(10) < 6) items.push(itemAlAzar(platos, bebidas, true));
 
     // Se agregan productos hasta llegar al mínimo del local.

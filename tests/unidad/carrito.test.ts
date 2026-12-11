@@ -45,7 +45,7 @@ const MENU: MenuPublico = {
           name: "Cheesse",
           description: null,
           priceCents: 850_000,
-          imageUrl: null,
+          saleUnit: "UNIT", code: null, imageUrl: null,
           tags: [],
           isSoldOut: false,
           groups: [
@@ -63,8 +63,8 @@ const MENU: MenuPublico = {
             },
           ],
         },
-        { id: "billy", name: "Hamburguesa Billy", description: null, priceCents: 1_200_000, imageUrl: null, tags: [], isSoldOut: false, groups: [] },
-        { id: "agotada", name: "Royal", description: null, priceCents: 950_000, imageUrl: null, tags: [], isSoldOut: true, groups: [] },
+        { id: "billy", name: "Hamburguesa Billy", description: null, priceCents: 1_200_000, saleUnit: "UNIT", code: null, imageUrl: null, tags: [], isSoldOut: false, groups: [] },
+        { id: "agotada", name: "Royal", description: null, priceCents: 950_000, saleUnit: "UNIT", code: null, imageUrl: null, tags: [], isSoldOut: true, groups: [] },
       ],
     },
   ],
@@ -94,10 +94,10 @@ describe("carrito", () => {
     expect(claveItem("p", ["b", "a"], " nota ")).toBe(claveItem("p", ["a", "b"], "nota"));
   });
 
-  it("la cantidad no pasa de 20 y llegar a 0 quita el ítem", () => {
-    let c = agregarItem(CARRITO_VACIO, item("billy", [], 1_200_000, 19), 3);
+  it("la cantidad no pasa de 50 y llegar a 0 quita el ítem", () => {
+    let c = agregarItem(CARRITO_VACIO, item("billy", [], 1_200_000, 48), 3);
     c = agregarItem(c, item("billy", [], 1_200_000, 5), 3);
-    expect(c.items[0].quantity).toBe(20);
+    expect(c.items[0].quantity).toBe(50);
     expect(cambiarCantidad(c, c.items[0].key, 0).items).toHaveLength(0);
     expect(quitarItem(c, c.items[0].key).items).toHaveLength(0);
   });

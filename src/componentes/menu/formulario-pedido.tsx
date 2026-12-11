@@ -9,7 +9,7 @@ import { formatearPesos, pesosACentavos } from "@/lib/dinero";
 import type { MenuPublico } from "@/modulos/menu/tipos";
 import type { CambioMenu } from "@/modulos/pedidos/calculo";
 import { evaluarCarrito, quitarItem, type Carrito } from "./carrito";
-import { guardarDatosCliente, leerDatosCliente, type DatosCliente } from "./datos-cliente";
+import { guardarContactoDelPedido, guardarDatosCliente, leerDatosCliente, type DatosCliente } from "./datos-cliente";
 import { useApertura } from "./estado-apertura";
 import { BarraSuperior, BOTON_PRINCIPAL } from "./carrito-vista";
 import { MarcoMenu } from "./marco";
@@ -110,6 +110,13 @@ function Formulario({ menu }: { menu: MenuPublico }) {
       const respuesta = await fetch(`/api/v1/public/${negocio.slug}/orders`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
       const datosRespuesta = await respuesta.json().catch(() => null);
       if (respuesta.ok) {
+        guardarContactoDelPedido(datosRespuesta.order.token, {
+          name: datos.name,
+          phone: datos.phone,
+          address: entrega === "DELIVERY" ? { street: datos.street, number: datos.number, neighborhood: datos.neighborhood, unit: datos.unit, reference: datos.reference } : null,
+          note: nota,
+          changeForCents: cuerpo.payment.changeFor,
+        });
         guardar(() => ({ menuVersion: negocio.menuVersion, items: [] }));
         router.replace(`/${negocio.slug}/pedido/${datosRespuesta.order.token}`);
         return;

@@ -1,15 +1,21 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Pencil, Plus, Search, Settings2, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import { useHidratado } from "@/componentes/use-hidratado";
+import { clavePlanilla } from "@/modulos/menu/planilla";
+import { precioDeLista, type UnidadVenta } from "@/modulos/pedidos/peso";
 import { ErrorApi, llamarApi } from "./api";
 
-type ProductoFila = { id: string; name: string; priceCents: number; isActive: boolean; isSoldOut: boolean; imageUrl: string | null; grupos: number };
+type ProductoFila = { id: string; name: string; code: string | null; priceCents: number; saleUnit: UnidadVenta; isActive: boolean; isSoldOut: boolean; imageUrl: string | null; grupos: number };
 type CategoriaFila = { id: string; name: string; isActive: boolean; products: ProductoFila[] };
+
+/** Con más productos que esto aparece el buscador, y las categorías arrancan plegadas. */
+const MUCHOS = 40;
+const MAX_RESULTADOS = 50;
 
 /** Menú en el panel (RF-030 a RF-032): agotado y visible en un toque; el resto, solo encargado o dueño. */
 export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: CategoriaFila[]; grupos: { id: string; name: string }[]; puedeEditar: boolean }) {
@@ -18,6 +24,29 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
   const [error, setError] = useState("");
   const [nuevaCategoria, setNuevaCategoria] = useState("");
   const hidratado = useHidratado();
+  const total = categorias.reduce((s, c) => s + c.products.length, 0);
+  const muchos = total > MUCHOS;
+  const [consulta, setConsulta] = useState("");
+  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set());
+  const palabras = clavePlanilla(consulta).split(" ").filter(Boolean);
+  const buscando = muchos && palabras.length > 0;
+  const encontrados = buscando
+    ? categorias.flatMap((c) =>
+        c.products
+          .filter((p) => {
+            const texto = clavePlanilla(`${p.name} ${p.code ?? ""}`);
+            return palabras.every((x) => texto.includes(x));
+          })
+          .map((producto) => ({ producto, categoria: c.name })),
+      )
+    : [];
+
+  const alternarCategoria = (id: string) =>
+    setAbiertas((s) => {
+      const copia = new Set(s);
+      if (!copia.delete(id)) copia.add(id);
+      return copia;
+    });
 
   /** Llama a la API y recarga los datos del servidor. */
   function accion(llamada: () => Promise<unknown>) {
@@ -48,6 +77,10 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
               <Settings2 className="size-4" aria-hidden />
               Opciones ({grupos.length})
             </Link>
+            <Link href="/admin/menu/importar" className="inline-flex h-11 items-center gap-2 rounded-full border border-stone-300 px-4 text-sm font-medium">
+              <Upload className="size-4" aria-hidden />
+              Importar
+            </Link>
             <Link href="/admin/menu/productos/nuevo" className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">
               <Plus className="size-4" aria-hidden />
               Producto
@@ -62,17 +95,59 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
         </p>
       )}
 
+      {muchos && (
+        <div className="relative mt-4">
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            type="search"
+            value={consulta}
+            onChange={(e) => setConsulta(e.target.value)}
+            aria-label="Buscar productos"
+            placeholder={`Buscar entre ${total} productos, por nombre o código`}
+            autoComplete="off"
+            className="h-12 w-full rounded-full border border-stone-300 bg-white pl-12 pr-4"
+          />
+        </div>
+      )}
+
+      {buscando && (
+        <section className="mt-4 rounded-2xl border border-stone-200 bg-white" aria-label="Resultados">
+          <p className="border-b border-stone-100 px-4 py-3 text-sm text-muted" aria-live="polite">
+            {encontrados.length === 0
+              ? "No encontramos productos."
+              : encontrados.length > MAX_RESULTADOS
+                ? `${encontrados.length} productos. Se ven los primeros ${MAX_RESULTADOS}: escribí algo más para acotar.`
+                : `${encontrados.length} ${encontrados.length === 1 ? "producto" : "productos"}`}
+          </p>
+          <ul className="divide-y divide-stone-100">
+            {encontrados.slice(0, MAX_RESULTADOS).map(({ producto, categoria }) => (
+              <FilaProducto key={producto.id} producto={producto} categoria={categoria} puedeEditar={puedeEditar} accion={accion} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       {categorias.length === 0 && (
         <div className="mt-6 rounded-2xl border border-dashed border-stone-300 p-6 text-center text-muted">
           Todavía no hay categorías. Creá la primera abajo y después cargá tu primer producto.
         </div>
       )}
 
-      <div className="mt-4 flex flex-col gap-5">
+      <div className={`mt-4 flex flex-col ${muchos ? "gap-3" : "gap-5"}`} hidden={buscando}>
         {categorias.map((categoria, ci) => (
           <article key={categoria.id} className="rounded-2xl border border-stone-200 bg-white">
             <header className="flex flex-wrap items-center gap-1 border-b border-stone-100 px-4 py-2">
-              <h2 className={`mr-auto py-2 font-bold ${categoria.isActive ? "" : "text-stone-500 line-through"}`}>{categoria.name}</h2>
+              <h2 className={`mr-auto py-2 font-bold ${categoria.isActive ? "" : "text-stone-500 line-through"}`}>
+                {muchos ? (
+                  <button type="button" onClick={() => alternarCategoria(categoria.id)} aria-expanded={abiertas.has(categoria.id)} className="flex min-h-11 items-center gap-2 text-left">
+                    <ChevronDown className={`size-5 shrink-0 transition-transform duration-200 ${abiertas.has(categoria.id) ? "" : "-rotate-90"}`} aria-hidden />
+                    {categoria.name}
+                    <span className="text-sm font-normal text-muted">({categoria.products.length})</span>
+                  </button>
+                ) : (
+                  categoria.name
+                )}
+              </h2>
               {puedeEditar && (
                 <>
                   <BotonIcono etiqueta={`Subir ${categoria.name}`} disabled={ci === 0} onClick={() => accion(() => llamarApi("POST", "/api/v1/admin/categories/reorder", { ids: mover(categorias.map((c) => c.id), ci, -1) }))}>
@@ -114,68 +189,23 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
               )}
             </header>
 
-            {categoria.products.length === 0 ? (
+            {muchos && !abiertas.has(categoria.id) ? null : categoria.products.length === 0 ? (
               <p className="px-4 py-4 text-sm text-muted">Sin productos.</p>
             ) : (
               <ul className="divide-y divide-stone-100">
                 {categoria.products.map((producto, pi) => (
-                  <li key={producto.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
-                    <div className="min-w-0 flex-1 py-1">
-                      <p className={`font-medium ${producto.isActive ? "" : "text-stone-500"}`}>
-                        {producto.name}
-                        {!producto.isActive && <span className="ml-2 text-xs font-normal">(oculto)</span>}
-                      </p>
-                      <p className="text-sm text-muted">
-                        {formatearPesos(producto.priceCents)}
-                        {producto.grupos > 0 && ` · ${producto.grupos} ${producto.grupos === 1 ? "grupo" : "grupos"} de opciones`}
-                        {!producto.imageUrl && " · sin foto"}
-                      </p>
-                    </div>
-                    <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full border border-stone-200 px-3 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={producto.isSoldOut}
-                        onChange={() => accion(() => llamarApi("PATCH", `/api/v1/admin/products/${producto.id}/availability`, { isSoldOut: !producto.isSoldOut }))}
-                        className="size-5 accent-red-700"
-                      />
-                      Agotado
-                    </label>
-                    <BotonIcono
-                      etiqueta={producto.isActive ? `Ocultar ${producto.name}` : `Mostrar ${producto.name}`}
-                      onClick={() => accion(() => llamarApi("PATCH", `/api/v1/admin/products/${producto.id}/availability`, { isActive: !producto.isActive }))}
-                    >
-                      {producto.isActive ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-                    </BotonIcono>
-                    {puedeEditar && (
-                      <>
-                        <BotonIcono
-                          etiqueta={`Subir ${producto.name}`}
-                          disabled={pi === 0}
-                          onClick={() =>
-                            accion(() => llamarApi("POST", "/api/v1/admin/products/reorder", { categoryId: categoria.id, ids: mover(categoria.products.map((p) => p.id), pi, -1) }))
-                          }
-                        >
-                          <ArrowUp className="size-4" />
-                        </BotonIcono>
-                        <BotonIcono
-                          etiqueta={`Bajar ${producto.name}`}
-                          disabled={pi === categoria.products.length - 1}
-                          onClick={() =>
-                            accion(() => llamarApi("POST", "/api/v1/admin/products/reorder", { categoryId: categoria.id, ids: mover(categoria.products.map((p) => p.id), pi, 1) }))
-                          }
-                        >
-                          <ArrowDown className="size-4" />
-                        </BotonIcono>
-                        <Link
-                          href={`/admin/menu/productos/${producto.id}`}
-                          aria-label={`Editar ${producto.name}`}
-                          className="grid size-11 place-items-center rounded-full text-stone-600 hover:bg-stone-100"
-                        >
-                          <Pencil className="size-4" aria-hidden />
-                        </Link>
-                      </>
-                    )}
-                  </li>
+                  <FilaProducto
+                    key={producto.id}
+                    producto={producto}
+                    puedeEditar={puedeEditar}
+                    accion={accion}
+                    mover={{
+                      primero: pi === 0,
+                      ultimo: pi === categoria.products.length - 1,
+                      hacia: (delta) =>
+                        accion(() => llamarApi("POST", "/api/v1/admin/products/reorder", { categoryId: categoria.id, ids: mover(categoria.products.map((p) => p.id), pi, delta) })),
+                    }}
+                  />
                 ))}
               </ul>
             )}
@@ -214,6 +244,73 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
         </form>
       )}
     </section>
+  );
+}
+
+function FilaProducto({
+  producto,
+  categoria,
+  puedeEditar,
+  accion,
+  mover,
+}: {
+  producto: ProductoFila;
+  /** En los resultados de la búsqueda, para saber dónde está. */
+  categoria?: string;
+  puedeEditar: boolean;
+  accion: (llamada: () => Promise<unknown>) => void;
+  mover?: { primero: boolean; ultimo: boolean; hacia: (delta: number) => void };
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-2 px-4 py-2">
+      <div className="min-w-0 flex-1 py-1">
+        <p className={`font-medium ${producto.isActive ? "" : "text-stone-500"}`}>
+          {producto.name}
+          {!producto.isActive && <span className="ml-2 text-xs font-normal">(oculto)</span>}
+        </p>
+        <p className="text-sm text-muted">
+          {formatearPesos(precioDeLista(producto.priceCents, producto.saleUnit))}
+          {producto.saleUnit === "WEIGHT" && " /kg"}
+          {categoria && ` · ${categoria}`}
+          {producto.grupos > 0 && ` · ${producto.grupos} ${producto.grupos === 1 ? "grupo" : "grupos"} de opciones`}
+          {!producto.imageUrl && " · sin foto"}
+        </p>
+      </div>
+      <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full border border-stone-200 px-3 text-sm">
+        <input
+          type="checkbox"
+          checked={producto.isSoldOut}
+          onChange={() => accion(() => llamarApi("PATCH", `/api/v1/admin/products/${producto.id}/availability`, { isSoldOut: !producto.isSoldOut }))}
+          className="size-5 accent-red-700"
+        />
+        Agotado
+      </label>
+      <BotonIcono
+        etiqueta={producto.isActive ? `Ocultar ${producto.name}` : `Mostrar ${producto.name}`}
+        onClick={() => accion(() => llamarApi("PATCH", `/api/v1/admin/products/${producto.id}/availability`, { isActive: !producto.isActive }))}
+      >
+        {producto.isActive ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+      </BotonIcono>
+      {puedeEditar && mover && (
+        <>
+          <BotonIcono etiqueta={`Subir ${producto.name}`} disabled={mover.primero} onClick={() => mover.hacia(-1)}>
+            <ArrowUp className="size-4" />
+          </BotonIcono>
+          <BotonIcono etiqueta={`Bajar ${producto.name}`} disabled={mover.ultimo} onClick={() => mover.hacia(1)}>
+            <ArrowDown className="size-4" />
+          </BotonIcono>
+        </>
+      )}
+      {puedeEditar && (
+        <Link
+          href={`/admin/menu/productos/${producto.id}`}
+          aria-label={`Editar ${producto.name}`}
+          className="grid size-11 place-items-center rounded-full text-stone-600 hover:bg-stone-100"
+        >
+          <Pencil className="size-4" aria-hidden />
+        </Link>
+      )}
+    </li>
   );
 }
 

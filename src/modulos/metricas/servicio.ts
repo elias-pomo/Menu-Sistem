@@ -38,12 +38,12 @@ export async function obtenerMetricas(sesion: UsuarioSesion, periodo: { desde: s
     db.order.aggregate({ where: { ...enPeriodo, paidAt: { not: null }, status: { not: "CANCELLED" } }, _sum: { totalCents: true } }),
     db.order.groupBy({ by: ["fulfillment"], where: { ...enPeriodo, status: { not: "CANCELLED" } }, _count: { _all: true } }),
     db.$queryRaw<Fila<{ nombre: string; cantidad: number }>>`
-      SELECT i.product_name AS nombre, SUM(i.quantity)::int AS cantidad
+      SELECT i.product_name AS nombre, SUM(CASE WHEN i.sale_unit = 'WEIGHT' THEN 1 ELSE i.quantity END)::int AS cantidad
       FROM order_item i JOIN customer_order o ON o.business_id = i.business_id AND o.id = i.order_id
       WHERE ${filtroSql} AND o.status <> 'CANCELLED'
       GROUP BY i.product_name ORDER BY cantidad DESC, nombre ASC LIMIT ${TOP}`,
     db.$queryRaw<Fila<{ nombre: string; cantidad: number }>>`
-      SELECT i.category_name AS nombre, SUM(i.quantity)::int AS cantidad
+      SELECT i.category_name AS nombre, SUM(CASE WHEN i.sale_unit = 'WEIGHT' THEN 1 ELSE i.quantity END)::int AS cantidad
       FROM order_item i JOIN customer_order o ON o.business_id = i.business_id AND o.id = i.order_id
       WHERE ${filtroSql} AND o.status <> 'CANCELLED'
       GROUP BY i.category_name ORDER BY cantidad DESC, nombre ASC LIMIT ${TOP}`,

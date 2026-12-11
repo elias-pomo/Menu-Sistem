@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { MenuPublico, ProductoPublico } from "@/modulos/menu/tipos";
-import { LIMITES_PEDIDO } from "@/modulos/pedidos/calculo";
+import { MAXIMO_POR_UNIDAD, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
 import { aceptarPreciosActuales, cambiarCantidad, evaluarCarrito, quitarItem, reemplazarItem, type ItemCarrito } from "./carrito";
 import { useApertura } from "./estado-apertura";
 import { HojaProducto } from "./hoja-producto";
@@ -80,6 +80,9 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
               {resumen.lineas.map((linea, i) => {
                 const { item } = linea;
                 const nombre = linea.producto?.name ?? "Producto";
+                const unidad = linea.producto?.saleUnit ?? "UNIT";
+                const porPeso = unidad === "WEIGHT";
+                const paso = porPeso ? "50 gramos" : "uno";
                 return (
                   <li key={item.key} className={`p-4 transition-colors ${i ? "border-t border-linea" : ""}`}>
                     <div className="flex items-start gap-3">
@@ -90,7 +93,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                         {linea.estado === "no_disponible" && <p className="mt-1 text-[14px] font-medium text-red-700 nocturno:text-red-400">{linea.motivo}</p>}
                         {linea.estado === "ok" && linea.precioCambio && (
                           <p className="mt-1 text-[14px] text-amber-700 nocturno:text-amber-400">
-                            Antes {formatearPesos(item.unitCents)}, ahora {formatearPesos(linea.unitCents)} c/u
+                            Antes {formatearPesos(precioDeLista(item.unitCents, unidad))}, ahora {formatearPesos(precioDeLista(linea.unitCents, unidad))} {porPeso ? "el kilo" : "c/u"}
                           </p>
                         )}
                       </div>
@@ -103,24 +106,24 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                           <div className="flex items-center rounded-full border border-linea mantel:rounded-tarjeta">
                             <button
                               type="button"
-                              onClick={() => guardar((c) => cambiarCantidad(c, item.key, item.quantity - 1))}
-                              aria-label={`Restar uno de ${nombre}`}
+                              onClick={() => guardar((c) => cambiarCantidad(c, item.key, item.quantity - 1, MAXIMO_POR_UNIDAD[unidad]))}
+                              aria-label={`Restar ${paso} de ${nombre}`}
                               className="presionable grid size-11 place-items-center rounded-full"
                             >
                               <Minus className="size-4" aria-hidden />
                             </button>
-                            <span className="w-6 text-center font-semibold tabular-nums">{item.quantity}</span>
+                            <span className={`text-center font-semibold tabular-nums ${porPeso ? "w-16" : "w-6"}`}>{porPeso ? textoPeso(item.quantity) : item.quantity}</span>
                             <button
                               type="button"
-                              onClick={() => guardar((c) => cambiarCantidad(c, item.key, item.quantity + 1))}
-                              disabled={item.quantity >= LIMITES_PEDIDO.maxQuantity}
-                              aria-label={`Sumar uno de ${nombre}`}
+                              onClick={() => guardar((c) => cambiarCantidad(c, item.key, item.quantity + 1, MAXIMO_POR_UNIDAD[unidad]))}
+                              disabled={item.quantity >= MAXIMO_POR_UNIDAD[unidad]}
+                              aria-label={`Sumar ${paso} de ${nombre}`}
                               className="presionable grid size-11 place-items-center rounded-full disabled:text-tinta/25"
                             >
                               <Plus className="size-4" aria-hidden />
                             </button>
                           </div>
-                          {linea.producto.groups.length > 0 && (
+                          {(linea.producto.groups.length > 0 || porPeso) && (
                             <button
                               type="button"
                               onClick={() => setEditando({ producto: linea.producto, item })}
@@ -157,6 +160,10 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                 </div>
               )}
             </dl>
+
+            {resumen.lineas.some((l) => l.estado === "ok" && l.producto.saleUnit === "WEIGHT") && (
+              <p className="mt-3 px-1 text-[14px] text-tinta-suave">Lo que va por peso puede variar apenas al cortarlo: el local te confirma el total final.</p>
+            )}
 
             {negocio.minOrderCents > 0 && (
               <div className="mt-5 rounded-tarjeta border border-linea bg-superficie px-4 py-3.5">
@@ -209,7 +216,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
         producto={editando?.producto ?? null}
         inicial={editando?.item ?? null}
         onCerrar={() => setEditando(null)}
-        onConfirmar={(nuevo) => editando && guardar((c) => reemplazarItem(c, editando.item.key, nuevo, negocio.menuVersion))}
+        onConfirmar={(nuevo) => editando && guardar((c) => reemplazarItem(c, editando.item.key, nuevo, negocio.menuVersion, MAXIMO_POR_UNIDAD[editando.producto.saleUnit]))}
       />
     </MarcoMenu>
   );

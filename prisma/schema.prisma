@@ -25,6 +25,13 @@ enum MenuStyle {
   MOSTRADOR // cálido y redondeado, tarjetas en grilla: cafeterías, panaderías
 }
 
+/// Cómo se vende un producto. WEIGHT: la cantidad va en pasos de 50 g y price_cents es el precio de un
+/// paso (ver modulos/pedidos/peso.ts).
+enum SaleUnit {
+  UNIT
+  WEIGHT
+}
+
 enum OptionGroupKind {
   CHOICE // elegir entre opciones, con adicional opcional
   REMOVE // ingredientes quitables, sin adicional
@@ -82,6 +89,8 @@ model Business {
   showPhotos          Boolean   @default(true) @map("show_photos")
   showDescriptions    Boolean   @default(true) @map("show_descriptions")
   menuStyle           MenuStyle @default(MANTEL) @map("menu_style")
+  // El cliente también manda el pedido por WhatsApp al número del local.
+  whatsappOrders      Boolean   @default(false) @map("whatsapp_orders")
   menuVersion         Int       @default(1) @map("menu_version")
   timezone            String    @default("America/Argentina/Buenos_Aires") @db.VarChar(40)
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -207,6 +216,9 @@ model Product {
   name        String    @db.VarChar(120)
   description String?   @db.VarChar(500)
   priceCents  Int       @map("price_cents")
+  saleUnit    SaleUnit  @default(UNIT) @map("sale_unit")
+  // Código de barras o interno; único por negocio entre los no archivados (índice parcial en SQL).
+  code        String?   @db.VarChar(40)
   imageUrl    String?   @map("image_url")
   tags        String[]  @default([])
   isActive    Boolean   @default(true) @map("is_active")
@@ -330,19 +342,20 @@ model Order {
 }
 
 model OrderItem {
-  id                String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  businessId        String  @map("business_id") @db.Uuid
-  orderId           String  @map("order_id") @db.Uuid
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId        String   @map("business_id") @db.Uuid
+  orderId           String   @map("order_id") @db.Uuid
   // Solo referencia: la FK compuesta opcional está en SQL (ON DELETE SET NULL (product_id)).
-  productId         String? @map("product_id") @db.Uuid
-  productName       String  @map("product_name") @db.VarChar(120)
-  categoryName      String  @map("category_name") @db.VarChar(60)
-  unitPriceCents    Int     @map("unit_price_cents")
-  optionsTotalCents Int     @map("options_total_cents")
-  quantity          Int     @db.SmallInt
-  lineTotalCents    Int     @map("line_total_cents")
-  note              String? @db.VarChar(200)
-  position          Int     @default(0) @db.SmallInt
+  productId         String?  @map("product_id") @db.Uuid
+  productName       String   @map("product_name") @db.VarChar(120)
+  categoryName      String   @map("category_name") @db.VarChar(60)
+  unitPriceCents    Int      @map("unit_price_cents")
+  optionsTotalCents Int      @map("options_total_cents")
+  quantity          Int      @db.SmallInt
+  saleUnit          SaleUnit @default(UNIT) @map("sale_unit")
+  lineTotalCents    Int      @map("line_total_cents")
+  note              String?  @db.VarChar(200)
+  position          Int      @default(0) @db.SmallInt
 
   business Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
   order    Order             @relation(fields: [businessId, orderId], references: [businessId, id], onDelete: Restrict)

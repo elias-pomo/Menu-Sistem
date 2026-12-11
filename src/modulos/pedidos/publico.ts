@@ -190,7 +190,7 @@ async function buscarSeguimiento(slug: string, token: string) {
   const pedido = await db.order.findUnique({
     where: { publicToken: token },
     include: {
-      business: { select: { slug: true, name: true, whatsappE164: true, address: true, transferAlias: true, transferHolder: true } },
+      business: { select: { slug: true, name: true, whatsappE164: true, whatsappOrders: true, address: true, transferAlias: true, transferHolder: true } },
       items: { orderBy: { position: "asc" }, include: { options: true } },
     },
   });
@@ -206,6 +206,7 @@ async function buscarSeguimiento(slug: string, token: string) {
     items: pedido.items.map((i) => ({
       name: i.productName,
       quantity: i.quantity,
+      saleUnit: i.saleUnit,
       detalle: i.options.map((o) => o.optionName).join(" · "),
       note: i.note,
       lineTotalCents: i.lineTotalCents,
@@ -218,6 +219,7 @@ async function buscarSeguimiento(slug: string, token: string) {
     negocio: {
       name: pedido.business.name,
       whatsappE164: pedido.business.whatsappE164,
+      pedidosPorWhatsapp: pedido.business.whatsappOrders && !!pedido.business.whatsappE164,
       address: pedido.business.address,
       // El alias se muestra solo si el cliente eligió transferencia.
       transferencia: pedido.paymentMethod === "TRANSFER" ? { alias: pedido.business.transferAlias, titular: pedido.business.transferHolder } : null,

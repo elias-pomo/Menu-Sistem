@@ -1,4 +1,5 @@
 import { formatearPesos } from "@/lib/dinero";
+import { textoCantidad, type UnidadVenta } from "@/modulos/pedidos/peso";
 
 /**
  * Avisos al cliente por WhatsApp con enlaces `wa.me` (RF-027, sección 22 del plan): el panel arma el
@@ -80,4 +81,70 @@ export function mensajeParaCliente(p: PedidoParaMensaje, negocio: NegocioParaMen
  */
 export function enlaceWhatsApp(telefonoE164: string, texto: string): string {
   return `https://wa.me/${telefonoE164.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Del cliente al local: el pedido armado
+// ---------------------------------------------------------------------------------------------
+
+/** Lo que el seguimiento público no trae (no expone datos personales): sale del dispositivo del cliente. */
+export type ContactoPedido = {
+  name: string;
+  phone: string;
+  address: { street: string; number: string; neighborhood: string; unit: string; reference: string } | null;
+  note: string;
+  changeForCents: number | null;
+};
+
+export type PedidoParaLocal = {
+  code: string;
+  fulfillment: "PICKUP" | "DELIVERY";
+  paymentMethod: "CASH" | "TRANSFER";
+  items: { name: string; quantity: number; saleUnit: UnidadVenta; detalle: string; note: string | null; lineTotalCents: number }[];
+  subtotalCents: number;
+  deliveryFeeCents: number;
+  totalCents: number;
+};
+
+/** Tope del texto: un enlace demasiado largo puede no abrir. Lo que no entra se ve en el panel. */
+const MAX_TEXTO_PEDIDO = 3000;
+
+/** Una sola línea y sin los signos de formato de WhatsApp (*negrita*, _cursiva_, ~tachado~, `código`). */
+const enLinea = (texto: string) => texto.replace(/[*_~`]/g, "").replace(/\s+/g, " ").trim();
+
+/**
+ * El pedido completo para mandarle al local: productos, total, entrega y pago. Es una copia para
+ * leer cómodo: el pedido válido es el del panel, porque el cliente puede editar el texto.
+ */
+export function mensajeParaLocal(p: PedidoParaLocal, contacto: ContactoPedido, urlSeguimiento: string): string {
+  const direccion = contacto.address;
+  const cabecera = [`*Pedido ${p.code}*`, `${enLinea(contacto.name)} · ${enLinea(contacto.phone)}`, ""];
+  const pie = [
+    "",
+    ...(p.deliveryFeeCents > 0 ? [`Subtotal: ${formatearPesos(p.subtotalCents)}`, `Envío: ${formatearPesos(p.deliveryFeeCents)}`] : []),
+    `*Total: ${formatearPesos(p.totalCents)}*`,
+    "",
+    p.fulfillment === "DELIVERY" && direccion
+      ? `*Entrega:* ${enLinea(`${direccion.street} ${direccion.number}`)}${direccion.unit ? `, ${enLinea(direccion.unit)}` : ""}, ${enLinea(direccion.neighborhood)}${direccion.reference ? ` (${enLinea(direccion.reference)})` : ""}`
+      : "*Retira en el local*",
+    `*Pago:* ${p.paymentMethod === "TRANSFER" ? "Transferencia" : `Efectivo${contacto.changeForCents ? `, paga con ${formatearPesos(contacto.changeForCents)}` : ""}`}`,
+    ...(contacto.note.trim() ? [`*Aclaración:* ${enLinea(contacto.note)}`] : []),
+    "",
+    `Seguimiento: ${urlSeguimiento}`,
+  ];
+
+  const productos = p.items.map((i) => {
+    const extras = [i.detalle, i.note ?? ""].map(enLinea).filter(Boolean).join(" · ");
+    return `• ${textoCantidad(i.quantity, i.saleUnit)} ${enLinea(i.name)}: ${formatearPesos(i.lineTotalCents)}${extras ? `\n   ${extras}` : ""}`;
+  });
+  let libre = MAX_TEXTO_PEDIDO - [...cabecera, ...pie].join("\n").length - 60;
+  const entran: string[] = [];
+  for (const linea of productos) {
+    if (linea.length + 1 > libre) break;
+    libre -= linea.length + 1;
+    entran.push(linea);
+  }
+  const faltan = productos.length - entran.length;
+  if (faltan > 0) entran.push(`… y ${faltan} ${faltan === 1 ? "producto" : "productos"} más (la lista completa está en el panel)`);
+  return [...cabecera, ...entran, ...pie].join("\n");
 }

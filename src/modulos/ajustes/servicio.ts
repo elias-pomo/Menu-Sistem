@@ -28,6 +28,7 @@ const seleccion = {
   name: true,
   address: true,
   whatsappE164: true,
+  whatsappOrders: true,
   logoUrl: true,
   primaryColor: true,
   showPhotos: true,
@@ -123,10 +124,13 @@ function prepararDatos(d: DatosNegocioDatos) {
     whatsappE164 = normalizarCelularAR(d.whatsapp);
     if (!whatsappE164) throw campoInvalido("datos.whatsapp", "Ingresá un celular argentino, por ejemplo 381 555 1234.");
   }
+  if (d.whatsappOrders && !whatsappE164) throw campoInvalido("datos.whatsapp", "Para recibir pedidos por WhatsApp hace falta el número del local.");
   return {
     name: d.name,
     address: d.address,
     whatsappE164,
+    // Sin número no hay a dónde mandarlos.
+    ...(whatsappE164 ? d.whatsappOrders !== undefined && { whatsappOrders: d.whatsappOrders } : { whatsappOrders: false }),
     logoUrl: d.logoUrl,
     primaryColor: d.primaryColor.toLowerCase(),
     showPhotos: d.showPhotos,

@@ -105,6 +105,7 @@ export async function insertarPedido(tx: Tx, businessId: NegocioId, datos: Datos
         unitPriceCents: linea.unitPriceCents,
         optionsTotalCents: linea.optionsTotalCents,
         quantity: linea.quantity,
+        saleUnit: linea.saleUnit,
         lineTotalCents: linea.lineTotalCents,
         note: linea.note,
         position: linea.position,

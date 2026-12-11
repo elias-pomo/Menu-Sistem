@@ -41,6 +41,7 @@ export async function cargarProductosParaPedido(
         name: p.name,
         categoryName: p.category.name,
         priceCents: p.priceCents,
+        saleUnit: p.saleUnit,
         isOrderable: p.isActive && !p.archivedAt && p.category.isActive && !p.category.archivedAt,
         isSoldOut: p.isSoldOut,
         groups: p.optionGroups.map(({ group }) => ({

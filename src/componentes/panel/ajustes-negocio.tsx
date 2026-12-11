@@ -21,6 +21,7 @@ export type AjustesEditables = {
   name: string;
   address: string | null;
   whatsappE164: string | null;
+  whatsappOrders: boolean;
   logoUrl: string | null;
   primaryColor: string;
   showPhotos: boolean;
@@ -148,6 +149,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
   const [name, setName] = useState(ajustes.name);
   const [address, setAddress] = useState(ajustes.address ?? "");
   const [whatsapp, setWhatsapp] = useState(ajustes.whatsappE164 ?? "");
+  const [whatsappOrders, setWhatsappOrders] = useState(ajustes.whatsappOrders);
   const [logoUrl, setLogoUrl] = useState(ajustes.logoUrl);
   const [primaryColor, setPrimaryColor] = useState(ajustes.primaryColor);
   const [showPhotos, setShowPhotos] = useState(ajustes.showPhotos);
@@ -162,7 +164,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
       quien="el encargado o el dueño"
       enviando={s.enviando}
       mensaje={s.mensaje}
-      onGuardar={() => s.guardar({ name, address: address || null, whatsapp: whatsapp || null, logoUrl, primaryColor, showPhotos, showDescriptions, menuStyle })}
+      onGuardar={() => s.guardar({ name, address: address || null, whatsapp: whatsapp || null, whatsappOrders, logoUrl, primaryColor, showPhotos, showDescriptions, menuStyle })}
     >
       <label className="block">
         <span className="font-medium">Nombre</span>
@@ -181,6 +183,13 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
         <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" autoComplete="off" placeholder="381 555 1234" className={`mt-1 ${CAMPO}`} />
         {s.error("whatsapp")}
       </label>
+      <Interruptor
+        checked={whatsappOrders}
+        onChange={setWhatsappOrders}
+        detalle="Al confirmar, el cliente ve un botón que abre tu chat con el pedido ya escrito. Lo tiene que enviar él; a este panel te llega igual."
+      >
+        Recibir los pedidos también por WhatsApp
+      </Interruptor>
       <div>
         <span className="font-medium">Logo</span>
         <span className="ml-2 text-sm text-muted">Opcional</span>
