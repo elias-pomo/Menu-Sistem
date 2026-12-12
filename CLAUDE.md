@@ -106,6 +106,16 @@ identifica por su `slug` (`/{slug}`).
   `product.code` (único por negocio, índice parcial) o por nombre; no toca lo que no viene en la lista.
 - Pedido por WhatsApp al local (`business.whatsapp_orders`, en Ajustes): el seguimiento ofrece enviarlo con `mensajeParaLocal`.
   La dirección y el teléfono salen del dispositivo del cliente (`guardarContactoDelPedido`), nunca del seguimiento público.
+- Plataforma (Fase 10, dic. 2026): `/plataforma` para administrar todos los locales (`modulos/plataforma`, API en
+  `/api/v1/platform`). Usuarios y sesiones propios (`platform_admin`, `platform_session`, cookie `__Host-plataforma`
+  con SameSite strict, 12 h sin renovación): una sesión del panel nunca sirve ahí. No hay registro: el usuario se crea con
+  `npm run plataforma:admin -- email "Nombre"` (o `plataforma:prod:admin`), que muestra la contraseña una sola vez y, si
+  el email ya existe, la cambia. Alta de locales (horario 11 a 23 y dueño con contraseña temporal), abono a mano
+  (`plan_name`, `monthly_fee_cents`, `paid_until` = último día cubierto; `abono.ts` es puro), pagos en `subscription_payment`
+  (un pago sigue desde `paid_until`), suspensión (`suspended_at`: el menú se ve con `MENSAJE_SUSPENDIDO`, `crearPedido` rechaza
+  y el panel muestra un aviso; nunca es automática) y soporte en solo lectura (sin datos de clientes) con contraseña nueva.
+  Todo queda en `platform_audit`; lo que el local tiene que ver va a su historial como `support.*` ("Soporte"). Estética
+  propia: tokens `pf-*` y `.plataforma` en globals.css, cada local es un cupón con talón (`componentes/plataforma`).
 - Piloto: **Hawken's Food** (`/hawkens-food`), local ficticio con el nombre de la marca Hawken y su menú real. Fotos
   genéricas (todavía no cargadas). Se carga con `npm run db:piloto` (local) o `npm run db:prod:piloto` (Neon).
 
@@ -132,7 +142,7 @@ identifica por su `slug` (`/{slug}`).
 - `src/app/api/v1`: rutas finas (validar con Zod, llamar al servicio, responder). Sin reglas de negocio.
 - `src/modulos/*`: reglas de negocio. Un módulo importa de otro por su `index.ts`. Excepción: los archivos
   puros que también usa el navegador (`pedidos/calculo`, `pedidos/estados`, `autenticacion/permisos`,
-  `negocio/horarios`, `negocio/alcance`, `menu/estilos`, `menu/planilla`, `pedidos/motivos`, `pedidos/peso`, `pedidos/direccion`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
+  `negocio/horarios`, `negocio/alcance`, `menu/estilos`, `menu/planilla`, `pedidos/motivos`, `pedidos/peso`, `pedidos/direccion`, `plataforma/abono`, `plataforma/slug`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
 - **Multi-negocio:** los repositorios exigen un `NegocioId` (tipo con marca, `negocio/alcance.ts`). Solo sale de la
   sesión (`validarSesion`) o del slug resuelto en el servidor (`obtenerNegocioPorSlug`). Nunca del cuerpo de la solicitud.
   Consultas por ID: siempre con `businessId` en el WHERE; si no coincide, 404 (no 403).

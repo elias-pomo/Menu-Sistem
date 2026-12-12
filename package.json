@@ -26,6 +26,8 @@
     "db:prod:demos": "node --env-file=.env.produccion scripts/prod-guard.mjs && node --env-file=.env.produccion node_modules/tsx/dist/cli.mjs --conditions=react-server prisma/demos.ts",
     "prod:smoke": "node --env-file=.env.produccion scripts/prod-guard.mjs && node --env-file=.env.produccion node_modules/tsx/dist/cli.mjs --conditions=react-server scripts/prod-smoke.ts",
     "start:prod": "node --env-file=.env.produccion node_modules/next/dist/bin/next start",
+    "plataforma:admin": "tsx --conditions=react-server scripts/plataforma-admin.ts",
+    "plataforma:prod:admin": "node --env-file=.env.produccion scripts/prod-guard.mjs && node --env-file=.env.produccion node_modules/tsx/dist/cli.mjs --conditions=react-server scripts/plataforma-admin.ts",
     "db:preview:migrate": "node --env-file=.env.preview scripts/prod-guard.mjs && node --env-file=.env.preview node_modules/prisma/build/index.js migrate deploy"
   },
   "dependencies": {

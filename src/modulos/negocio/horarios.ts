@@ -46,6 +46,9 @@ export function cierreActual(franjas: readonly Franja[], ahora: Date, zonaHorari
   return enCurso ? enCurso.closesMin : null;
 }
 
+/** Lo que ve el cliente cuando el local está suspendido desde la plataforma. */
+export const MENSAJE_SUSPENDIDO = "Por ahora no estamos tomando pedidos.";
+
 export function estadoApertura(
   negocio: { acceptingOrders: boolean; timezone: string },
   franjas: readonly Franja[],

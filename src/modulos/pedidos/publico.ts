@@ -6,7 +6,7 @@ import { AppError, noEncontrado } from "@/lib/errores";
 import { registrarEventos, superaLimite } from "@/lib/limite-uso";
 import { FORMATO_TOKEN_PUBLICO, generarCodigoCorto, generarTokenPublico } from "@/lib/tokens";
 import { cargarProductosParaPedido } from "@/modulos/menu";
-import { estadoApertura, fechaDeNegocio, obtenerNegocioPorSlug, type NegocioId } from "@/modulos/negocio";
+import { estadoApertura, fechaDeNegocio, MENSAJE_SUSPENDIDO, obtenerNegocioPorSlug, type NegocioId } from "@/modulos/negocio";
 import { calcularPedido } from "./calculo";
 import type { PedidoNuevoDatos } from "./esquemas";
 import { textoParaCliente } from "./estados";
@@ -77,6 +77,7 @@ export async function crearPedido(params: {
   const anterior = await pedidoPorSolicitud(businessId, datos.clientRequestId);
   if (anterior) return { pedido: resumen(anterior), repetido: true, businessId };
 
+  if (negocio.suspendedAt) throw new AppError("NOT_ACCEPTING_ORDERS", MENSAJE_SUSPENDIDO);
   if (!estadoApertura(negocio, negocio.openingHours, ahora).abierto) {
     throw new AppError("NOT_ACCEPTING_ORDERS", negocio.acceptingOrders ? "El local está cerrado en este horario." : (negocio.pauseMessage ?? "El local pausó los pedidos por un rato."));
   }

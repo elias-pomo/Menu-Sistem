@@ -483,3 +483,66 @@ body:has([data-estilo="CARAMELO"]) {
     scroll-behavior: auto !important;
   }
 }
+
+/* ─── Plataforma ────────────────────────────────────────────────────────────
+ * Administración de todos los locales (/plataforma). Estética propia, sin el estilo de ningún local:
+ * cada local es un cupón de libreta de cuotas, con un talón que muestra el vencimiento del abono.
+ */
+@theme inline {
+  --color-pf-fondo: var(--pf-fondo);
+  --color-pf-superficie: var(--pf-superficie);
+  --color-pf-tinta: var(--pf-tinta);
+  --color-pf-suave: var(--pf-suave);
+  --color-pf-linea: var(--pf-linea);
+  --color-pf-sello: var(--pf-sello);
+  --color-pf-ok: var(--pf-ok);
+  --color-pf-aviso: var(--pf-aviso);
+  --color-pf-mal: var(--pf-mal);
+  --color-pf-pausa: var(--pf-pausa);
+  --font-pf-titulo: var(--fuente-pf-titulo), system-ui, sans-serif;
+}
+
+.plataforma {
+  --pf-fondo: #e6ebee;
+  --pf-superficie: #fbfcfd;
+  --pf-tinta: #172131;
+  --pf-suave: #566174;
+  --pf-linea: #cdd5dd;
+  --pf-sello: #3340c4;
+  --pf-ok: #17744b;
+  --pf-aviso: #9a5900;
+  --pf-mal: #b3261e;
+  --pf-pausa: #475467;
+  min-height: 100dvh;
+  background: var(--pf-fondo);
+  color: var(--pf-tinta);
+  font-family: var(--fuente-pf-cuerpo), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.plataforma [data-tono="ok"] { --tono: var(--pf-ok); }
+.plataforma [data-tono="aviso"] { --tono: var(--pf-aviso); }
+.plataforma [data-tono="mal"] { --tono: var(--pf-mal); }
+.plataforma [data-tono="pausa"] { --tono: var(--pf-pausa); }
+.plataforma [data-tono="neutro"] { --tono: var(--pf-suave); }
+
+/* Talón del cupón: franja del color del estado arriba y borde perforado hacia el cuerpo. */
+.pf-talon {
+  position: relative;
+  border-top: 4px solid var(--tono);
+  color: var(--tono);
+}
+.pf-talon::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  right: -1px;
+  border-right: 2px dashed var(--pf-linea);
+}
+
+.pf-titulo {
+  font-family: var(--fuente-pf-titulo), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}

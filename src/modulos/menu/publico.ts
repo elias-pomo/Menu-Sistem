@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/bd";
+import { MENSAJE_SUSPENDIDO } from "@/modulos/negocio/horarios";
 import type { MenuPublico } from "./tipos";
 
 /**
@@ -50,8 +51,9 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
       logoUrl: negocio.logoUrl,
       primaryColor: negocio.primaryColor,
       whatsappE164: negocio.whatsappE164,
-      acceptingOrders: negocio.acceptingOrders,
-      pauseMessage: negocio.pauseMessage,
+      // Suspendido desde la plataforma: se ve como una pausa, sin decir por qué.
+      acceptingOrders: negocio.acceptingOrders && !negocio.suspendedAt,
+      pauseMessage: negocio.suspendedAt ? MENSAJE_SUSPENDIDO : negocio.pauseMessage,
       deliveryEnabled: negocio.deliveryEnabled,
       deliveryFeeCents: negocio.deliveryFeeCents,
       minOrderCents: negocio.minOrderCents,

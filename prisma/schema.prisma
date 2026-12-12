@@ -96,6 +96,13 @@ model Business {
   timezone            String    @default("America/Argentina/Buenos_Aires") @db.VarChar(40)
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  // Plataforma (Fase 10): el abono se cobra a mano; paid_until es el último día cubierto.
+  planName            String    @default("Básico") @map("plan_name") @db.VarChar(40)
+  monthlyFeeCents     Int       @default(0) @map("monthly_fee_cents")
+  paidUntil           DateTime? @map("paid_until") @db.Date
+  // Suspendido: el menú se ve pero no toma pedidos, y el panel muestra un aviso.
+  suspendedAt         DateTime? @map("suspended_at") @db.Timestamptz(3)
+  suspendedReason     String?   @map("suspended_reason") @db.VarChar(200)
 
   users             AppUser[]
   pushSubscriptions PushSubscription[]
@@ -110,6 +117,8 @@ model Business {
   orderItemOptions  OrderItemOption[]
   statusHistory     OrderStatusHistory[]
   auditLogs         AuditLog[]
+  payments          SubscriptionPayment[]
+  platformAudits    PlatformAudit[]
 
   @@map("business")
 }
@@ -425,4 +434,83 @@ model AuditLog {
   // Registros de una entidad (por ejemplo, los WhatsApp abiertos de un pedido).
   @@index([businessId, entityType, entityId])
   @@map("audit_log")
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Plataforma (Fase 10): administración de todos los locales. Usuarios y sesiones aparte de los del
+// panel: una sesión de un local nunca sirve acá.
+
+model PlatformAdmin {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // En minúsculas (CHECK en la migración).
+  email        String    @unique @db.VarChar(254)
+  name         String    @db.VarChar(80)
+  passwordHash String    @map("password_hash")
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions PlatformSession[]
+  payments SubscriptionPayment[]
+  audits   PlatformAudit[]
+
+  @@map("platform_admin")
+}
+
+model PlatformSession {
+  // Hash SHA-256 (hex) del token de la cookie.
+  id         String   @id @db.Char(64)
+  adminId    String   @map("admin_id") @db.Uuid
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  userAgent  String?  @map("user_agent") @db.VarChar(300)
+
+  admin PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+  @@map("platform_session")
+}
+
+/// Pago del abono recibido por fuera (efectivo, transferencia) y registrado a mano.
+model SubscriptionPayment {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  amountCents Int      @map("amount_cents")
+  paidOn      DateTime @map("paid_on") @db.Date
+  method      String   @db.VarChar(30)
+  months      Int      @db.SmallInt
+  // paid_until del local después de este pago.
+  coversUntil DateTime @map("covers_until") @db.Date
+  note        String?  @db.VarChar(200)
+  adminId     String?  @map("admin_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  admin    PlatformAdmin? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, paidOn(sort: Desc)])
+  @@map("subscription_payment")
+}
+
+/// Todo lo que se hace desde la plataforma.
+model PlatformAudit {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminId    String?  @map("admin_id") @db.Uuid
+  businessId String?  @map("business_id") @db.Uuid
+  action     String   @db.VarChar(60)
+  entityType String   @map("entity_type") @db.VarChar(40)
+  entityId   String?  @map("entity_id") @db.VarChar(64)
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admin    PlatformAdmin? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  business Business?      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@map("platform_audit")
 }

@@ -49,6 +49,9 @@ const ETIQUETAS: Record<string, string> = {
   "user.deactivated": "Desactivó a",
   "user.reactivated": "Reactivó a",
   "user.password_reset": "Le dio una contraseña nueva a",
+  "support.password_reset": "Le dio una contraseña nueva a",
+  "support.business_suspended": "Suspendió el local: el menú se ve, pero no toma pedidos",
+  "support.business_reactivated": "Reactivó el local",
 };
 
 const ROL: Record<string, string> = { OWNER: "dueño", MANAGER: "encargado", STAFF: "personal" };
@@ -68,7 +71,7 @@ export function describirRegistro(r: Registro, nombres: Map<string, string>): st
   const despues = objeto(r.after);
   const etiqueta = ETIQUETAS[r.action] ?? r.action;
   const nombre = (despues.name ?? antes.name ?? (r.entityId && nombres.get(r.entityId))) as string | undefined;
-  const conNombre = ["user.", "product.", "category.", "option_group.", "order."].some((prefijo) => r.action.startsWith(prefijo));
+  const conNombre = ["user.", "support.password_reset", "product.", "category.", "option_group.", "order."].some((prefijo) => r.action.startsWith(prefijo));
   let texto = conNombre ? `${etiqueta}${nombre ? ` ${nombre}` : ""}` : etiqueta;
   if (r.action === "product.price_changed" && typeof antes.priceCents === "number" && typeof despues.priceCents === "number") {
     texto += `: ${precioDe(antes)} → ${precioDe(despues)}`;
@@ -119,7 +122,7 @@ export async function listarHistorial(sesion: UsuarioSesion, cursor: string | nu
     entries: pagina.map((f) => ({
       id: f.id,
       createdAt: f.createdAt.toISOString(),
-      user: f.userId ? (nombres.get(f.userId) ?? "Usuario eliminado") : "Sistema",
+      user: f.userId ? (nombres.get(f.userId) ?? "Usuario eliminado") : f.action.startsWith("support.") ? "Soporte" : "Sistema",
       description: describirRegistro(f, nombres),
     })),
     nextCursor: filas.length > POR_PAGINA && ultima ? `${ultima.createdAt.toISOString()}_${ultima.id}` : null,

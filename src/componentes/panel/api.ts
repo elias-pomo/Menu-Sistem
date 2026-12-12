@@ -1,6 +1,6 @@
 "use client";
 
-/** Llamadas del panel a /api/v1/admin con el formato de error único de la API. */
+/** Llamadas del panel (y de la plataforma) a la API con el formato de error único de la API. */
 
 export class ErrorApi extends Error {
   constructor(
@@ -29,9 +29,11 @@ export async function llamarApi<T = unknown>(metodo: "GET" | "POST" | "PATCH" | 
     const error = datos?.error;
     // Sesión vencida: recarga completa al ingreso, para no dejar datos del panel en memoria. En el
     // ingreso mismo, un 401 son datos incorrectos y se muestran ahí.
-    if (respuesta.status === 401 && window.location.pathname !== "/admin/ingresar") {
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- recarga completa a propósito
-      window.location.assign("/admin/ingresar");
+    // La plataforma usa el mismo ayudante, con su propio ingreso.
+    const ingreso = window.location.pathname.startsWith("/plataforma") ? "/plataforma/ingresar" : "/admin/ingresar";
+    if (respuesta.status === 401 && window.location.pathname !== ingreso) {
+      // Recarga completa a propósito: no quedan datos en memoria.
+      window.location.assign(ingreso);
     }
     throw new ErrorApi(error?.code ?? "INTERNAL_ERROR", error?.message ?? "Ocurrió un error.", error?.fields, respuesta.status);
   }
