@@ -78,7 +78,7 @@ jobs:
           openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in "$ARCHIVO" -out "$ARCHIVO.enc" -pass env:CLAVE
           rm "$ARCHIVO"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: ${{ env.ARCHIVO }}
           path: ${{ env.ARCHIVO }}.enc
