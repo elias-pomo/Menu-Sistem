@@ -116,6 +116,10 @@ identifica por su `slug` (`/{slug}`).
   y el panel muestra un aviso; nunca es automática) y soporte en solo lectura (sin datos de clientes) con contraseña nueva.
   Todo queda en `platform_audit`; lo que el local tiene que ver va a su historial como `support.*` ("Soporte"). Estética
   propia: tokens `pf-*` y `.plataforma` en globals.css, cada local es un cupón con talón (`componentes/plataforma`).
+- Operación (Fase 9, en curso): guía en `docs/operacion.md`. Workflows `copia-semanal.yml` (lunes: `pg_dump` 18 de la rama
+  production con el rol `copias`, solo lectura; restaura en un Postgres vacío, compara conteos y guarda la copia cifrada con
+  openssl 90 días; secretos `BACKUP_DATABASE_URL` y `BACKUP_PASSPHRASE`) y `disponibilidad.yml` (cada hora: health, un menú y
+  el ingreso; falla = email de GitHub). La conexión del rol `copias` está en `.env.produccion`. Producción es PostgreSQL 18.
 - Piloto: **Hawken's Food** (`/hawkens-food`), local ficticio con el nombre de la marca Hawken y su menú real. Fotos
   genéricas (todavía no cargadas). Se carga con `npm run db:piloto` (local) o `npm run db:prod:piloto` (Neon).
 
