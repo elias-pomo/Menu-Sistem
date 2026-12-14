@@ -1,4 +1,4 @@
-import { Archivo, DynaPuff, Figtree, Instrument_Sans, Newsreader, Young_Serif } from "next/font/google";
+import { Archivo, Barlow, Bowlby_One, DynaPuff, Figtree, Instrument_Sans, Newsreader, Yellowtail, Young_Serif } from "next/font/google";
 
 /**
  * Tipografías del menú público. Se sirven desde el propio sitio (next/font), así la CSP no cambia.
@@ -8,12 +8,16 @@ import { Archivo, DynaPuff, Figtree, Instrument_Sans, Newsreader, Young_Serif } 
  * - Mantel: Newsreader para los títulos, con cursiva; Instrument Sans para el texto.
  * - Mostrador: Young Serif para los títulos; Instrument Sans para el texto.
  * - Caramelo: DynaPuff para los títulos, como un envoltorio de golosina; Figtree para el texto.
+ * - Plancha: Bowlby One, gorda como un cartel pintado; Barlow para el texto y Yellowtail solo para el neón.
  */
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--fuente-archivo", preload: false, display: "swap" });
 const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--fuente-instrument", preload: false, display: "swap" });
 const newsreader = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], variable: "--fuente-newsreader", preload: false, display: "swap" });
 const youngSerif = Young_Serif({ subsets: ["latin"], weight: "400", variable: "--fuente-young", preload: false, display: "swap" });
 const dynapuff = DynaPuff({ subsets: ["latin"], variable: "--fuente-dynapuff", preload: false, display: "swap" });
+const bowlby = Bowlby_One({ subsets: ["latin"], weight: "400", variable: "--fuente-bowlby", preload: false, display: "swap" });
+const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--fuente-barlow", preload: false, display: "swap" });
+const yellowtail = Yellowtail({ subsets: ["latin"], weight: "400", variable: "--fuente-yellowtail", preload: false, display: "swap" });
 const figtree = Figtree({ subsets: ["latin"], variable: "--fuente-figtree", preload: false, display: "swap" });
 
-export const variablesFuentes = [archivo.variable, instrument.variable, newsreader.variable, youngSerif.variable, dynapuff.variable, figtree.variable].join(" ");
+export const variablesFuentes = [archivo.variable, instrument.variable, newsreader.variable, youngSerif.variable, dynapuff.variable, figtree.variable, bowlby.variable, barlow.variable, yellowtail.variable].join(" ");

@@ -85,6 +85,12 @@ identifica por su `slug` (`/{slug}`).
   funciones estables); sin foto lleva un ícono según nombre y categoría (`icono-producto.ts`). Barra del carrito en `barra-caramelo.tsx`; el carrito es un ticket
   (`.ticket`, `.perforado`, `.minimo` en globals.css). La foto sale de `category.image_url` (panel, Menú) o del primer producto con foto. Las listas aparecen con
   `use-aparicion.ts`, que oculta recién en el navegador: nunca poner `opacity: 0` en el HTML del servidor. Fotos CC0 en `public/demos/ada`.
+- Estilo Plancha (`componentes/menu/plancha.tsx`, dic. 2026, es el de Hawken's): oscuro, Bowlby One + Barlow, y Yellowtail solo para el
+  cartel de neón "a la plancha". Un solo momento animado: la hamburguesa SVG cae capa por capa (`.capa`, `--i`), gotea el cheddar, sale
+  humo y prende el neón (CSS en la sección Plancha de globals.css). Productos en lista con el ícono de `icono-producto.ts` si no hay foto;
+  el neón fuera del hero es solo la etiqueta. Los estilos oscuros comparten la variante `oscuro:` (avisos rojo/ámbar/verde aclarados).
+  Marca de Hawken's: mostaza `#f5b62b` y el halcón en `public/marcas/hawkens/logo.webp`; `logoUrl` acepta `/marcas/…` y `/demos/…`.
+  `npm run db:piloto -- --marca` (o `db:prod:piloto -- --marca`) se la aplica a un Hawken's que ya existe.
 - Dirección de entrega: el cliente completa Barrio, Dirección (`street`: manzana y casa, o avenida y altura) y Referencia. `number` y
   `unit` solo quedan por pedidos viejos; para mostrarla, `lineaDireccion` (`pedidos/direccion.ts`, puro).
 - Estética del panel: `MarcoPanel` (`componentes/panel/marco-panel.tsx`) aplica al panel el estilo, las fuentes y el color del local, los

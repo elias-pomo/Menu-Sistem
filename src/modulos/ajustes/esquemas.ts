@@ -30,8 +30,11 @@ export const DatosNegocio = z
     whatsapp: textoOpcional(30),
     /** El cliente también manda el pedido por WhatsApp. Opcional: si no viene, no cambia. */
     whatsappOrders: z.boolean().optional(),
+    // Además del logo subido, los que vienen con el sistema (public/marcas, public/demos).
     logoUrl: z
-      .url({ protocol: /^https$/, hostname: /\.public\.blob\.vercel-storage\.com$/, error: "Subí el logo desde el panel." })
+      .union([z.url({ protocol: /^https$/, hostname: /\.public\.blob\.vercel-storage\.com$/ }), z.string().regex(/^\/(marcas|demos)\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/)], {
+        error: "Subí el logo desde el panel.",
+      })
       .nullish()
       .transform((v) => v || null),
     primaryColor: z.string().refine(esColorValido, "Elegí un color válido."),

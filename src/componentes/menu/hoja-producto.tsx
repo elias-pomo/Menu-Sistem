@@ -264,7 +264,7 @@ function Contenido({
                   {obligatorio && (
                     <span
                       className={`inline-flex h-6 items-center gap-1 rounded-full px-2 transition-colors duration-200 ${
-                        completo ? "bg-emerald-600/12 text-emerald-800 nocturno:text-emerald-400" : intento && error ? "bg-red-600/10 text-red-700 nocturno:text-red-400" : "bg-realce text-tinta-suave"
+                        completo ? "bg-emerald-600/12 text-emerald-800 oscuro:text-emerald-400" : intento && error ? "bg-red-600/10 text-red-700 oscuro:text-red-400" : "bg-realce text-tinta-suave"
                       }`}
                     >
                       {completo && <Check aria-hidden className="size-3.5" strokeWidth={3} />}
@@ -317,7 +317,7 @@ function Contenido({
                 })}
               </div>
               {error && intento && (
-                <p id={`error-${grupo.id}`} className="mt-2 text-[14px] text-red-700 nocturno:text-red-400">
+                <p id={`error-${grupo.id}`} className="mt-2 text-[14px] text-red-700 oscuro:text-red-400">
                   {error}
                 </p>
               )}

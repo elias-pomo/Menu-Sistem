@@ -1,9 +1,9 @@
 "use client";
 
-import { Bike, Check, MapPin, Plus, Store } from "lucide-react";
+import { Bike, Check, MapPin, Plus, Sandwich, Store } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { EstiloMenu } from "@/modulos/menu/estilos";
 import type { CategoriaPublica, MenuPublico, NegocioPublico, ProductoPublico } from "@/modulos/menu/tipos";
@@ -15,8 +15,10 @@ import { HeroCaramelo } from "./caramelo";
 import { Catalogo } from "./catalogo";
 import { EstadoApertura, useApertura } from "./estado-apertura";
 import { HojaProducto } from "./hoja-producto";
+import { iconoProducto } from "./icono-producto";
 import { MarcoMenu } from "./marco";
 import { NavCategorias } from "./nav-categorias";
+import { HeroPlancha } from "./plancha";
 import { useCarrito } from "./use-carrito";
 
 /** "Desde" si alguna opción suma al precio base. */
@@ -73,7 +75,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
 
   return (
     <MarcoMenu estilo={estilo} color={negocio.primaryColor} className="pb-32">
-      {estilo === "CARAMELO" ? <HeroCaramelo negocio={negocio} /> : <Encabezado negocio={negocio} />}
+      {estilo === "CARAMELO" ? <HeroCaramelo negocio={negocio} /> : estilo === "PLANCHA" ? <HeroPlancha negocio={negocio} /> : <Encabezado negocio={negocio} />}
 
       {apertura && !apertura.abierto && (
         <div className="mx-auto max-w-2xl px-5 pb-5">
@@ -104,6 +106,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
                   <TarjetaProducto
                     key={producto.id}
                     producto={producto}
+                    categoria={categoria.name}
                     estilo={estilo}
                     aceptaPedidos={aceptaPedidos}
                     recien={recien === producto.id}
@@ -219,6 +222,7 @@ function Seccion({ categoria, indice, estilo, children }: { categoria: Categoria
     MANTEL: "flex flex-col gap-1",
     MOSTRADOR: "grid grid-cols-2 gap-3 sm:grid-cols-3",
     CARAMELO: "grid grid-cols-2 gap-3 sm:grid-cols-3",
+    PLANCHA: "flex flex-col gap-3",
   }[estilo];
 
   return (
@@ -244,7 +248,7 @@ function Seccion({ categoria, indice, estilo, children }: { categoria: Categoria
               {String(indice + 1).padStart(2, "0")}
             </span>
           )}
-          <h2 id={`titulo-${categoria.id}`} className="titulo text-[1.75rem] nocturno:text-[2.25rem]">
+          <h2 id={`titulo-${categoria.id}`} className="titulo text-[1.75rem] nocturno:text-[2.25rem] plancha:text-[1.9rem]">
             {categoria.name}
           </h2>
           <span className="ml-auto text-[13px] tabular-nums text-tinta-suave">{categoria.products.length}</span>
@@ -262,6 +266,8 @@ function Etiquetas({ tags, estilo }: { tags: string[]; estilo: EstiloMenu }) {
     MANTEL: "text-[13px] italic text-tinta-suave",
     MOSTRADOR: "rounded-full bg-realce px-2 py-0.5 text-[12px] font-medium text-tinta",
     CARAMELO: "rounded-full bg-realce px-2 py-0.5 text-[12px] font-medium text-tinta",
+    // El único neón fuera del cartel: lo nuevo se prende.
+    PLANCHA: "rounded-full border border-(--neon) px-2 py-px text-[12px] font-semibold text-(--neon-claro) shadow-[0_0_10px_-1px_var(--neon),inset_0_0_6px_-1px_var(--neon)]",
   }[estilo];
   return (
     <span className="flex flex-wrap gap-1.5">
@@ -276,12 +282,14 @@ function Etiquetas({ tags, estilo }: { tags: string[]; estilo: EstiloMenu }) {
 
 function TarjetaProducto({
   producto,
+  categoria,
   estilo,
   aceptaPedidos,
   recien,
   onElegir,
 }: {
   producto: ProductoPublico;
+  categoria: string;
   estilo: EstiloMenu;
   aceptaPedidos: boolean;
   recien: boolean;
@@ -323,7 +331,7 @@ function TarjetaProducto({
       onClick={onElegir}
       aria-label={`Agregar ${producto.name}`}
       className={`relative grid size-11 shrink-0 place-items-center transition-colors after:absolute after:-inset-[999px] after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento ${
-        estilo === "MANTEL" ? "rounded-full border border-linea bg-superficie text-tinta" : estilo === "NOCTURNO" ? "rounded-[0.6rem] bg-acento text-sobre-acento" : "rounded-full bg-acento text-sobre-acento"
+        estilo === "MANTEL" ? "rounded-full border border-linea bg-superficie text-tinta" : estilo === "NOCTURNO" || estilo === "PLANCHA" ? "rounded-[0.6rem] bg-acento text-sobre-acento" : "rounded-full bg-acento text-sobre-acento"
       }`}
     >
       <Plus aria-hidden strokeWidth={2.25} className={`absolute size-5 transition-[transform,opacity,filter] duration-200 ease-salida ${recien ? "scale-50 opacity-0 blur-[2px]" : ""}`} />
@@ -353,6 +361,29 @@ function TarjetaProducto({
           </span>
           {producto.isSoldOut ? agotado : boton}
         </div>
+      </li>
+    );
+  }
+
+  if (estilo === "PLANCHA") {
+    return (
+      <li className={`${tarjeta} flex items-center gap-4 rounded-tarjeta border border-linea bg-superficie p-3 pr-4 ${pedible ? "hover:border-tinta/25" : ""}`}>
+        {foto || (
+          // Sin foto, el dibujo de lo que es (hamburguesa o sándwich) en el color del local.
+          <span aria-hidden className="grid size-[4.5rem] shrink-0 place-items-center rounded-[0.6rem] bg-realce text-acento">
+            {createElement(iconoProducto(producto.name, categoria, Sandwich), { className: "size-8", strokeWidth: 1.6 })}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h3 className="titulo text-[1.2rem]">{producto.name}</h3>
+          {producto.description && <p className="mt-1 line-clamp-2 text-[14px] leading-snug text-tinta-suave">{producto.description}</p>}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="text-[17px] font-bold">{precio}</span>
+            <Etiquetas tags={producto.tags} estilo={estilo} />
+            {producto.isSoldOut && agotado}
+          </div>
+        </div>
+        {boton}
       </li>
     );
   }

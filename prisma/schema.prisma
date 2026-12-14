@@ -24,6 +24,7 @@ enum MenuStyle {
   MANTEL // papel claro, serif clásica, carta con puntos guía: restaurantes
   MOSTRADOR // cálido y redondeado, tarjetas en grilla: cafeterías, panaderías
   CARAMELO // blanco con rosa y lila, toldo y categorías con foto: almacenes, minimarkets
+  PLANCHA // oscuro, letras de cartel y neón: hamburgueserías, lomiterías
 }
 
 /// Cómo se vende un producto. WEIGHT: la cantidad va en pasos de 50 g y price_cents es el precio de un

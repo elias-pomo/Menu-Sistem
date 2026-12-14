@@ -236,10 +236,10 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
 
 /** Miniatura de cada estilo: fondo, tipografía y un renglón de la carta con el color del local. */
 function MuestraEstilo({ estilo, color }: { estilo: EstiloMenu; color: string }) {
-  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]" }[estilo];
+  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]", PLANCHA: "bg-[radial-gradient(circle_at_80%_120%,#6b2e1d,#1b1511_70%)] text-[#f7ecd9]" }[estilo];
   return (
     <span aria-hidden className={`flex h-20 flex-col justify-between rounded-tarjeta p-3 ${fondo}`}>
-      <span className={estilo === "NOCTURNO" ? "font-bold uppercase tracking-tight" : estilo === "MANTEL" ? "font-serif text-lg italic" : "font-semibold"}>
+      <span className={estilo === "PLANCHA" ? "font-[family-name:var(--fuente-bowlby)] text-[#ffb3c0] [text-shadow:0_0_8px_#ff5470]" : estilo === "NOCTURNO" ? "font-bold uppercase tracking-tight" : estilo === "MANTEL" ? "font-serif text-lg italic" : "font-semibold"}>
         {DESCRIPCION_ESTILO[estilo].nombre}
       </span>
       <span className="flex items-center gap-2 text-xs">

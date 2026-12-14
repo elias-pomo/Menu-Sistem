@@ -10,7 +10,7 @@ import { fechaCorta, obtenerLocal, sesionDePaginaPlataforma, textoAbono, type Fi
 export const metadata: Metadata = { title: "Local" };
 
 const ROL: Record<string, string> = { OWNER: "Dueño", MANAGER: "Encargado", STAFF: "Personal" };
-const ESTILO: Record<string, string> = { NOCTURNO: "Nocturno", MANTEL: "Mantel", MOSTRADOR: "Mostrador", CARAMELO: "Caramelo" };
+const ESTILO: Record<string, string> = { NOCTURNO: "Nocturno", MANTEL: "Mantel", MOSTRADOR: "Mostrador", CARAMELO: "Caramelo", PLANCHA: "Plancha" };
 
 const ACCIONES: Record<string, string> = {
   "business.created": "Creó el local",

@@ -7,6 +7,7 @@
  * Fotos: todavía no hay; se cargan desde el panel (Fase 6a) con imágenes genéricas.
  *
  *   npm run db:piloto
+ *   npm run db:piloto -- --marca   (a un Hawken's que ya existe le pone el estilo Plancha, el color y el logo)
  */
 import "dotenv/config";
 import { db } from "@/lib/bd";
@@ -15,6 +16,8 @@ import { hashearContrasena, problemaConContrasena } from "@/modulos/autenticacio
 import { normalizarEmail } from "@/modulos/autenticacion/servicio";
 
 const SLUG = "hawkens-food";
+/** La marca de Hawken's: estilo Plancha, mostaza y el halcón (public/marcas/hawkens). */
+const MARCA = { menuStyle: "PLANCHA", primaryColor: "#f5b62b", logoUrl: "/marcas/hawkens/logo.webp" } as const;
 const pesos = (n: number) => n * 100;
 
 // Mismo recargo para milanesa, asadito y hamburguesa tradicional.
@@ -33,6 +36,11 @@ const INCLUYE = "Incluye queso cheddar y papas fritas.";
 
 async function main() {
   const existente = await db.business.findUnique({ where: { slug: SLUG } });
+  if (existente && process.argv.includes("--marca")) {
+    await db.business.update({ where: { id: existente.id }, data: MARCA });
+    console.log(`Marca aplicada a ${SLUG}.`);
+    return;
+  }
   if (existente) {
     console.log(`El negocio ${SLUG} ya existe: no se modifica.`);
     await crearDueno(existente.id);
@@ -43,6 +51,7 @@ async function main() {
     data: {
       slug: SLUG,
       name: "Hawken's Food",
+      ...MARCA,
       deliveryEnabled: true,
       deliveryFeeCents: pesos(1_500),
       minOrderCents: 0,

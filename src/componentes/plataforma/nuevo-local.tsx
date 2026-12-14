@@ -14,6 +14,7 @@ const ESTILOS = [
   { id: "NOCTURNO", nombre: "Nocturno", para: "Pizzerías, hamburgueserías, bares" },
   { id: "MANTEL", nombre: "Mantel", para: "Restaurantes" },
   { id: "CARAMELO", nombre: "Caramelo", para: "Almacenes y minimarkets" },
+  { id: "PLANCHA", nombre: "Plancha", para: "Hamburgueserías y lomiterías" },
 ] as const;
 
 const COLORES = ["#c2410c", "#b91c1c", "#15803d", "#1d4ed8", "#7c3aed", "#0f766e", "#c9aaf5", "#ca8a04"];

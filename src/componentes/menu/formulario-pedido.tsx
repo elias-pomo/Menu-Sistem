@@ -155,7 +155,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
     "mt-1.5 h-12 w-full rounded-tarjeta border border-linea bg-superficie px-4 text-tinta outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-tinta-suave/70 focus:border-acento focus:ring-4 focus:ring-acento/15";
   const errorDe = (clave: string) =>
     campos[clave] && (
-      <p className="mt-1.5 text-[14px] text-red-700 nocturno:text-red-400" id={`error-${clave}`}>
+      <p className="mt-1.5 text-[14px] text-red-700 oscuro:text-red-400" id={`error-${clave}`}>
         {campos[clave]}
       </p>
     );

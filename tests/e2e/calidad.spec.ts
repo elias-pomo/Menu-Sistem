@@ -67,6 +67,18 @@ test("las respuestas llevan las cabeceras de seguridad", async ({ request }) => 
   }
 });
 
+test("estilo Plancha (Hawken's): menú y hoja de producto sin violaciones de CSP ni de accesibilidad", async ({ page }) => {
+  const violaciones = await vigilarCsp(page);
+  await page.clock.setFixedTime(new Date("2026-10-21T21:00:00-03:00")); // miércoles, abierto
+  await page.goto("/hawkens-food");
+  await expect(page.getByRole("heading", { level: 1, name: "Hawken's Food" })).toBeVisible();
+  await revisarAccesibilidad(page, "menú Plancha", violaciones);
+  await page.getByRole("button", { name: "Agregar Cheesse" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await revisarAccesibilidad(page, "hoja de producto Plancha", violaciones);
+  expect(violaciones).toEqual([]);
+});
+
 test("cliente: menú, producto, carrito, confirmación y seguimiento sin violaciones de CSP ni de accesibilidad", async ({ page }) => {
   const violaciones = await vigilarCsp(page);
   await page.clock.setFixedTime(new Date("2026-10-21T21:00:00-03:00")); // miércoles, abierto

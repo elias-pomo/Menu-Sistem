@@ -106,9 +106,9 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                         <p className="text-pretty text-[16px] font-semibold">{nombre}</p>
                         {linea.estado === "ok" && linea.detalle && <p className="mt-0.5 text-[14px] leading-snug text-tinta-suave">{linea.detalle}</p>}
                         {item.note && <p className="mt-1 text-[14px] italic text-tinta-suave">“{item.note}”</p>}
-                        {linea.estado === "no_disponible" && <p className="mt-1 text-[14px] font-medium text-red-700 nocturno:text-red-400">{linea.motivo}</p>}
+                        {linea.estado === "no_disponible" && <p className="mt-1 text-[14px] font-medium text-red-700 oscuro:text-red-400">{linea.motivo}</p>}
                         {linea.estado === "ok" && linea.precioCambio && (
-                          <p className="mt-1 text-[14px] text-amber-700 nocturno:text-amber-400">
+                          <p className="mt-1 text-[14px] text-amber-700 oscuro:text-amber-400">
                             Antes {formatearPesos(precioDeLista(item.unitCents, unidad))}, ahora {formatearPesos(precioDeLista(linea.unitCents, unidad))} {porPeso ? "el kilo" : "c/u"}
                           </p>
                         )}
