@@ -10,7 +10,7 @@
  * - Market Don Julián (demo-market.ts): minimarket con catálogo grande, venta por peso y pedidos
  *   también por WhatsApp.
  * - Supercito Ada (demo-market.ts): el mismo catálogo con el estilo Caramelo, para mostrarle a un cliente.
- * - Punto Celu (demo-celulares.ts): accesorios de celular con servicio técnico y reparaciones en curso.
+ * - Niko Celu (demo-celulares.ts): accesorios de celular con servicio técnico y reparaciones en curso.
  *
  * Cada uno trae dueño, encargado y personal (`dueno|encargado|personal@<slug>.test` con la contraseña
  * de DEMO_PASSWORD), unos 55 pedidos de los últimos 30 días dentro de su horario y algunos pedidos de

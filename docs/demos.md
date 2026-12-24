@@ -9,7 +9,7 @@ Hay cinco locales ficticios para probar el sistema de punta a punta. Se cargan c
 | Café Alma | `/demo-cafe` | `dueno@demo-cafe.test` |
 | Market Don Julián | `/demo-market` | `dueno@demo-market.test` |
 | Supercito Ada | `/demo-ada` | `dueno@demo-ada.test` |
-| Punto Celu | `/demo-celulares` | `dueno@demo-celulares.test` |
+| Niko Celu | `/demo-celulares` | `dueno@demo-celulares.test` |
 
 **Usuarios.** Cada local tiene tres usuarios con la misma contraseña, `DEMO_PASSWORD`, que está en `.env` y en `.env.produccion`:
 

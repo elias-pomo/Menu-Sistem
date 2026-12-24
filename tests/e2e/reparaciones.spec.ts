@@ -50,7 +50,7 @@ test("pedir una reparación, recibirla en el Taller y ver el avance", async ({ p
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo-celulares");
-  await expect(page.getByRole("heading", { level: 1, name: "Punto Celu" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Niko Celu" })).toBeVisible();
   await revisar(page, "1-portada", false);
   await page.getByRole("link", { name: "Pedir una reparación" }).click();
 

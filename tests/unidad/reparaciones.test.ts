@@ -69,9 +69,9 @@ describe("mensajes", () => {
   });
   it("el WhatsApp cambia según el estado y deja de mandar el link al terminar", () => {
     const r = { code: "K7P2", deviceType: "PHONE", deviceBrand: "Samsung", deviceModel: "A54", intake: "DROP_OFF", customerName: "Ana Paz" } as const;
-    const negocio = { name: "Punto Celu", address: "Av. 1" };
+    const negocio = { name: "Niko Celu", address: "Av. 1" };
     expect(mensajeReparacion({ ...r, status: "READY" }, negocio, "https://x/r")).toBe(
-      "¡Hola Ana! Te escribimos de Punto Celu por tu celular Samsung A54 (reparación K7P2). ¡Quedó listo! Ya podés pasar a buscarlo en Av. 1.\nSeguila acá: https://x/r",
+      "¡Hola Ana! Te escribimos de Niko Celu por tu celular Samsung A54 (reparación K7P2). ¡Quedó listo! Ya podés pasar a buscarlo en Av. 1.\nSeguila acá: https://x/r",
     );
     expect(mensajeReparacion({ ...r, status: "DELIVERED" }, negocio, "https://x/r")).not.toContain("https://");
   });

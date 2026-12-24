@@ -6,8 +6,8 @@ import type { Demo } from "./demos";
  */
 export const CELULARES: Demo = {
   slug: "demo-celulares",
-  name: "Punto Celu",
-  address: "Av. Aconquija 1200, Yerba Buena",
+  name: "Niko Celu",
+  address: "9 de Julio 877, San Miguel de Tucumán",
   whatsappE164: "+5493815550106",
   primaryColor: "#f5b335",
   menuStyle: "BANCO",
@@ -15,8 +15,8 @@ export const CELULARES: Demo = {
   deliveryFeeCents: 250_000,
   minOrderCents: 0,
   acceptTransfer: true,
-  transferAlias: "punto.celu.demo",
-  transferHolder: "Punto Celu (demo)",
+  transferAlias: "niko.celu.demo",
+  transferHolder: "Niko Celu (demo)",
   showDescriptions: true,
   pendingAlertMinutes: 20,
   horarios: [1, 2, 3, 4, 5].flatMap((d): [number, string, string][] => [[d, "09:00", "13:00"], [d, "17:00", "21:00"]]).concat([[6, "09:30", "14:00"]]),

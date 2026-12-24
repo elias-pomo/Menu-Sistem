@@ -129,6 +129,13 @@ identifica por su `slug` (`/{slug}`).
   domicilio usa el envío del local (`deliveryEnabled`, `deliveryFeeCents`). `MenuPublico.repairs` es null si el local no repara; con servicio técnico se dice
   "catálogo" en vez de "menú" (`nombreDeLista`). Estilo Banco (`componentes/menu/banco.tsx`) y demo `demo-celulares`. Faltan: stock por cantidad (etapa 2);
   diagnóstico con costo, presupuesto por aprobar, garantía de 7 días y métricas del taller (etapa 3).
+- Landing "Ecovex Pedidos" en `/` (dic. 2026, `componentes/landing`, `landing.css` con todo bajo `.lp`): $ 30.000 por mes para todos los rubros, primer
+  mes gratis; WhatsApp en `contacto.ts`. Parte 1 hecha: el viaje de un pedido, un escenario sticky con una sola línea de tiempo de GSAP atada al scroll
+  (`coreografia.ts`; los tiempos son unidades de esa línea). Los ingredientes son fotos generadas con IA y recortadas (`public/landing`), en planos que miran
+  de frente dentro de una escena de three.js (`hamburguesa.ts`); la cajita es 3D por código y las fotos del celular salen de ahí. Las piezas de interfaz (`escenografia.tsx`) son decorado con aria-hidden y se buscan por `data-v`. Sin JS o
+  con animaciones reducidas el CSS muestra las escenas quietas, en lista. Precio (`precio.tsx`, `impresion.ts`): el abono se imprime como una comanda, con soporte y funciones a medida incluidas. Parte 2 hecha: `dueno.tsx` y `amanecer.ts` (la ruta se endereza, amanece y pasa a ser el gráfico de horas;
+  el panel cambia agotado, precio y pausa y el celular lo refleja; después toma la cara de cada demo, piezas por `data-d`) y `preguntas.tsx`. Las capturas de `public/landing/demos` son de
+  las demos reales: si cambia un estilo, rehacerlas. Falta la guía en `/ayuda`.
 - Operación (Fase 9, en curso): guía en `docs/operacion.md`. Workflows `copia-semanal.yml` (lunes: `pg_dump` 18 de la rama
   production con el rol `copias`, solo lectura; restaura en un Postgres vacío, compara conteos y guarda la copia cifrada con
   openssl 90 días; secretos `BACKUP_DATABASE_URL` y `BACKUP_PASSPHRASE`) y `disponibilidad.yml` (cada hora: health, un menú y
