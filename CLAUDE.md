@@ -74,7 +74,7 @@ identifica por su `slug` (`/{slug}`).
   del navegador con `page.clock` (el servidor usa la hora real: `pedido.spec.ts` abre la-esquina todo el día y después
   restaura sus horarios). Después de los e2e, PGlite a veces queda cortando conexiones ("Server has closed the
   connection"): `npx prisma dev stop menu-local` y volver a levantarla con `npm run db:dev`.
-- Estilos del menú público (`business.menu_style`: NOCTURNO, MANTEL, MOSTRADOR, CARAMELO; `modulos/menu/estilos.ts`, puro): se
+- Estilos del menú público (`business.menu_style`: NOCTURNO, MANTEL, MOSTRADOR, CARAMELO, PLANCHA, BANCO; `modulos/menu/estilos.ts`, puro): se
   eligen en Ajustes. Toda pantalla del cliente va dentro de `MarcoMenu` (`componentes/menu/marco.tsx`), que pone
   `data-estilo`, las fuentes (`fuentes.ts`, next/font sin precarga) y el color. En globals.css: tokens (`bg-lienzo`,
   `text-tinta`, `text-tinta-suave`, `border-linea`, `bg-acento`, `rounded-tarjeta`, `.titulo`) y variantes `nocturno:`,
@@ -98,8 +98,8 @@ identifica por su `slug` (`/{slug}`).
   `bg-acento`, `rounded-tarjeta`, `.titulo`), nunca `stone-*` ni `bg-white`; `red`, `emerald` y `amber` se dan vuelta solos en Nocturno
   (globals.css). El acento puede ser muy claro: no usarlo como color de texto. El ingreso recuerda el último local en `localStorage`
   (`panel:aspecto`). Prueba: `tests/e2e/panel-estetica.spec.ts`.
-- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos) carga 5 locales
-  ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe`, `demo-market` y `demo-ada`, los dos últimos en `prisma/demo-market.ts`) con usuarios
+- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos) carga 6 locales
+  ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe`, `demo-market`, `demo-ada` y `demo-celulares`; los tres últimos en `prisma/demo-market.ts` y `prisma/demo-celulares.ts`) con usuarios
   `dueno|encargado|personal@<slug>.test` (`DEMO_PASSWORD`) e historial de pedidos. Recorrido de prueba en `docs/demos.md`.
   Los scripts fuera de Next importan de `autenticacion/contrasenas` directo: el `index.ts` arrastra `next/navigation`.
 - Minimarkets (dic. 2026): con más de 60 productos el menú público pasa solo a catálogo (`componentes/menu/catalogo.tsx`:
@@ -122,6 +122,13 @@ identifica por su `slug` (`/{slug}`).
   y el panel muestra un aviso; nunca es automática) y soporte en solo lectura (sin datos de clientes) con contraseña nueva.
   Todo queda en `platform_audit`; lo que el local tiene que ver va a su historial como `support.*` ("Soporte"). Estética
   propia: tokens `pf-*` y `.plataforma` en globals.css, cada local es un cupón con talón (`componentes/plataforma`).
+- Servicio técnico (dic. 2026, etapa 1): `business.repairs_enabled` (Ajustes) suma "Reparar mi equipo" (`/{slug}/reparar`, seguimiento
+  `/{slug}/reparacion/{token}`) y la sección Taller (`/admin/reparaciones`, trabajos con precio en `/admin/reparaciones/trabajos`, MANAGER).
+  `modulos/reparaciones`: tablas `repair*` aparte de los pedidos; estados REQUESTED → RECEIVED → REPAIRING → READY → DELIVERED, sin vuelta atrás. Una
+  reparación sin trabajos es "No sé qué tiene": no tiene precio de arreglo. Se puede pedir fuera de horario, no en pausa ni suspendido. El retiro a
+  domicilio usa el envío del local (`deliveryEnabled`, `deliveryFeeCents`). `MenuPublico.repairs` es null si el local no repara; con servicio técnico se dice
+  "catálogo" en vez de "menú" (`nombreDeLista`). Estilo Banco (`componentes/menu/banco.tsx`) y demo `demo-celulares`. Faltan: stock por cantidad (etapa 2);
+  diagnóstico con costo, presupuesto por aprobar, garantía de 7 días y métricas del taller (etapa 3).
 - Operación (Fase 9, en curso): guía en `docs/operacion.md`. Workflows `copia-semanal.yml` (lunes: `pg_dump` 18 de la rama
   production con el rol `copias`, solo lectura; restaura en un Postgres vacío, compara conteos y guarda la copia cifrada con
   openssl 90 días; secretos `BACKUP_DATABASE_URL` y `BACKUP_PASSPHRASE`) y `disponibilidad.yml` (cada hora: health, un menú y
@@ -152,7 +159,7 @@ identifica por su `slug` (`/{slug}`).
 - `src/app/api/v1`: rutas finas (validar con Zod, llamar al servicio, responder). Sin reglas de negocio.
 - `src/modulos/*`: reglas de negocio. Un módulo importa de otro por su `index.ts`. Excepción: los archivos
   puros que también usa el navegador (`pedidos/calculo`, `pedidos/estados`, `autenticacion/permisos`,
-  `negocio/horarios`, `negocio/alcance`, `menu/estilos`, `menu/planilla`, `pedidos/motivos`, `pedidos/peso`, `pedidos/direccion`, `plataforma/abono`, `plataforma/slug`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
+  `negocio/horarios`, `negocio/alcance`, `reparaciones/estados`, `reparaciones/equipos`, `reparaciones/mensajes`, `menu/estilos`, `menu/planilla`, `pedidos/motivos`, `pedidos/peso`, `pedidos/direccion`, `plataforma/abono`, `plataforma/slug`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
 - **Multi-negocio:** los repositorios exigen un `NegocioId` (tipo con marca, `negocio/alcance.ts`). Solo sale de la
   sesión (`validarSesion`) o del slug resuelto en el servidor (`obtenerNegocioPorSlug`). Nunca del cuerpo de la solicitud.
   Consultas por ID: siempre con `businessId` en el WHERE; si no coincide, 404 (no 403).

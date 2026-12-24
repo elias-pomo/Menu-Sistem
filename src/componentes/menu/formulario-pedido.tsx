@@ -13,6 +13,7 @@ import { guardarContactoDelPedido, guardarDatosCliente, leerDatosCliente, type D
 import { useApertura } from "./estado-apertura";
 import { BarraSuperior, BOTON_PRINCIPAL } from "./carrito-vista";
 import { MarcoMenu } from "./marco";
+import { nombreDeLista } from "./textos";
 import { useCarrito } from "./use-carrito";
 
 const LEYENDA = "titulo text-[1.35rem] nocturno:text-[1.6rem] mantel:italic";
@@ -57,6 +58,7 @@ function Cargando() {
 
 function Formulario({ menu }: { menu: MenuPublico }) {
   const { business: negocio } = menu;
+  const lista = nombreDeLista(menu);
   const router = useRouter();
   const [carrito, guardar] = useCarrito(negocio.slug);
   const apertura = useApertura(negocio);
@@ -82,7 +84,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
         <p className="titulo text-[1.75rem] mantel:italic">Tu carrito está vacío</p>
         <Link href={`/${negocio.slug}`} className="presionable mt-6 inline-flex h-12 items-center rounded-full bg-acento px-6 font-semibold text-sobre-acento mantel:rounded-tarjeta">
-          Ver menú
+          Ver {lista}
         </Link>
       </div>
     );
@@ -346,7 +348,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
             <span className="tabular-nums">{formatearPesos(total)}</span>
           </button>
           {cerrado && <p className="mt-2 text-center text-[14px] text-tinta-suave">Ahora no estamos tomando pedidos.</p>}
-          {!cerrado && resumen.hayProblemas && <p className="mt-2 text-center text-[14px] text-tinta-suave">Revisá tu carrito: algo cambió en el menú.</p>}
+          {!cerrado && resumen.hayProblemas && <p className="mt-2 text-center text-[14px] text-tinta-suave">Revisá tu carrito: algo cambió en el {lista}.</p>}
         </div>
       </div>
 
@@ -366,7 +368,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
                       ? "se agotó, lo sacamos del pedido"
                       : c.change === "OPTION_UNAVAILABLE"
                         ? "una opción ya no está, lo sacamos del pedido"
-                        : "ya no está en el menú, lo sacamos del pedido"}
+                        : "ya no está disponible, lo sacamos del pedido"}
                 </li>
               ))}
             </ul>

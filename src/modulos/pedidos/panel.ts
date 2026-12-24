@@ -88,6 +88,9 @@ export async function listarPedidosPanel(sesion: UsuarioSesion, desde: Date | nu
   const contar = (estado?: string) => delDia.filter((g) => !estado || g.status === estado).reduce((s, g) => s + g._count._all, 0);
   const entregados = delDia.find((g) => g.status === "DELIVERED");
 
+  // Con servicio técnico, la pantalla de pedidos también avisa si entró una reparación.
+  const reparacionesNuevas = negocio.repairsEnabled ? await db.repair.count({ where: { businessId, status: "REQUESTED" } }) : 0;
+
   return {
     // El cursor es la hora del servidor al consultar, con un margen por relojes y transacciones en curso.
     cursor: new Date(ahora.getTime() - 2_000).toISOString(),
@@ -101,6 +104,7 @@ export async function listarPedidosPanel(sesion: UsuarioSesion, desde: Date | nu
     config: {
       pendingAlertMinutes: negocio.pendingAlertMinutes,
       acceptingOrders: negocio.acceptingOrders,
+      reparacionesNuevas,
       // Datos para armar los mensajes de WhatsApp en el panel.
       negocio: { slug: negocio.slug, name: negocio.name, address: negocio.address, transferAlias: negocio.transferAlias, transferHolder: negocio.transferHolder },
     },

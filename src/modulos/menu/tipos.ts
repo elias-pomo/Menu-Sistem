@@ -63,7 +63,15 @@ export type NegocioPublico = {
   openingHours: { weekday: number; opensMin: number; closesMin: number }[];
 };
 
-export type MenuPublico = { business: NegocioPublico; categories: CategoriaPublica[] };
+/** Trabajo del servicio técnico, con precio fijo. */
+export type TrabajoPublico = { id: string; name: string; description: string | null; priceCents: number };
+
+export type MenuPublico = {
+  business: NegocioPublico;
+  categories: CategoriaPublica[];
+  /** Trabajos del servicio técnico, o null si el local no repara. */
+  repairs: TrabajoPublico[] | null;
+};
 
 /** Productos del menú público en el formato del módulo de cálculo (todos los que se ven son pedibles). */
 export function productosParaCalculo(menu: MenuPublico): Map<string, ProductoMenu> {

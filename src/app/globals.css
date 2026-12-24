@@ -39,6 +39,7 @@ textarea {
 @custom-variant mostrador (&:where([data-estilo="MOSTRADOR"], [data-estilo="MOSTRADOR"] *));
 @custom-variant caramelo (&:where([data-estilo="CARAMELO"], [data-estilo="CARAMELO"] *));
 @custom-variant plancha (&:where([data-estilo="PLANCHA"], [data-estilo="PLANCHA"] *));
+@custom-variant banco (&:where([data-estilo="BANCO"], [data-estilo="BANCO"] *));
 /* Los dos estilos oscuros: los avisos en rojo, ámbar y verde se aclaran para leerse. */
 @custom-variant oscuro (&:where([data-estilo="NOCTURNO"], [data-estilo="NOCTURNO"] *, [data-estilo="PLANCHA"], [data-estilo="PLANCHA"] *));
 
@@ -136,6 +137,19 @@ textarea {
   color-scheme: dark;
 }
 
+[data-estilo="BANCO"] {
+  --m-lienzo: #f3f6f8;
+  --m-superficie: #ffffff;
+  --m-realce: #e4edf3;
+  --m-tinta: #12222e;
+  --m-tinta-suave: #4d6170;
+  --m-linea: #d3dee6;
+  --m-cuerpo: var(--fuente-barlow), system-ui, sans-serif;
+  --m-display: var(--fuente-gabarito), system-ui, sans-serif;
+  --m-radio: 0.875rem;
+  --pano: #1f6288;
+}
+
 /* El rebote del scroll en iOS deja ver el body: que tenga el fondo del estilo. */
 body:has([data-estilo="NOCTURNO"]) {
   background: #110f0d;
@@ -149,6 +163,9 @@ body:has([data-estilo="MOSTRADOR"]) {
 
 body:has([data-estilo="PLANCHA"]) {
   background: #1b1511;
+}
+body:has([data-estilo="BANCO"]) {
+  background: #f3f6f8;
 }
 body:has([data-estilo="CARAMELO"]) {
   background: #ffffff;
@@ -186,8 +203,14 @@ body:has([data-estilo="CARAMELO"]) {
   line-height: 1.05;
 }
 
-/* Caramelo: el color del local suele ser claro; el foco va en tinta para que se vea siempre. */
-[data-estilo="CARAMELO"] :focus-visible {
+[data-estilo="BANCO"] .titulo {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+/* Caramelo y Banco: el color del local suele ser claro; el foco va en tinta para que se vea siempre. */
+:is([data-estilo="CARAMELO"], [data-estilo="BANCO"]) :focus-visible {
   outline-color: var(--m-tinta);
 }
 
@@ -694,5 +717,29 @@ body:has([data-estilo="CARAMELO"]) {
   46%,
   100% {
     opacity: 1;
+  }
+}
+
+/* ─── Banco ─────────────────────────────────────────────────────────────────
+ * Taller de celulares: el paño azul cuadriculado del banco de trabajo, con un equipo desarmado arriba.
+ * El momento animado es uno: el celular se abre por capas al entrar.
+ */
+.hero-banco {
+  color: #ffffff;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1px) 0 0 / 100% 5rem,
+    linear-gradient(90deg, rgb(255 255 255 / 0.13) 1px, transparent 1px) 0 0 / 5rem 100%,
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 100% 1rem,
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 1rem 100%,
+    var(--pano);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pieza {
+    animation: desarmar 900ms var(--ease-salida) 250ms both;
+  }
+}
+@keyframes desarmar {
+  from {
+    transform: translateY(var(--junta));
   }
 }

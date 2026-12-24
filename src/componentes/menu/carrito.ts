@@ -66,7 +66,7 @@ export type LineaCarrito =
   | { estado: "no_disponible"; item: ItemCarrito; producto: ProductoPublico | null; motivo: string };
 
 const MOTIVO: Record<CambioMenu["change"], string> = {
-  UNAVAILABLE: "Ya no está en el menú.",
+  UNAVAILABLE: "Ya no está disponible.",
   SOLD_OUT: "Se agotó.",
   OPTION_UNAVAILABLE: "Una de las opciones elegidas ya no está disponible.",
   PRICE: "Cambió el precio.",

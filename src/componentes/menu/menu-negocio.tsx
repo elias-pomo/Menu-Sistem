@@ -1,6 +1,6 @@
 "use client";
 
-import { Bike, Check, MapPin, Plus, Sandwich, Store } from "lucide-react";
+import { Bike, Check, MapPin, Plus, Sandwich, Smartphone, Store } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { createElement, useEffect, useRef, useState } from "react";
@@ -15,10 +15,13 @@ import { HeroCaramelo } from "./caramelo";
 import { Catalogo } from "./catalogo";
 import { EstadoApertura, useApertura } from "./estado-apertura";
 import { HojaProducto } from "./hoja-producto";
+import { HeroBanco } from "./banco";
+import { EntradaTaller } from "./entrada-taller";
 import { iconoProducto } from "./icono-producto";
 import { MarcoMenu } from "./marco";
 import { NavCategorias } from "./nav-categorias";
 import { HeroPlancha } from "./plancha";
+import { nombreDeLista } from "./textos";
 import { useCarrito } from "./use-carrito";
 
 /** "Desde" si alguna opción suma al precio base. */
@@ -42,6 +45,7 @@ function cambiarEnCatalogo(carrito: Carrito, producto: ProductoPublico, total: n
 export function MenuNegocio({ menu }: { menu: MenuPublico }) {
   const { business: negocio } = menu;
   const estilo = negocio.menuStyle;
+  const lista = nombreDeLista(menu);
   const [carrito, guardar] = useCarrito(negocio.slug);
   const [abierto, setAbierto] = useState<ProductoPublico | null>(null);
   const [aviso, setAviso] = useState("");
@@ -75,12 +79,14 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
 
   return (
     <MarcoMenu estilo={estilo} color={negocio.primaryColor} className="pb-32">
-      {estilo === "CARAMELO" ? <HeroCaramelo negocio={negocio} /> : estilo === "PLANCHA" ? <HeroPlancha negocio={negocio} /> : <Encabezado negocio={negocio} />}
+      {estilo === "CARAMELO" ? <HeroCaramelo negocio={negocio} /> : estilo === "PLANCHA" ? <HeroPlancha negocio={negocio} /> : estilo === "BANCO" ? <HeroBanco negocio={negocio} repara={!!menu.repairs} /> : <Encabezado negocio={negocio} />}
+
+      {menu.repairs && <EntradaTaller slug={negocio.slug} trabajos={menu.repairs} sobreHero={estilo === "BANCO"} />}
 
       {apertura && !apertura.abierto && (
         <div className="mx-auto max-w-2xl px-5 pb-5">
           <p className="rounded-tarjeta border border-linea bg-superficie px-4 py-3 text-[15px] text-tinta mantel:text-center">
-            {apertura.motivo === "PAUSADO" && negocio.pauseMessage ? negocio.pauseMessage : "Ahora no estamos tomando pedidos. Podés mirar el menú."}
+            {apertura.motivo === "PAUSADO" && negocio.pauseMessage ? negocio.pauseMessage : `Ahora no estamos tomando pedidos. Podés mirar el ${lista}${menu.repairs && apertura.motivo === "FUERA_DE_HORARIO" ? " y pedir una reparación" : ""}.`}
           </p>
         </div>
       )}
@@ -99,7 +105,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
           {menu.categories.length > 1 && <NavCategorias categorias={menu.categories} estilo={estilo} />}
 
           <main className="mx-auto max-w-2xl px-5">
-            {menu.categories.length === 0 && <p className="py-16 text-center text-tinta-suave">El menú se está cargando. Volvé en un rato.</p>}
+            {menu.categories.length === 0 && <p className="py-16 text-center text-tinta-suave">El {lista} se está cargando. Volvé en un rato.</p>}
             {menu.categories.map((categoria, indice) => (
               <Seccion key={categoria.id} categoria={categoria} indice={indice} estilo={estilo}>
                 {categoria.products.map((producto) => (
@@ -223,6 +229,7 @@ function Seccion({ categoria, indice, estilo, children }: { categoria: Categoria
     MOSTRADOR: "grid grid-cols-2 gap-3 sm:grid-cols-3",
     CARAMELO: "grid grid-cols-2 gap-3 sm:grid-cols-3",
     PLANCHA: "flex flex-col gap-3",
+    BANCO: "grid grid-cols-2 gap-3 sm:grid-cols-3",
   }[estilo];
 
   return (
@@ -268,6 +275,7 @@ function Etiquetas({ tags, estilo }: { tags: string[]; estilo: EstiloMenu }) {
     CARAMELO: "rounded-full bg-realce px-2 py-0.5 text-[12px] font-medium text-tinta",
     // El único neón fuera del cartel: lo nuevo se prende.
     PLANCHA: "rounded-full border border-(--neon) px-2 py-px text-[12px] font-semibold text-(--neon-claro) shadow-[0_0_10px_-1px_var(--neon),inset_0_0_6px_-1px_var(--neon)]",
+    BANCO: "rounded-[0.35rem] bg-realce px-2 py-0.5 text-[13px] font-semibold text-tinta",
   }[estilo];
   return (
     <span className="flex flex-wrap gap-1.5">
@@ -296,7 +304,7 @@ function TarjetaProducto({
   onElegir: () => void;
 }) {
   const pedible = aceptaPedidos && !producto.isSoldOut;
-  const enGrilla = estilo === "MOSTRADOR" || estilo === "CARAMELO";
+  const enGrilla = estilo === "MOSTRADOR" || estilo === "CARAMELO" || estilo === "BANCO";
   const precio = (
     <span className={`tabular-nums ${producto.isSoldOut ? "text-tinta-suave line-through decoration-1" : "text-tinta"}`}>
       {tieneAdicionales(producto) && <span className="text-tinta-suave">desde </span>}
@@ -345,7 +353,12 @@ function TarjetaProducto({
   if (enGrilla) {
     return (
       <li className={`${tarjeta} flex flex-col gap-3 rounded-tarjeta border border-linea bg-superficie p-3 pb-3.5 ${pedible ? "hover:border-tinta/25" : ""}`}>
-        {foto}
+        {foto ||
+          (estilo === "BANCO" && (
+            <span aria-hidden className="grid aspect-[4/3] w-full place-items-center rounded-[calc(var(--m-radio)-0.375rem)] bg-realce text-[#1f6288]">
+              {createElement(iconoProducto(producto.name, categoria, Smartphone), { className: "size-11", strokeWidth: 1.4 })}
+            </span>
+          ))}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-0.5">
           <h3 className="text-[15px] font-semibold leading-snug text-tinta">{producto.name}</h3>
           <Etiquetas tags={producto.tags} estilo={estilo} />

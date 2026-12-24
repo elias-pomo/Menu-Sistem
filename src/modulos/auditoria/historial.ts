@@ -38,6 +38,10 @@ const ETIQUETAS: Record<string, string> = {
   "order.unmarked_paid": "Desmarcó como cobrado el pedido",
   "order.cancelled": "Canceló el pedido",
   "order.status_reverted": "Volvió atrás el estado del pedido",
+  "repair.cancelled": "Canceló la reparación",
+  "repair_service.created": "Creó el trabajo de taller",
+  "repair_service.updated": "Editó el trabajo de taller",
+  "repair_service.archived": "Archivó el trabajo de taller",
   "settings.business_updated": "Editó los datos del local",
   "settings.hours_updated": "Cambió los horarios",
   "settings.delivery_payments_updated": "Cambió envío y pagos",
@@ -71,7 +75,7 @@ export function describirRegistro(r: Registro, nombres: Map<string, string>): st
   const despues = objeto(r.after);
   const etiqueta = ETIQUETAS[r.action] ?? r.action;
   const nombre = (despues.name ?? antes.name ?? (r.entityId && nombres.get(r.entityId))) as string | undefined;
-  const conNombre = ["user.", "support.password_reset", "product.", "category.", "option_group.", "order."].some((prefijo) => r.action.startsWith(prefijo));
+  const conNombre = ["user.", "support.password_reset", "product.", "category.", "option_group.", "order.", "repair.", "repair_service."].some((prefijo) => r.action.startsWith(prefijo));
   let texto = conNombre ? `${etiqueta}${nombre ? ` ${nombre}` : ""}` : etiqueta;
   if (r.action === "product.price_changed" && typeof antes.priceCents === "number" && typeof despues.priceCents === "number") {
     texto += `: ${precioDe(antes)} → ${precioDe(despues)}`;

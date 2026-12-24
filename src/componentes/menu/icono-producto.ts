@@ -1,4 +1,4 @@
-import { Apple, Banana, Bath, Beer, CakeSlice, Candy, Carrot, Citrus, Coffee, Cookie, Croissant, CupSoda, Egg, GlassWater, Ham, Hamburger, type LucideIcon, Milk, Pizza, Popcorn, Salad, Sandwich, ShoppingBasket, SprayCan, Wheat, Wine } from "lucide-react";
+import { Apple, Banana, Bath, BatteryCharging, Beer, Cable, Car, CakeSlice, Candy, Carrot, Citrus, Coffee, Cookie, Croissant, CupSoda, Egg, GlassWater, Ham, Hamburger, Headphones, type LucideIcon, MemoryStick, Milk, Pizza, Plug, Popcorn, Salad, Sandwich, ShieldCheck, ShoppingBasket, Smartphone, Speaker, SprayCan, Watch, Wheat, Wine } from "lucide-react";
 import { normalizar } from "./buscar";
 
 /** De lo más específico (el producto) a lo general (la categoría). Gana la primera palabra que aparece. */
@@ -16,6 +16,13 @@ const ICONOS: [RegExp, LucideIcon][] = [
   [/\b(hamburguesa|burger)/, Hamburger],
   [/\b(sandwich|tostado|lomito)/, Sandwich],
   [/\bensalada/, Salad],
+  [/\b(power bank|bateria)/, BatteryCharging],
+  [/^cable/, Cable],
+  [/^cargador/, Plug],
+  [/^parlante/, Speaker],
+  [/\bpara auto/, Car],
+  [/\b(smartwatch|reloj)/, Watch],
+  [/\b(memoria|pendrive)/, MemoryStick],
 ];
 const ICONOS_CATEGORIA: [RegExp, LucideIcon][] = [
   [/pizza/, Pizza],
@@ -33,6 +40,10 @@ const ICONOS_CATEGORIA: [RegExp, LucideIcon][] = [
   [/limpieza|hogar/, SprayCan],
   [/perfumer|higiene|cuidado/, Bath],
   [/almacen|despensa/, Wheat],
+  [/vidrio|protector/, ShieldCheck],
+  [/audio|auricular/, Headphones],
+  [/cargador|cable/, Plug],
+  [/funda|celular|soporte/, Smartphone],
 ];
 
 /** Dibujo para el producto que todavía no tiene foto. */

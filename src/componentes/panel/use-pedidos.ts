@@ -18,7 +18,7 @@ type Respuesta = {
   cursor: string;
   orders: PedidoPanel[];
   resumen: { recibidos: number; entregados: number; cancelados: number; ventasCents: number };
-  config: { pendingAlertMinutes: number; acceptingOrders: boolean; negocio: NegocioPanel | null };
+  config: { pendingAlertMinutes: number; acceptingOrders: boolean; reparacionesNuevas: number; negocio: NegocioPanel | null };
 };
 
 /**
@@ -34,11 +34,12 @@ function guardarSiEsMasNuevo(mapa: Map<string, PedidoPanel>, pedido: PedidoPanel
 export function usePedidos() {
   const [pedidos, setPedidos] = useState<Map<string, PedidoPanel>>(new Map());
   const [resumen, setResumen] = useState<Respuesta["resumen"] | null>(null);
-  const [config, setConfig] = useState<Respuesta["config"]>({ pendingAlertMinutes: 15, acceptingOrders: true, negocio: null });
+  const [config, setConfig] = useState<Respuesta["config"]>({ pendingAlertMinutes: 15, acceptingOrders: true, reparacionesNuevas: 0, negocio: null });
   const [ultimaActualizacion, setUltima] = useState<Date | null>(null);
   const [sinConexion, setSinConexion] = useState(false);
   const cursor = useRef<string | null>(null);
   const vistos = useRef<Set<string> | null>(null);
+  const reparaciones = useRef(0);
   // Último estado conocido, para elegir el intervalo sin reiniciar el ciclo en cada cambio.
   const pedidosRef = useRef(pedidos);
   useEffect(() => {
@@ -62,7 +63,8 @@ export function usePedidos() {
       vistos.current ??= new Set();
       const nuevos = datos.orders.filter((p) => p.status === "PENDING" && !vistos.current!.has(p.id));
       datos.orders.forEach((p) => vistos.current!.add(p.id));
-      if (!primera && nuevos.length) sonarPedidoNuevo();
+      if (!primera && (nuevos.length || datos.config.reparacionesNuevas > reparaciones.current)) sonarPedidoNuevo();
+      reparaciones.current = datos.config.reparacionesNuevas;
 
       setPedidos((anterior) => {
         const siguiente = new Map(anterior);

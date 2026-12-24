@@ -22,6 +22,11 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
     where: { slug },
     include: {
       openingHours: { orderBy: [{ weekday: "asc" }, { opensMin: "asc" }] },
+      repairServices: {
+        where: { isActive: true, archivedAt: null },
+        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+        select: { id: true, name: true, description: true, priceCents: true },
+      },
       categories: {
         where: { isActive: true, archivedAt: null },
         orderBy: { position: "asc" },
@@ -66,6 +71,7 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
       timezone: negocio.timezone,
       openingHours: negocio.openingHours.map(({ weekday, opensMin, closesMin }) => ({ weekday, opensMin, closesMin })),
     },
+    repairs: negocio.repairsEnabled ? negocio.repairServices : null,
     categories: negocio.categories
       .filter((c) => c.products.length > 0)
       .map((c) => ({

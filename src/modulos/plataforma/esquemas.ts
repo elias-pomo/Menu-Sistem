@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** Validación de la plataforma (Fase 10). */
 
-export const ESTILOS = ["NOCTURNO", "MANTEL", "MOSTRADOR", "CARAMELO", "PLANCHA"] as const;
+export const ESTILOS = ["NOCTURNO", "MANTEL", "MOSTRADOR", "CARAMELO", "PLANCHA", "BANCO"] as const;
 export const MEDIOS_DE_PAGO = ["Efectivo", "Transferencia", "Mercado Pago", "Otro"] as const;
 // Los mismos que el CHECK business_slug_reserved, más las rutas de la app.
 export const SLUGS_RESERVADOS = ["admin", "api", "superadmin", "static", "public", "plataforma", "panel", "demos"];

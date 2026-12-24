@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, ClipboardList, ExternalLink, LogOut, Settings, UtensilsCrossed } from "lucide-react";
+import { BarChart3, ClipboardList, ExternalLink, LogOut, Settings, Tags, UtensilsCrossed, Wrench } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { llamarApi } from "./api";
@@ -8,6 +8,8 @@ import { desactivarAvisos } from "./avisos-push";
 
 const SECCIONES = [
   { href: "/admin", nombre: "Pedidos", icono: ClipboardList, exacta: true, soloEncargado: false },
+  // Solo con servicio técnico activado.
+  { href: "/admin/reparaciones", nombre: "Taller", icono: Wrench, exacta: false, soloEncargado: false, soloTaller: true },
   { href: "/admin/menu", nombre: "Menú", icono: UtensilsCrossed, exacta: false, soloEncargado: false },
   { href: "/admin/metricas", nombre: "Métricas", icono: BarChart3, exacta: false, soloEncargado: true },
   { href: "/admin/ajustes", nombre: "Ajustes", icono: Settings, exacta: false, soloEncargado: false },
@@ -23,9 +25,12 @@ const INACTIVO = "text-tinta-suave md:hover:bg-realce";
  * Barra inferior en celular y lateral en pantallas anchas (sección 9 del plan). En el celular entran
  * 5 botones: el encargado y el dueño ven Métricas y "Ver menú" queda en Ajustes y en la barra lateral.
  */
-export function BarraPanel({ negocio, slug, usuario, esEncargado }: { negocio: string; slug: string; usuario: string; esEncargado: boolean }) {
+export function BarraPanel({ negocio, slug, usuario, esEncargado, repara }: { negocio: string; slug: string; usuario: string; esEncargado: boolean; repara: boolean }) {
   const ruta = usePathname();
   const router = useRouter();
+  const secciones = SECCIONES.filter((s) => (esEncargado || !s.soloEncargado) && (repara || !s.soloTaller)).map((s) =>
+    repara && s.href === "/admin/menu" ? { ...s, nombre: "Productos", icono: Tags } : s,
+  );
 
   async function salir() {
     // Un dispositivo compartido deja de recibir avisos de este usuario al salir.
@@ -54,12 +59,12 @@ export function BarraPanel({ negocio, slug, usuario, esEncargado }: { negocio: s
           <p className="mt-1.5 text-sm text-tinta-suave">{usuario}</p>
         </div>
         <ul className="flex md:flex-col md:gap-1 md:px-3">
-          {SECCIONES.filter((s) => esEncargado || !s.soloEncargado).map(({ href, nombre, icono: Icono, exacta }) => {
+          {secciones.map(({ href, nombre, icono: Icono, exacta }) => {
             const activa = exacta ? ruta === href : ruta.startsWith(href);
             return (
-              <li key={href} className="flex-1 md:flex-none">
+              <li key={href} className="min-w-0 flex-1 md:flex-none">
                 <Link href={href} aria-current={activa ? "page" : undefined} className={`${ITEM} ${activa ? ACTIVO : INACTIVO}`}>
-                  <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors duration-200 md:size-auto md:bg-transparent ${activa ? "bg-acento text-sobre-acento" : ""}`}>
+                  <span className={`grid h-8 w-12 place-items-center rounded-full transition-colors duration-200 md:size-auto md:bg-transparent ${activa ? "bg-acento text-sobre-acento" : ""}`}>
                     <Icono className="size-5" aria-hidden />
                   </span>
                   {nombre}
@@ -72,7 +77,7 @@ export function BarraPanel({ negocio, slug, usuario, esEncargado }: { negocio: s
               <span className="grid h-8 place-items-center md:h-auto">
                 <ExternalLink className="size-5" aria-hidden />
               </span>
-              Ver menú
+              {repara ? "Ver tienda" : "Ver menú"}
             </a>
           </li>
           <li className="flex-1 md:flex-none">

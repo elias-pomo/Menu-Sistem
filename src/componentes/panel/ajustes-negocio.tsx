@@ -22,6 +22,7 @@ export type AjustesEditables = {
   address: string | null;
   whatsappE164: string | null;
   whatsappOrders: boolean;
+  repairsEnabled: boolean;
   logoUrl: string | null;
   primaryColor: string;
   showPhotos: boolean;
@@ -150,6 +151,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
   const [address, setAddress] = useState(ajustes.address ?? "");
   const [whatsapp, setWhatsapp] = useState(ajustes.whatsappE164 ?? "");
   const [whatsappOrders, setWhatsappOrders] = useState(ajustes.whatsappOrders);
+  const [repairsEnabled, setRepairsEnabled] = useState(ajustes.repairsEnabled);
   const [logoUrl, setLogoUrl] = useState(ajustes.logoUrl);
   const [primaryColor, setPrimaryColor] = useState(ajustes.primaryColor);
   const [showPhotos, setShowPhotos] = useState(ajustes.showPhotos);
@@ -164,7 +166,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
       quien="el encargado o el dueño"
       enviando={s.enviando}
       mensaje={s.mensaje}
-      onGuardar={() => s.guardar({ name, address: address || null, whatsapp: whatsapp || null, whatsappOrders, logoUrl, primaryColor, showPhotos, showDescriptions, menuStyle })}
+      onGuardar={() => s.guardar({ name, address: address || null, whatsapp: whatsapp || null, whatsappOrders, repairsEnabled, logoUrl, primaryColor, showPhotos, showDescriptions, menuStyle })}
     >
       <label className="block">
         <span className="font-medium">Nombre</span>
@@ -189,6 +191,13 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
         detalle="Al confirmar, el cliente ve un botón que abre tu chat con el pedido ya escrito. Lo tiene que enviar él; a este panel te llega igual."
       >
         Recibir los pedidos también por WhatsApp
+      </Interruptor>
+      <Interruptor
+        checked={repairsEnabled}
+        onChange={setRepairsEnabled}
+        detalle="El cliente puede pedir una reparación con el presupuesto a la vista, y en el panel aparece la sección Taller."
+      >
+        Ofrecer servicio técnico
       </Interruptor>
       <div>
         <span className="font-medium">Logo</span>
@@ -236,7 +245,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
 
 /** Miniatura de cada estilo: fondo, tipografía y un renglón de la carta con el color del local. */
 function MuestraEstilo({ estilo, color }: { estilo: EstiloMenu; color: string }) {
-  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]", PLANCHA: "bg-[radial-gradient(circle_at_80%_120%,#6b2e1d,#1b1511_70%)] text-[#f7ecd9]" }[estilo];
+  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]", PLANCHA: "bg-[radial-gradient(circle_at_80%_120%,#6b2e1d,#1b1511_70%)] text-[#f7ecd9]", BANCO: "bg-[#1f6288] text-white [background-image:linear-gradient(#ffffff1f_1px,transparent_1px),linear-gradient(90deg,#ffffff1f_1px,transparent_1px)] [background-size:12px_12px]" }[estilo];
   return (
     <span aria-hidden className={`flex h-20 flex-col justify-between rounded-tarjeta p-3 ${fondo}`}>
       <span className={estilo === "PLANCHA" ? "font-[family-name:var(--fuente-bowlby)] text-[#ffb3c0] [text-shadow:0_0_8px_#ff5470]" : estilo === "NOCTURNO" ? "font-bold uppercase tracking-tight" : estilo === "MANTEL" ? "font-serif text-lg italic" : "font-semibold"}>

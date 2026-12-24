@@ -35,6 +35,18 @@ export function mensajePedidoNuevo(pedido: AvisoPedido): MensajePush {
   };
 }
 
+export type AvisoReparacion = { code: string; equipo: string; customerName: string; /** null: hay que revisarlo para dar un precio. */ totalCents: Centavos | null };
+
+export function mensajeReparacionNueva(r: AvisoReparacion): MensajePush {
+  const corto = (t: string) => (t.length > MAX_NOMBRE ? `${t.slice(0, MAX_NOMBRE - 1)}…` : t);
+  return {
+    title: `Reparación nueva ${r.code}`,
+    body: `${corto(r.equipo.trim())} · ${r.totalCents === null ? "Revisar" : formatearPesos(r.totalCents)} · ${corto(r.customerName.trim())}`,
+    tag: `reparacion-${r.code}`,
+    url: "/admin/reparaciones",
+  };
+}
+
 /** Aviso que el usuario se manda a sí mismo desde el panel para comprobar que le llegan. */
 export function mensajePrueba(): MensajePush {
   return { title: "Avisos activados", body: "Así te va a llegar cada pedido nuevo.", tag: "prueba", url: "/admin" };

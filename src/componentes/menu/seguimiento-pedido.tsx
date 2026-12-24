@@ -22,7 +22,7 @@ function pasos(fulfillment: "PICKUP" | "DELIVERY"): EstadoPedido[] {
 }
 
 /** Confirmación y seguimiento del pedido (RF-016, RF-017). Se refresca cada 15 s con la pestaña visible. */
-export function SeguimientoPedido({ slug, token, inicial, color, estilo }: { slug: string; token: string; inicial: Seguimiento; color: string; estilo: EstiloMenu }) {
+export function SeguimientoPedido({ slug, token, inicial, color, estilo, nombreLista }: { slug: string; token: string; inicial: Seguimiento; color: string; estilo: EstiloMenu; nombreLista: string }) {
   const [pedido, setPedido] = useState(inicial);
 
   useEffect(() => {
@@ -169,7 +169,7 @@ export function SeguimientoPedido({ slug, token, inicial, color, estilo }: { slu
             </a>
           )}
           <Link href={`/${slug}`} className="presionable grid h-12 place-items-center rounded-full font-medium text-tinta-suave hover:text-tinta mantel:rounded-tarjeta">
-            Volver al menú
+            Volver al {nombreLista}
           </Link>
         </div>
       </main>

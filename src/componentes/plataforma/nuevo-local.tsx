@@ -15,6 +15,7 @@ const ESTILOS = [
   { id: "MANTEL", nombre: "Mantel", para: "Restaurantes" },
   { id: "CARAMELO", nombre: "Caramelo", para: "Almacenes y minimarkets" },
   { id: "PLANCHA", nombre: "Plancha", para: "Hamburgueserías y lomiterías" },
+  { id: "BANCO", nombre: "Banco", para: "Celulares, accesorios y servicio técnico" },
 ] as const;
 
 const COLORES = ["#c2410c", "#b91c1c", "#15803d", "#1d4ed8", "#7c3aed", "#0f766e", "#c9aaf5", "#ca8a04"];

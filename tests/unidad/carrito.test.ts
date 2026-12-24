@@ -35,6 +35,7 @@ const MENU: MenuPublico = {
     timezone: "America/Argentina/Buenos_Aires",
     openingHours: [],
   },
+  repairs: null,
   categories: [
     {
       id: "c1",
@@ -131,7 +132,7 @@ describe("carrito", () => {
     const r = evaluarCarrito(MENU, c);
     expect(r.lineas.map((l) => (l.estado === "no_disponible" ? l.motivo : "ok"))).toEqual([
       "Se agotó.",
-      "Ya no está en el menú.",
+      "Ya no está disponible.",
       "Una de las opciones elegidas ya no está disponible.",
     ]);
     expect(r.subtotalCents).toBe(0);

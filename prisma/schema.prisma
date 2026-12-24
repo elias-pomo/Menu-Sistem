@@ -25,6 +25,7 @@ enum MenuStyle {
   MOSTRADOR // cálido y redondeado, tarjetas en grilla: cafeterías, panaderías
   CARAMELO // blanco con rosa y lila, toldo y categorías con foto: almacenes, minimarkets
   PLANCHA // oscuro, letras de cartel y neón: hamburgueserías, lomiterías
+  BANCO // claro con el paño azul del banco de trabajo: celulares, accesorios y servicio técnico
 }
 
 /// Cómo se vende un producto. WEIGHT: la cantidad va en pasos de 50 g y price_cents es el precio de un
@@ -69,6 +70,36 @@ enum CancelReason {
   OTHER
 }
 
+/// Equipo que se deja a reparar.
+enum DeviceType {
+  PHONE
+  TABLET
+}
+
+/// Cómo llega el equipo al taller: lo lleva el cliente o lo pasa a buscar el local.
+enum RepairIntake {
+  DROP_OFF
+  HOME_PICKUP
+}
+
+enum RepairStatus {
+  REQUESTED
+  RECEIVED
+  REPAIRING
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+enum RepairCancelReason {
+  NO_PARTS
+  NOT_REPAIRABLE
+  NO_SHOW
+  CUSTOMER_REQUEST
+  DUPLICATE
+  OTHER
+}
+
 model Business {
   id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug                String    @unique @db.VarChar(40)
@@ -93,6 +124,8 @@ model Business {
   menuStyle           MenuStyle @default(MANTEL) @map("menu_style")
   // El cliente también manda el pedido por WhatsApp al número del local.
   whatsappOrders      Boolean   @default(false) @map("whatsapp_orders")
+  // Servicio técnico: el menú ofrece "Reparar mi equipo" y el panel muestra el Taller.
+  repairsEnabled      Boolean   @default(false) @map("repairs_enabled")
   menuVersion         Int       @default(1) @map("menu_version")
   timezone            String    @default("America/Argentina/Buenos_Aires") @db.VarChar(40)
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -118,6 +151,10 @@ model Business {
   orderItemOptions  OrderItemOption[]
   statusHistory     OrderStatusHistory[]
   auditLogs         AuditLog[]
+  repairServices    RepairService[]
+  repairs           Repair[]
+  repairItems       RepairItem[]
+  repairHistory     RepairStatusHistory[]
   payments          SubscriptionPayment[]
   platformAudits    PlatformAudit[]
 
@@ -414,6 +451,108 @@ model OrderStatusHistory {
 
   @@index([orderId, createdAt])
   @@map("order_status_history")
+}
+
+/// Trabajo del servicio técnico con precio fijo (el mismo para cualquier equipo).
+model RepairService {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String    @map("business_id") @db.Uuid
+  name        String    @db.VarChar(80)
+  description String?   @db.VarChar(200)
+  priceCents  Int       @map("price_cents")
+  position    Int       @default(0)
+  isActive    Boolean   @default(true) @map("is_active")
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, id])
+  @@index([businessId, position])
+  @@map("repair_service")
+}
+
+/// Solicitud de reparación, con copia de los precios del momento. Sin trabajos elegidos = el cliente no
+/// sabe qué tiene y pide que lo revisen: no hay total hasta el diagnóstico.
+model Repair {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId          String              @map("business_id") @db.Uuid
+  businessDate        DateTime            @map("business_date") @db.Date
+  publicCode          String              @map("public_code") @db.Char(4)
+  publicToken         String              @unique @map("public_token") @db.Char(22)
+  clientRequestId     String              @map("client_request_id") @db.Uuid
+  status              RepairStatus        @default(REQUESTED)
+  deviceType          DeviceType          @map("device_type")
+  deviceBrand         String              @map("device_brand") @db.VarChar(40)
+  deviceModel         String              @map("device_model") @db.VarChar(60)
+  fault               String              @db.VarChar(200)
+  details             String?             @db.VarChar(500)
+  intake              RepairIntake
+  customerName        String?             @map("customer_name") @db.VarChar(80)
+  customerPhone       String?             @map("customer_phone") @db.VarChar(20)
+  addressStreet       String?             @map("address_street") @db.VarChar(80)
+  addressNeighborhood String?             @map("address_neighborhood") @db.VarChar(60)
+  addressReference    String?             @map("address_reference") @db.VarChar(120)
+  subtotalCents       Int                 @map("subtotal_cents")
+  pickupFeeCents      Int                 @map("pickup_fee_cents")
+  totalCents          Int                 @map("total_cents")
+  cancelReason        RepairCancelReason? @map("cancel_reason")
+  cancelNote          String?             @map("cancel_note") @db.VarChar(200)
+  anonymizedAt        DateTime?           @map("anonymized_at") @db.Timestamptz(3)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  receivedAt          DateTime?           @map("received_at") @db.Timestamptz(3)
+  readyAt             DateTime?           @map("ready_at") @db.Timestamptz(3)
+  deliveredAt         DateTime?           @map("delivered_at") @db.Timestamptz(3)
+  cancelledAt         DateTime?           @map("cancelled_at") @db.Timestamptz(3)
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business      Business              @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  items         RepairItem[]
+  statusHistory RepairStatusHistory[]
+
+  @@unique([businessId, id])
+  @@unique([businessId, clientRequestId])
+  @@unique([businessId, businessDate, publicCode])
+  @@index([businessId, status])
+  @@index([businessId, updatedAt])
+  @@index([businessId, customerPhone])
+  @@map("repair")
+}
+
+model RepairItem {
+  id         String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String  @map("business_id") @db.Uuid
+  repairId   String  @map("repair_id") @db.Uuid
+  // Solo referencia: se valida con el trigger assert_same_business_ref.
+  serviceId  String? @map("service_id") @db.Uuid
+  name       String  @db.VarChar(80)
+  priceCents Int     @map("price_cents")
+  position   Int     @default(0) @db.SmallInt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  repair   Repair   @relation(fields: [businessId, repairId], references: [businessId, id], onDelete: Restrict)
+
+  @@index([repairId, position])
+  @@map("repair_item")
+}
+
+/// Solo inserción: cada cambio de estado de una reparación.
+model RepairStatusHistory {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String        @map("business_id") @db.Uuid
+  repairId   String        @map("repair_id") @db.Uuid
+  fromStatus RepairStatus? @map("from_status")
+  toStatus   RepairStatus  @map("to_status")
+  userId     String?       @map("user_id") @db.Uuid
+  reason     String?       @db.VarChar(300)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  repair   Repair   @relation(fields: [businessId, repairId], references: [businessId, id], onDelete: Restrict)
+
+  @@index([repairId, createdAt])
+  @@map("repair_status_history")
 }
 
 /// Solo inserción: historial administrativo. Nunca guarda contraseñas ni tokens.

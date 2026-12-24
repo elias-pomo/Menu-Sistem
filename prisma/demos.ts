@@ -1,5 +1,5 @@
 /**
- * Cinco negocios de demostración para probar el sistema de punta a punta, en local y en producción:
+ * Seis negocios de demostración para probar el sistema de punta a punta, en local y en producción:
  *
  * - Pizzería La Fugazza: de noche, con horarios que cruzan la medianoche, delivery con mínimo,
  *   tamaño obligatorio, media y media (2 gustos), adicionales y empanadas por unidad.
@@ -10,6 +10,7 @@
  * - Market Don Julián (demo-market.ts): minimarket con catálogo grande, venta por peso y pedidos
  *   también por WhatsApp.
  * - Supercito Ada (demo-market.ts): el mismo catálogo con el estilo Caramelo, para mostrarle a un cliente.
+ * - Punto Celu (demo-celulares.ts): accesorios de celular con servicio técnico y reparaciones en curso.
  *
  * Cada uno trae dueño, encargado y personal (`dueno|encargado|personal@<slug>.test` con la contraseña
  * de DEMO_PASSWORD), unos 55 pedidos de los últimos 30 días dentro de su horario y algunos pedidos de
@@ -30,6 +31,8 @@ import { cargarProductosParaPedido } from "@/modulos/menu";
 import { fechaDeNegocio, negocioResuelto, type NegocioId } from "@/modulos/negocio";
 import { calcularPedido, insertarPedido, type CarritoPedido, type EstadoPedido } from "@/modulos/pedidos";
 import { PASOS_POR_KILO } from "@/modulos/pedidos/peso";
+import { PASOS_REPARACION, type EstadoReparacion, type TipoEquipo } from "@/modulos/reparaciones/estados";
+import { CELULARES } from "./demo-celulares";
 import { ADA, MARKET } from "./demo-market";
 
 const pesos = (n: number) => n * 100;
@@ -47,7 +50,7 @@ export type Demo = {
   whatsappE164: string;
   whatsappOrders?: boolean;
   primaryColor: string;
-  menuStyle: "NOCTURNO" | "MANTEL" | "MOSTRADOR" | "CARAMELO";
+  menuStyle: "NOCTURNO" | "MANTEL" | "MOSTRADOR" | "CARAMELO" | "BANCO";
   deliveryEnabled: boolean;
   deliveryFeeCents: number;
   minOrderCents: number;
@@ -63,6 +66,21 @@ export type Demo = {
   /** Peso de cada día de la semana (0 = domingo) para repartir el historial. */
   demanda: number[];
   minutosEstimados: [number, number];
+  /** Servicio técnico: trabajos con precio en pesos y algunas reparaciones de ejemplo. */
+  taller?: {
+    trabajos: [nombre: string, precio: number, detalle: string | null][];
+    reparaciones: {
+      estado: Exclude<EstadoReparacion, "CANCELLED">;
+      /** Hace cuántas horas se pidió. */
+      horas: number;
+      equipo: [TipoEquipo, marca: string, modelo: string];
+      /** Posiciones en `trabajos`; vacío = que lo revisen. */
+      trabajos: number[];
+      falla: string;
+      detalles?: string;
+      retiro?: boolean;
+    }[];
+  };
 };
 
 const minutos = (hhmm: string) => {
@@ -393,7 +411,7 @@ const CAFE: Demo = {
   minutosEstimados: [10, 25],
 };
 
-const DEMOS = [PIZZERIA, RESTO, CAFE, MARKET, ADA];
+const DEMOS = [PIZZERIA, RESTO, CAFE, MARKET, ADA, CELULARES];
 
 // ─── Creación ────────────────────────────────────────────────────────────────
 
@@ -414,6 +432,10 @@ async function borrarDemos() {
     db.orderItem.deleteMany({ where }),
     db.orderStatusHistory.deleteMany({ where }),
     db.order.deleteMany({ where }),
+    db.repairItem.deleteMany({ where }),
+    db.repairStatusHistory.deleteMany({ where }),
+    db.repair.deleteMany({ where }),
+    db.repairService.deleteMany({ where }),
     db.auditLog.deleteMany({ where }),
     db.productOptionGroup.deleteMany({ where }),
     db.option.deleteMany({ where }),
@@ -441,6 +463,7 @@ async function crearDemo(demo: Demo, passwordHash: string) {
       whatsappOrders: demo.whatsappOrders ?? false,
       primaryColor: demo.primaryColor,
       menuStyle: demo.menuStyle,
+      repairsEnabled: !!demo.taller,
       deliveryEnabled: demo.deliveryEnabled,
       deliveryFeeCents: demo.deliveryFeeCents,
       minOrderCents: demo.minOrderCents,
@@ -509,6 +532,7 @@ async function crearDemo(demo: Demo, passwordHash: string) {
   }
 
   const pedidos = await crearPedidos(demo, businessId, creado.timezone, pedibles, usuarios[2].id);
+  if (demo.taller) await crearTaller(demo, demo.taller, businessId, creado.timezone, usuarios[2].id);
   console.log(`${demo.slug}: ${demo.categorias.length} categorías, ${cantidad} productos, ${Object.keys(grupos).length} grupos, ${pedidos} pedidos.`);
 }
 
@@ -681,6 +705,53 @@ async function crearPedidos(demo: Demo, businessId: NegocioId, timezone: string,
     total++;
   }
   return total;
+}
+
+async function crearTaller(demo: Demo, taller: NonNullable<Demo["taller"]>, businessId: NegocioId, timezone: string, usuarioId: string) {
+  const servicios = await db.repairService.createManyAndReturn({
+    data: taller.trabajos.map(([name, precio, description], position) => ({ businessId, name, description, priceCents: pesos(precio), position })),
+  });
+  servicios.sort((a, b) => a.position - b.position);
+  for (const [n, r] of taller.reparaciones.entries()) {
+    const creado = Date.now() - r.horas * 3_600_000;
+    const pasos = PASOS_REPARACION.slice(0, PASOS_REPARACION.indexOf(r.estado) + 1);
+    // Los pasos se reparten parejo entre que se pidió y ahora.
+    const momento = (i: number) => new Date(creado + (i / pasos.length) * r.horas * 3_600_000);
+    const cuando = (estado: EstadoReparacion) => (pasos.includes(estado) ? momento(pasos.indexOf(estado)) : null);
+    const items = r.trabajos.map((i) => servicios[i]);
+    const subtotalCents = items.reduce((s, t) => s + t.priceCents, 0);
+    const pickupFeeCents = r.retiro ? demo.deliveryFeeCents : 0;
+    const reparacion = await db.repair.create({
+      data: {
+        businessId,
+        businessDate: new Date(`${fechaDeNegocio(new Date(creado), timezone)}T00:00:00Z`),
+        publicCode: Array.from({ length: 4 }, () => elegir([...ALFABETO])).join(""),
+        publicToken: generarTokenPublico(),
+        clientRequestId: randomUUID(),
+        status: r.estado,
+        deviceType: r.equipo[0],
+        deviceBrand: r.equipo[1],
+        deviceModel: r.equipo[2],
+        fault: r.falla,
+        details: r.detalles ?? null,
+        intake: r.retiro ? "HOME_PICKUP" : "DROP_OFF",
+        customerName: NOMBRES[n % NOMBRES.length],
+        customerPhone: `+549381555${String(1000 + azar(9000))}`,
+        ...(r.retiro && { addressStreet: direccionDemo(), addressNeighborhood: elegir(BARRIOS) }),
+        subtotalCents,
+        pickupFeeCents,
+        totalCents: subtotalCents + pickupFeeCents,
+        createdAt: new Date(creado),
+        receivedAt: cuando("RECEIVED"),
+        readyAt: cuando("READY"),
+        deliveredAt: cuando("DELIVERED"),
+      },
+    });
+    if (items.length) await db.repairItem.createMany({ data: items.map((t, position) => ({ businessId, repairId: reparacion.id, serviceId: t.id, name: t.name, priceCents: t.priceCents, position })) });
+    await db.repairStatusHistory.createMany({
+      data: pasos.map((toStatus, i) => ({ businessId, repairId: reparacion.id, fromStatus: pasos[i - 1] ?? null, toStatus, userId: i ? usuarioId : null, createdAt: momento(i) })),
+    });
+  }
 }
 
 async function main() {

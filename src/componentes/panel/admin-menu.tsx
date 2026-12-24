@@ -20,7 +20,7 @@ const MUCHOS = 40;
 const MAX_RESULTADOS = 50;
 
 /** Menú en el panel (RF-030 a RF-032): agotado y visible en un toque; el resto, solo encargado o dueño. */
-export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: CategoriaFila[]; grupos: { id: string; name: string }[]; puedeEditar: boolean }) {
+export function AdminMenu({ titulo, categorias, grupos, puedeEditar }: { titulo: string; categorias: CategoriaFila[]; grupos: { id: string; name: string }[]; puedeEditar: boolean }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
   const [error, setError] = useState("");
@@ -73,7 +73,7 @@ export function AdminMenu({ categorias, grupos, puedeEditar }: { categorias: Cat
   return (
     <section aria-busy={pendiente}>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto titulo text-[1.9rem]">Menú</h1>
+        <h1 className="mr-auto titulo text-[1.9rem]">{titulo}</h1>
         {puedeEditar && (
           <>
             <Link href="/admin/menu/opciones" className="inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 text-sm font-medium">

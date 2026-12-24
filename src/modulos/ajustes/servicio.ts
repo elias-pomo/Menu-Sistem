@@ -29,6 +29,7 @@ const seleccion = {
   address: true,
   whatsappE164: true,
   whatsappOrders: true,
+  repairsEnabled: true,
   logoUrl: true,
   primaryColor: true,
   showPhotos: true,
@@ -131,6 +132,7 @@ function prepararDatos(d: DatosNegocioDatos) {
     whatsappE164,
     // Sin número no hay a dónde mandarlos.
     ...(whatsappE164 ? d.whatsappOrders !== undefined && { whatsappOrders: d.whatsappOrders } : { whatsappOrders: false }),
+    ...(d.repairsEnabled !== undefined && { repairsEnabled: d.repairsEnabled }),
     logoUrl: d.logoUrl,
     primaryColor: d.primaryColor.toLowerCase(),
     showPhotos: d.showPhotos,

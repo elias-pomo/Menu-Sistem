@@ -10,6 +10,7 @@ import { aceptarPreciosActuales, cambiarCantidad, evaluarCarrito, quitarItem, re
 import { useApertura } from "./estado-apertura";
 import { HojaProducto } from "./hoja-producto";
 import { MarcoMenu } from "./marco";
+import { nombreDeLista } from "./textos";
 import { Miniatura } from "./miniatura";
 import { useCarrito } from "./use-carrito";
 
@@ -36,6 +37,7 @@ export const BOTON_PRINCIPAL =
 /** Página del carrito (RF-006): revisar, cambiar cantidades, editar opciones y quitar. */
 export function CarritoVista({ menu }: { menu: MenuPublico }) {
   const { business: negocio } = menu;
+  const lista = nombreDeLista(menu);
   const caramelo = negocio.menuStyle === "CARAMELO";
   const categoriaDe = new Map(menu.categories.flatMap((c) => c.products.map((p) => [p.id, c.name] as const)));
   const [carrito, guardar] = useCarrito(negocio.slug);
@@ -48,7 +50,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
 
   return (
     <MarcoMenu estilo={negocio.menuStyle} color={negocio.primaryColor} className="pb-44">
-      <BarraSuperior volver={`/${negocio.slug}`} etiquetaVolver="Volver al menú" titulo="Tu pedido" local={negocio.name} />
+      <BarraSuperior volver={`/${negocio.slug}`} etiquetaVolver={`Volver al ${lista}`} titulo="Tu pedido" local={negocio.name} />
 
       <main className="mx-auto max-w-2xl px-5 pt-5">
         {carrito.items.length === 0 ? (
@@ -59,16 +61,16 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
               </span>
             )}
             <p className="titulo text-[1.75rem] mantel:italic">Tu carrito está vacío</p>
-            <p className="mt-2 text-tinta-suave">Elegí algo del menú y aparece acá.</p>
+            <p className="mt-2 text-tinta-suave">Elegí algo del {lista} y aparece acá.</p>
             <Link href={`/${negocio.slug}`} className="presionable mt-6 inline-flex h-12 items-center rounded-full bg-acento px-6 font-semibold text-sobre-acento mantel:rounded-tarjeta">
-              Ver menú
+              Ver {lista}
             </Link>
           </div>
         ) : (
           <>
             {(preciosCambiaron || noDisponibles.length > 0) && (
               <div role="alert" className="mb-5 rounded-tarjeta border border-amber-500/40 bg-amber-500/10 px-4 py-3.5 text-[15px] text-tinta">
-                <p className="font-semibold">El menú cambió desde que armaste el pedido.</p>
+                <p className="font-semibold">El {lista} cambió desde que armaste el pedido.</p>
                 <p className="mt-1 text-tinta-suave">
                   {noDisponibles.length > 0 && "Quitá los productos marcados para seguir. "}
                   {preciosCambiaron && "Algunos precios cambiaron: ya ves los nuevos."}
@@ -231,7 +233,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                   {apertura && !apertura.abierto
                     ? "Ahora no estamos tomando pedidos."
                     : resumen.hayProblemas
-                      ? "Resolvé los cambios del menú para seguir."
+                      ? `Resolvé los cambios del ${lista} para seguir.`
                       : resumen.faltanteMinimoCents > 0
                         ? "Sumá algo más para llegar al pedido mínimo."
                         : ""}

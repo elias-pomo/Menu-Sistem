@@ -9,6 +9,7 @@ Hay cinco locales ficticios para probar el sistema de punta a punta. Se cargan c
 | Café Alma | `/demo-cafe` | `dueno@demo-cafe.test` |
 | Market Don Julián | `/demo-market` | `dueno@demo-market.test` |
 | Supercito Ada | `/demo-ada` | `dueno@demo-ada.test` |
+| Punto Celu | `/demo-celulares` | `dueno@demo-celulares.test` |
 
 **Usuarios.** Cada local tiene tres usuarios con la misma contraseña, `DEMO_PASSWORD`, que está en `.env` y en `.env.produccion`:
 
@@ -37,6 +38,13 @@ Hay cinco locales ficticios para probar el sistema de punta a punta. Se cargan c
 **Supercito Ada** tiene el mismo catálogo con el estilo **Caramelo** (blanco, rosa y lila, con toldo). Las cuatro primeras categorías van como tarjeta con foto: se eligen con las flechas de Menú, y la foto se cambia con el botón de imagen de cada categoría. Fotos CC0: [pasta](https://stocksnap.io/photo/spaghetti-pasta-A06F9A9896), [soda](https://www.rawpixel.com/image/5922645/photo-image-background-public-domain-food), [salame](https://www.rawpixel.com/image/5925581/free-salami-image-public-domain-food-cc0-photo) y [confites](https://stocksnap.io/photo/m&ms-chocolate-7LZI1C9X75).
 
 ## Recorrido de prueba
+
+### Accesorios y servicio técnico
+1. **Pedir una reparación:** en `/demo-celulares`, "Pedir una reparación". Elegí equipo, marca, trabajos y falla: el presupuesto se suma en el botón.
+2. **Sin saber qué tiene:** marcá "No sé qué tiene": no lleva precio, el local lo pasa después de revisarlo.
+3. **Retiro a domicilio:** "Lo buscan" suma el costo de envío del local y pide la dirección.
+4. **Taller:** en el panel, la solicitud aparece con sonido. Avanzala paso a paso y mirá el cambio en el link del cliente.
+5. **Precios:** en Taller → Trabajos y precios, cambiá uno y fijate que la portada lo muestre.
 
 ### Minimarket
 1. **Buscador:** escribí "limon" sin acento. Primero aparece Limón y después lo demás que lo lleva en el nombre.

@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, Bell, BellOff, Bike, Clock, Store, WifiOff, X } from "lucide-react";
+import { AlertTriangle, Bell, BellOff, Bike, Clock, Store, WifiOff, Wrench, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useHidratado } from "@/componentes/use-hidratado";
 import { formatearPesos } from "@/lib/dinero";
@@ -99,6 +100,13 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
         <p role="alert" className="mt-3 rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {aviso}
         </p>
+      )}
+
+      {config.reparacionesNuevas > 0 && (
+        <Link href="/admin/reparaciones" className="mt-3 flex min-h-12 items-center gap-3 rounded-tarjeta border-2 border-acento bg-superficie px-4 font-semibold">
+          <Wrench className="size-5" aria-hidden />
+          {config.reparacionesNuevas === 1 ? "Hay 1 reparación nueva en el Taller" : `Hay ${config.reparacionesNuevas} reparaciones nuevas en el Taller`}
+        </Link>
       )}
 
       {resumen && (

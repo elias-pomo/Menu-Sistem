@@ -333,7 +333,7 @@ function Contenido({
             onChange={(e) => setNota(e.target.value)}
             maxLength={LIMITES_PEDIDO.maxItemNote}
             rows={2}
-            placeholder={porPeso ? "Ej.: cortado fino" : "Ej.: bien cocida, sin sal"}
+            placeholder={porPeso ? "Ej.: cortado fino" : menu.repairs ? "Ej.: es para regalo" : "Ej.: bien cocida, sin sal"}
             className="mt-3 w-full resize-none rounded-tarjeta border border-linea bg-lienzo px-4 py-3 text-tinta outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-tinta-suave/70 focus:border-acento focus:ring-4 focus:ring-acento/15"
           />
         </label>

@@ -4,7 +4,7 @@ import { db } from "@/lib/bd";
 import type { UsuarioSesion } from "@/modulos/autenticacion";
 import type { NegocioId } from "@/modulos/negocio/alcance";
 import type { SuscripcionDatos } from "./esquemas";
-import { mensajePedidoNuevo, type AvisoPedido, type MensajePush } from "./mensaje";
+import { mensajePedidoNuevo, mensajeReparacionNueva, type AvisoPedido, type AvisoReparacion, type MensajePush } from "./mensaje";
 
 /**
  * Push del panel (RF-023, ADR-005). Es un aviso extra: si falla, se registra y se sigue, porque el
@@ -95,13 +95,18 @@ async function enviarUno(destino: SuscripcionDatos, cuerpo: string) {
 }
 
 /** Aviso de pedido nuevo. Pensado para correr en `after()`, después de responder al cliente. */
-export async function avisarPedidoNuevo(businessId: NegocioId, pedido: AvisoPedido) {
+export const avisarPedidoNuevo = (businessId: NegocioId, pedido: AvisoPedido) => avisar(businessId, mensajePedidoNuevo(pedido));
+
+/** Igual que el anterior, para el Taller. */
+export const avisarReparacionNueva = (businessId: NegocioId, reparacion: AvisoReparacion) => avisar(businessId, mensajeReparacionNueva(reparacion));
+
+async function avisar(businessId: NegocioId, mensaje: MensajePush) {
   if (!pushConfigurado()) {
     console.error(JSON.stringify({ evento: "push_sin_configurar", businessId }));
     return;
   }
   try {
-    await enviarAlNegocio(businessId, mensajePedidoNuevo(pedido));
+    await enviarAlNegocio(businessId, mensaje);
   } catch (error) {
     console.error(JSON.stringify({ evento: "push_error", businessId, error: String(error) }));
   }

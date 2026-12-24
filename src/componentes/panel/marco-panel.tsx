@@ -7,7 +7,7 @@ import { ESTILOS_MENU, type EstiloMenu } from "@/modulos/menu/estilos";
 type Aspecto = { estilo: EstiloMenu; color: string; nombre: string };
 
 const CLAVE = "panel:aspecto";
-const FONDO: Record<EstiloMenu, string> = { NOCTURNO: "#110f0d", MANTEL: "#f5efe4", MOSTRADOR: "#f8f1e8", CARAMELO: "#ffffff", PLANCHA: "#1b1511" };
+const FONDO: Record<EstiloMenu, string> = { NOCTURNO: "#110f0d", MANTEL: "#f5efe4", MOSTRADOR: "#f8f1e8", CARAMELO: "#ffffff", PLANCHA: "#1b1511", BANCO: "#f3f6f8" };
 
 /** El color de la barra del celular acompaña al fondo del estilo. */
 function useColorDeBarra(estilo: EstiloMenu) {

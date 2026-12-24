@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AdminMenu } from "@/componentes/panel/admin-menu";
 import { sesionDePagina, tieneRolMinimo } from "@/modulos/autenticacion";
 import { listarMenuAdmin } from "@/modulos/menu";
+import { obtenerNegocio } from "@/modulos/negocio";
 
 export const metadata: Metadata = { title: "Menú" };
 
@@ -16,9 +17,10 @@ export default function PaginaMenu() {
 
 async function Contenido() {
   const sesion = await sesionDePagina();
-  const { categorias, grupos } = await listarMenuAdmin(sesion);
+  const [{ categorias, grupos }, negocio] = await Promise.all([listarMenuAdmin(sesion), obtenerNegocio(sesion.businessId)]);
   return (
     <AdminMenu
+      titulo={negocio?.repairsEnabled ? "Productos" : "Menú"}
       puedeEditar={tieneRolMinimo(sesion.role, "MANAGER")}
       grupos={grupos.map((g) => ({ id: g.id, name: g.name }))}
       categorias={categorias.map((c) => ({

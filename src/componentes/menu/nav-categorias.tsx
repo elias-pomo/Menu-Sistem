@@ -76,6 +76,7 @@ export function NavCategorias({ categorias, estilo }: { categorias: CategoriaPub
     MOSTRADOR: "text-[15px] font-medium",
     CARAMELO: "text-[15px] font-medium",
     PLANCHA: "text-[15px] font-semibold",
+    BANCO: "text-[16px] font-semibold",
   }[estilo];
 
   return (
