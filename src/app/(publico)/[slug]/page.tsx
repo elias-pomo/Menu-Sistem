@@ -8,7 +8,7 @@ import { CargandoMenu } from "./cargando";
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const menu = await obtenerMenuPublico((await params).slug);
   if (!menu) return { title: "Negocio no encontrado" };
-  return { title: menu.business.name, description: menu.repairs ? `Accesorios y servicio técnico de ${menu.business.name}.` : `Menú y pedidos de ${menu.business.name}.` };
+  return { title: menu.business.name, alternates: { canonical: `/${menu.business.slug}` }, description: menu.repairs ? `Accesorios y servicio técnico de ${menu.business.name}.` : `Menú y pedidos de ${menu.business.name}.` };
 }
 
 export default function PaginaMenu({ params }: PageProps<"/[slug]">) {

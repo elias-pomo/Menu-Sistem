@@ -11,6 +11,7 @@ import { Viaje } from "@/componentes/landing/viaje";
 export const metadata: Metadata = {
   title: { absolute: "Ecovex Pedidos · Menú online y pedidos para tu negocio" },
   description: "Tu cliente elige desde el celular y el pedido te llega listo para preparar. $ 30.000 por mes, con el primer mes gratis.",
+  alternates: { canonical: "/" },
 };
 
 export const viewport: Viewport = { themeColor: "#0e2b24" };

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // La dirección principal: las que terminan en vercel.app también andan, pero los buscadores guardan esta.
+  metadataBase: new URL("https://pedidos.ecovexapp.com"),
   title: { default: "Pedidos", template: "%s · Pedidos" },
   description: "Menú digital y pedidos para casas de comida.",
 };

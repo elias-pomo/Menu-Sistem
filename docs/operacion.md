@@ -75,7 +75,7 @@ Una vez por mes, hacé a mano el camino B contra una rama nueva de Neon y anotal
 
 ## Si el sitio se cae
 
-1. Mirá `https://ecovex-menu-sistem.vercel.app/api/v1/health`:
+1. Mirá `https://pedidos.ecovexapp.com/api/v1/health`:
    - **503 `database: unreachable`:** problema con Neon. Mirá https://neonstatus.com y el uso del plan (consola de Neon).
    - **No responde o da 500:** problema con Vercel o con el último despliegue. Mirá https://www.vercel-status.com.
 2. Si empezó después de un despliegue: Vercel → Deployments → el anterior que andaba → **Promote to Production**.

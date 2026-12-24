@@ -5,6 +5,7 @@ import { ConCaptura, Guia, Ojo, type TemaGuia } from "@/componentes/ayuda/marco"
 export const metadata: Metadata = {
   title: { absolute: "Manual de uso · Ecovex Pedidos" },
   description: "Cómo recibir pedidos, cambiar el menú, avisar por WhatsApp y ver tus ventas con Ecovex Pedidos.",
+  alternates: { canonical: "/ayuda" },
 };
 export const viewport: Viewport = { themeColor: "#0e2b24" };
 

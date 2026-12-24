@@ -155,7 +155,8 @@ identifica por su `slug` (`/{slug}`).
 - **Neon:** proyecto `steep-flower-76462263` (org `org-divine-sunset-27667948`), rama `production`, región `aws-sa-east-1`.
   Vinculado con `.neon` y `neon.ts` (solo Postgres). Migración inicial aplicada y piloto cargado.
 - **Vercel:** plan **Hobby** hasta el primer cliente que pague (ADR-002); después Pro. Proyecto `ecovex-menu-sistem`
-  (scope `elias-projects-51814171`), producción en https://ecovex-menu-sistem.vercel.app, región `gru1`.
+  (scope `elias-projects-51814171`), producción en https://pedidos.ecovexapp.com, región `gru1`. El DNS está en Cloudflare
+  (CNAME sin proxy). La dirección vieja, https://ecovex-menu-sistem.vercel.app, sigue andando sin redirigir: hay paneles instalados y links ahí.
   `DATABASE_URL` (pooled, sensible) apunta a la rama `production` de Neon en Production y a una rama de preview
   (`ep-silent-feather`) en Preview. `DATABASE_POOL_MAX=3` en los dos. Si se cambian variables, hace falta un redeploy.
 - `.env.preview` (no está en git): conexiones de la rama de preview. Cada migración nueva se aplica también ahí con

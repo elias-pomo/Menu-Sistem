@@ -4,6 +4,7 @@ import { ConCaptura, Guia, Ojo, type TemaGuia } from "@/componentes/ayuda/marco"
 export const metadata: Metadata = {
   title: { absolute: "Cómo pedir · Ecovex Pedidos" },
   description: "Cómo hacer un pedido desde el celular, seguirlo y pagarlo, sin bajar aplicaciones ni crear una cuenta.",
+  alternates: { canonical: "/ayuda/clientes" },
 };
 export const viewport: Viewport = { themeColor: "#0e2b24" };
 

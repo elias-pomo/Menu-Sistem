@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      SITIO: ${{ vars.SITIO || 'https://ecovex-menu-sistem.vercel.app' }}
+      SITIO: ${{ vars.SITIO || 'https://pedidos.ecovexapp.com' }}
     steps:
       - name: Sitio y base
         run: |
