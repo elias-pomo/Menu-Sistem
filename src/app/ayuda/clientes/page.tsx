@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { metadatosDelSitio } from "@/componentes/sitio/metadatos";
 import { ConCaptura, Guia, Ojo, type TemaGuia } from "@/componentes/ayuda/marco";
 
-export const metadata: Metadata = {
-  title: { absolute: "Cómo pedir · Ecovex Pedidos" },
-  description: "Cómo hacer un pedido desde el celular, seguirlo y pagarlo, sin bajar aplicaciones ni crear una cuenta.",
-  alternates: { canonical: "/ayuda/clientes" },
-};
+export const metadata: Metadata = metadatosDelSitio({
+  ruta: "/ayuda/clientes",
+  titulo: "Cómo pedir · Ecovex Pedidos",
+  descripcion: "Cómo hacer un pedido desde el celular, seguirlo y pagarlo, sin bajar aplicaciones ni crear una cuenta.",
+});
 export const viewport: Viewport = { themeColor: "#0e2b24" };
 
 const TEMAS: TemaGuia[] = [

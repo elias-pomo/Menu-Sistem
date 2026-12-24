@@ -1,0 +1,155 @@
+/* Pie del sitio y páginas por rubro. Colores y letras de la landing (.lp). */
+.lp-pie-pagina {
+  display: grid;
+  gap: 2.25rem clamp(2rem, 6vw, 6rem);
+  background: var(--noche);
+  padding: 3rem clamp(1.25rem, 4vw, 4rem) 2rem;
+  color: var(--niebla);
+}
+.lp-pie-pagina a {
+  text-decoration: underline;
+  text-decoration-color: rgb(238 242 239 / 0.35);
+  text-underline-offset: 4px;
+}
+.lp-pie-pagina a:hover {
+  text-decoration-color: currentColor;
+}
+.lp-pie-marca p {
+  margin-top: 0.75rem;
+  max-width: 24rem;
+  color: #cfe0d6;
+}
+.lp .lp-pie-pagina h2 {
+  margin-bottom: 0.4rem;
+  font-size: 1.15rem;
+}
+.lp-pie-pagina li a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.lp-pie-nota {
+  color: #a9bfb4;
+  font-size: 0.95rem;
+}
+@media (min-width: 800px) {
+  .lp-pie-pagina {
+    grid-template-columns: 1fr auto auto;
+  }
+  .lp-pie-pagina nav:first-of-type ul {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 2.5rem;
+  }
+  .lp-pie-nota {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ─── Página por rubro ─── */
+.ru-portada {
+  overflow: clip;
+  padding: 0.75rem clamp(1.25rem, 4vw, 4rem) 0;
+}
+.ru-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ru-barra > a:last-child {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  font-weight: 600;
+}
+.ru-frente {
+  display: grid;
+  gap: 2.5rem;
+  padding-top: clamp(2rem, 6vw, 5rem);
+}
+.ru-frente > div > p {
+  margin: 1.25rem 0 1.75rem;
+  max-width: 34rem;
+  color: #cfe0d6;
+  font-size: 1.25rem;
+}
+.ru-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+/* El celular asoma desde el borde de abajo. */
+.ru-celular {
+  width: min(17rem, 78vw);
+  height: 25rem;
+  overflow: hidden;
+  justify-self: center;
+  border: 0.5rem solid #050d0a;
+  border-bottom: 0;
+  border-radius: 2.2rem 2.2rem 0 0;
+  background: #050d0a;
+}
+.ru-celular img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1.7rem 1.7rem 0 0;
+}
+.ru-puntos {
+  background: var(--niebla);
+  padding: clamp(3.5rem, 8vw, 7rem) clamp(1.25rem, 4vw, 4rem);
+  color: var(--tinta);
+}
+.ru-puntos > div {
+  display: grid;
+  gap: 0.5rem 3rem;
+  border-top: 1px solid var(--linea);
+  padding: 1.6rem 0;
+}
+.ru-puntos > div:first-child {
+  border-top: 0;
+}
+.lp .ru-puntos h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem);
+  line-height: 1.08;
+}
+.ru-puntos p {
+  max-width: 38rem;
+  color: var(--tinta-suave);
+  font-size: 1.15rem;
+}
+.ru-precio {
+  background: var(--brasa);
+  padding: clamp(3rem, 6vw, 5rem) clamp(1.25rem, 4vw, 4rem);
+  color: var(--tinta);
+}
+.ru-precio p {
+  margin: 1rem 0 1.5rem;
+  max-width: 36rem;
+  font-size: 1.2rem;
+}
+.ru-precio a:not(.lp-cta) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 800px) {
+  .ru-frente {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: clamp(3rem, 8vw, 8rem);
+  }
+  .ru-frente > div:first-child {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+  .ru-celular {
+    width: 21rem;
+    height: 34rem;
+    margin-right: clamp(0rem, 5vw, 6rem);
+    align-self: end;
+  }
+  .ru-puntos > div {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: baseline;
+    padding: 2rem 0;
+  }
+}

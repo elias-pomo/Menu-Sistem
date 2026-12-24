@@ -1583,6 +1583,7 @@ html:has(.lp) {
 .lp-preguntas summary {
   display: flex;
   min-height: 4rem;
+  padding: 0.6rem 0;
   cursor: pointer;
   align-items: center;
   justify-content: space-between;
@@ -1629,16 +1630,3 @@ html:has(.lp) {
 }
 
 /* ─── Pie ─── */
-.lp-pie-pagina {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  background: var(--noche);
-  padding: 2rem clamp(1.25rem, 4vw, 4rem);
-}
-.lp-pie-pagina a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}

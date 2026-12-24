@@ -3,12 +3,23 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MenuNegocio } from "@/componentes/menu/menu-negocio";
 import { obtenerMenuPublico } from "@/modulos/menu";
+import { esDeMuestra } from "@/modulos/negocio";
 import { CargandoMenu } from "./cargando";
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const menu = await obtenerMenuPublico((await params).slug);
   if (!menu) return { title: "Negocio no encontrado" };
-  return { title: menu.business.name, alternates: { canonical: `/${menu.business.slug}` }, description: menu.repairs ? `Accesorios y servicio técnico de ${menu.business.name}.` : `Menú y pedidos de ${menu.business.name}.` };
+  const { name, slug, address } = menu.business;
+  const title = menu.repairs ? `${name}: catálogo y servicio técnico` : `${name}: menú y pedidos online`;
+  const description = `${menu.repairs ? "Mirá los accesorios, pedí una reparación y seguila desde el celular." : "Mirá el menú con precios y hacé tu pedido desde el celular."}${address ? ` ${address}.` : ""}`;
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: `/${slug}` },
+    ...(esDeMuestra(slug) && { robots: { index: false } }),
+    openGraph: { type: "website", locale: "es_AR", siteName: name, url: `/${slug}`, title, description },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 export default function PaginaMenu({ params }: PageProps<"/[slug]">) {

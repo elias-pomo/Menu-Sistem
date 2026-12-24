@@ -3,11 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FormularioReparacion } from "@/componentes/menu/formulario-reparacion";
 import { obtenerMenuPublico } from "@/modulos/menu";
+import { esDeMuestra } from "@/modulos/negocio";
 import { CargandoMenu } from "../cargando";
 
 export async function generateMetadata({ params }: PageProps<"/[slug]/reparar">): Promise<Metadata> {
   const menu = await obtenerMenuPublico((await params).slug);
-  return menu?.repairs ? { title: `Reparar mi equipo · ${menu.business.name}` } : { title: "No encontrado" };
+  if (!menu?.repairs) return { title: "No encontrado" };
+  const { name, slug } = menu.business;
+  return { title: { absolute: `Reparar mi equipo · ${name}` }, alternates: { canonical: `/${slug}/reparar` }, ...(esDeMuestra(slug) && { robots: { index: false } }) };
 }
 
 export default function PaginaReparar({ params }: PageProps<"/[slug]/reparar">) {

@@ -209,7 +209,7 @@ export function Dueno() {
             <ul className="lp-demos">
               {DEMOS.map((d) => (
                 <li key={d.slug}>
-                  <a href={`/${d.slug}`} target="_blank" rel="noopener" data-d="demo">
+                  <a href={`/${d.slug}`} target="_blank" rel="noopener" data-d="demo" data-demo={d.slug}>
                     {d.rubro}
                   </a>
                 </li>

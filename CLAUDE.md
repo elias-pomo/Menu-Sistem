@@ -142,6 +142,10 @@ identifica por su `slug` (`/{slug}`).
 - Manual de uso (dic. 2026): `/ayuda` (negocio) y `/ayuda/clientes`, estáticas, con el marco de `componentes/ayuda` y los colores de `.lp`. Se enlaza desde
   la landing y desde Ajustes. Las capturas de `public/ayuda` salen de las demos locales con `node scripts/capturas-ayuda.cjs` (servidor andando, café abierto):
   si cambia una pantalla o un texto del panel, rehacerlas y revisar el manual. `ayuda` es un slug reservado. Prueba: `tests/e2e/ayuda.spec.ts`.
+- Buscadores y medición (dic. 2026, `componentes/sitio`): `metadatosDelSitio` arma título, dirección principal y vista previa de landing, manual y rubros. Las páginas
+  `/menu-digital/{rubro}` salen de `rubros.ts` (solo funciones que existen) y se enlazan desde el pie. Sitemap con los locales reales; los ficticios (`esDeMuestra`) llevan
+  `noindex`. Imágenes al compartir: `node scripts/imagenes-compartir.cjs`; la de cada local la arma `[slug]/opengraph-image.tsx`. Google Analytics (`medicion.tsx`,
+  `NEXT_PUBLIC_GA_ID`) solo en esas páginas y en el dominio real, con los eventos `generate_lead` y `ver_demo`; la CSP lo bloquea en los menús y el panel. Prueba: `buscadores.spec.ts`.
 - Operación (Fase 9, en curso): guía en `docs/operacion.md`. Workflows `copia-semanal.yml` (lunes: `pg_dump` 18 de la rama
   production con el rol `copias`, solo lectura; restaura en un Postgres vacío, compara conteos y guarda la copia cifrada con
   openssl 90 días; secretos `BACKUP_DATABASE_URL` y `BACKUP_PASSPHRASE`) y `disponibilidad.yml` (cada hora: health, un menú y

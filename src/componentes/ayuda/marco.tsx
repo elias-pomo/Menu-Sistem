@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { NECESITO_AYUDA } from "@/componentes/landing/contacto";
 import { fuentesLanding } from "@/componentes/landing/fuentes";
 import "@/componentes/landing/landing.css";
+import { Medicion } from "@/componentes/sitio/medicion";
+import { Pie } from "@/componentes/sitio/pie";
 import { Logo } from "@/componentes/landing/logo";
 import "./ayuda.css";
 import { Indice, type Tema } from "./indice";
@@ -14,6 +16,7 @@ export type TemaGuia = Tema & { contenido: ReactNode };
 export function Guia({ titulo, bajada, parte, temas }: { titulo: string; bajada: string; parte: "negocio" | "clientes"; temas: TemaGuia[] }) {
   return (
     <div className={`lp ay ${fuentesLanding}`}>
+      <Medicion ruta={parte === "negocio" ? "/ayuda" : "/ayuda/clientes"} />
       <header className="ay-cabecera">
         <div className="ay-barra">
           <Link href="/" aria-label="Ecovex Pedidos, ir al inicio">
@@ -43,8 +46,7 @@ export function Guia({ titulo, bajada, parte, temas }: { titulo: string; bajada:
           ))}
         </main>
       </div>
-      <footer className="lp-pie-pagina">
-        <Logo />
+      <Pie>
         <p>
           ¿No encontraste lo que buscabas?{" "}
           <a href={NECESITO_AYUDA} target="_blank" rel="noopener">
@@ -52,7 +54,7 @@ export function Guia({ titulo, bajada, parte, temas }: { titulo: string; bajada:
           </a>
           .
         </p>
-      </footer>
+      </Pie>
     </div>
   );
 }

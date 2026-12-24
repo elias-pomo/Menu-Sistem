@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { metadatosDelSitio } from "@/componentes/sitio/metadatos";
 import { ConCaptura, Guia, Ojo, type TemaGuia } from "@/componentes/ayuda/marco";
 
-export const metadata: Metadata = {
-  title: { absolute: "Manual de uso · Ecovex Pedidos" },
-  description: "Cómo recibir pedidos, cambiar el menú, avisar por WhatsApp y ver tus ventas con Ecovex Pedidos.",
-  alternates: { canonical: "/ayuda" },
-};
+export const metadata: Metadata = metadatosDelSitio({
+  ruta: "/ayuda",
+  titulo: "Manual de uso · Ecovex Pedidos",
+  descripcion: "Cómo recibir pedidos, cambiar el menú, avisar por WhatsApp y ver tus ventas con Ecovex Pedidos.",
+});
 export const viewport: Viewport = { themeColor: "#0e2b24" };
 
 const TEMAS: TemaGuia[] = [

@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 /**
- * Saca las capturas de los menús que muestra la landing, de la base LOCAL. Uso, con `npm run start` andando:
+ * Saca las capturas de los menús que muestran la landing y las páginas por rubro, de la base LOCAL. Uso, con `npm run start` andando:
  *   node scripts/capturas-landing.cjs [carpeta de salida]
  */
 const { chromium } = require("@playwright/test");
 const sharp = require("sharp");
 const SALIDA = process.argv[2] ?? "public/landing/demos";
-const LOCALES = { pizzeria: "demo-pizzeria", hawkens: "hawkens-food", cafe: "demo-cafe", ada: "demo-ada", celulares: "demo-celulares" };
+const LOCALES = { pizzeria: "demo-pizzeria", hawkens: "hawkens-food", cafe: "demo-cafe", ada: "demo-ada", celulares: "demo-celulares", resto: "demo-resto" };
 
 (async () => {
   const navegador = await chromium.launch();
