@@ -16,9 +16,9 @@ test.beforeEach(async () => {
 
 for (const [slug, estilo, nombre] of [
   ["demo-ada", "CARAMELO", "Supercito Ada"],
-  ["demo-pizzeria", "NOCTURNO", "Pizzería La Fugazza (demo)"],
-  ["demo-resto", "MANTEL", "Restó Los Arrayanes (demo)"],
-  ["demo-cafe", "MOSTRADOR", "Café Alma (demo)"],
+  ["demo-pizzeria", "HORNO", "Pizzería La Fugazza"],
+  ["demo-resto", "MANTEL", "Restó Los Arrayanes"],
+  ["demo-cafe", "BARRA", "Café Alma"],
 ] as const) {
   test(`panel de ${slug} con el estilo ${estilo}, accesible y sin desborde`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });

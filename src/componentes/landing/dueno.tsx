@@ -19,11 +19,12 @@ const PRODUCTOS = [
   { nombre: "Cheddar simple", detalle: "Medallón y cheddar", precio: "$ 9.400", agotado: true },
 ];
 
-/** Capturas reales de los locales de demostración. */
+/** Capturas reales de menús publicados. El orden es el del recorrido y el del abanico final. */
 export const DEMOS = [
   { slug: "demo-pizzeria", rubro: "Pizzería", foto: "/landing/demos/pizzeria.webp" },
   { slug: "demo-cafe", rubro: "Cafetería", foto: "/landing/demos/cafe.webp" },
-  { slug: "demo-market", rubro: "Minimarket", foto: "/landing/demos/market.webp" },
+  { slug: "hawkens-food", rubro: "Hamburguesería", foto: "/landing/demos/hawkens.webp" },
+  { slug: "demo-ada", rubro: "Minimarket", foto: "/landing/demos/ada.webp" },
   { slug: "demo-celulares", rubro: "Servicio técnico", foto: "/landing/demos/celulares.webp" },
 ];
 

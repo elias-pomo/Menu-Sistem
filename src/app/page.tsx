@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Dueno } from "@/componentes/landing/dueno";
 import { fuentesLanding } from "@/componentes/landing/fuentes";
 import "@/componentes/landing/landing.css";
+import { Logo } from "@/componentes/landing/logo";
 import { Precio } from "@/componentes/landing/precio";
 import { Preguntas } from "@/componentes/landing/preguntas";
 import { Viaje } from "@/componentes/landing/viaje";
@@ -13,20 +14,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = { themeColor: "#0e2b24" };
-
-function Logo() {
-  return (
-    <span className="lp-logo">
-      <span aria-hidden>
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
-      ecovex <small>pedidos</small>
-    </span>
-  );
-}
 
 export default function Home() {
   return (
@@ -51,6 +38,7 @@ export default function Home() {
       </main>
       <footer className="lp-pie-pagina">
         <Logo />
+        <Link href="/ayuda">Manual de uso</Link>
         <p>
           ¿Tu negocio trabaja con turnos? Conocé{" "}
           <a href="https://ecovexapp.com" target="_blank" rel="noopener">

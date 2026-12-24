@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { BookOpen, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useHidratado } from "@/componentes/use-hidratado";
@@ -134,10 +134,16 @@ function Interruptor({ checked, onChange, children, detalle }: { checked: boolea
 export function AjustesNegocio({ ajustes }: { ajustes: AjustesEditables }) {
   return (
     <div className="flex flex-col gap-5">
-      <a href={`/${ajustes.slug}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 self-start rounded-full bg-realce px-4 text-sm font-medium text-tinta">
-        <ExternalLink className="size-4" aria-hidden />
-        Ver el menú como cliente
-      </a>
+      <div className="flex flex-wrap gap-2">
+        <a href={`/${ajustes.slug}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full bg-realce px-4 text-sm font-medium text-tinta">
+          <ExternalLink className="size-4" aria-hidden />
+          Ver el menú como cliente
+        </a>
+        <a href="/ayuda" target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full bg-realce px-4 text-sm font-medium text-tinta">
+          <BookOpen className="size-4" aria-hidden />
+          Manual de uso
+        </a>
+      </div>
       <SeccionDatos ajustes={ajustes} />
       <SeccionHorarios ajustes={ajustes} />
       <SeccionEnvioYPagos ajustes={ajustes} />
@@ -245,10 +251,10 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
 
 /** Miniatura de cada estilo: fondo, tipografía y un renglón de la carta con el color del local. */
 function MuestraEstilo({ estilo, color }: { estilo: EstiloMenu; color: string }) {
-  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]", PLANCHA: "bg-[radial-gradient(circle_at_80%_120%,#6b2e1d,#1b1511_70%)] text-[#f7ecd9]", BANCO: "bg-[#1f6288] text-white [background-image:linear-gradient(#ffffff1f_1px,transparent_1px),linear-gradient(90deg,#ffffff1f_1px,transparent_1px)] [background-size:12px_12px]" }[estilo];
+  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]", PLANCHA: "bg-[radial-gradient(circle_at_80%_120%,#6b2e1d,#1b1511_70%)] text-[#f7ecd9]", BANCO: "bg-[#1f6288] text-white [background-image:linear-gradient(#ffffff1f_1px,transparent_1px),linear-gradient(90deg,#ffffff1f_1px,transparent_1px)] [background-size:12px_12px]", HORNO: "bg-[#b92b1c] text-white", BARRA: "bg-[#dda35e] text-[#2b170d]" }[estilo];
   return (
     <span aria-hidden className={`flex h-20 flex-col justify-between rounded-tarjeta p-3 ${fondo}`}>
-      <span className={estilo === "PLANCHA" ? "font-[family-name:var(--fuente-bowlby)] text-[#ffb3c0] [text-shadow:0_0_8px_#ff5470]" : estilo === "NOCTURNO" ? "font-bold uppercase tracking-tight" : estilo === "MANTEL" ? "font-serif text-lg italic" : "font-semibold"}>
+      <span className={estilo === "PLANCHA" ? "font-[family-name:var(--fuente-bowlby)] text-[#ffb3c0] [text-shadow:0_0_8px_#ff5470]" : estilo === "HORNO" ? "font-[family-name:var(--fuente-alfa)]" : estilo === "BARRA" ? "font-[family-name:var(--fuente-caprasimo)] text-lg" : estilo === "NOCTURNO" ? "font-bold uppercase tracking-tight" : estilo === "MANTEL" ? "font-serif text-lg italic" : "font-semibold"}>
         {DESCRIPCION_ESTILO[estilo].nombre}
       </span>
       <span className="flex items-center gap-2 text-xs">

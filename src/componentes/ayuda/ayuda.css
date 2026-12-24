@@ -1,0 +1,312 @@
+/* Manual de uso. Usa los colores y las fuentes de la landing (.lp); acá manda la lectura. */
+.ay {
+  background: var(--niebla);
+  color: var(--tinta);
+}
+html:has(.ay),
+html:has(.ay) body {
+  background: var(--noche);
+}
+.ay h1 {
+  font-size: clamp(2.6rem, 1.8rem + 3.4vw, 4.5rem);
+}
+.ay h2 {
+  font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.75rem);
+}
+.ay-cabecera {
+  background: var(--monte);
+  padding: 0.75rem clamp(1.25rem, 4vw, 4rem) 0;
+  color: var(--niebla);
+}
+.ay-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: clamp(2rem, 5vw, 4rem);
+}
+.ay-barra > a:last-child {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  font-weight: 600;
+}
+.ay-cabecera > p {
+  margin-top: 0.9rem;
+  max-width: 34rem;
+  color: #cfe0d6;
+  font-size: 1.2rem;
+}
+.ay-partes {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 2.25rem;
+}
+.ay-partes a {
+  display: grid;
+  min-height: 3.1rem;
+  place-items: center;
+  border-radius: 0.9rem 0.9rem 0 0;
+  padding: 0 1.2rem;
+  color: #cfe0d6;
+  font-weight: 600;
+}
+.ay-partes a[aria-current] {
+  background: var(--niebla);
+  color: var(--tinta);
+}
+.ay-cuerpo {
+  display: grid;
+  padding: 1.5rem clamp(1.25rem, 4vw, 4rem) 5rem;
+}
+.ay-cuerpo > main {
+  min-width: 0;
+}
+.ay-indice {
+  display: none;
+}
+.ay-indice-celular {
+  position: sticky;
+  top: 0.6rem;
+  z-index: 5;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 0.6rem 1.6rem -0.8rem rgb(11 26 22 / 0.4);
+}
+.ay-indice-celular summary {
+  display: flex;
+  min-height: 3rem;
+  cursor: pointer;
+  align-items: center;
+  padding: 0 1.1rem;
+  font-weight: 600;
+}
+.ay-indice-celular nav {
+  max-height: 65svh;
+  overflow-y: auto;
+  padding: 0 1.1rem 0.6rem;
+}
+.ay-cuerpo nav a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+.ay-tema {
+  padding: 2.5rem 0;
+  scroll-margin-top: 3rem;
+}
+.ay-tema + .ay-tema {
+  border-top: 1px solid var(--linea);
+}
+.ay-tema h3 {
+  margin-top: 1.6rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.ay-tema h3:first-child {
+  margin-top: 0;
+}
+.ay-tema p,
+.ay-tema li,
+.ay-tema dd {
+  max-width: 38rem;
+}
+.ay-tema p {
+  margin-top: 0.75rem;
+}
+.ay-tema h3 + p {
+  margin-top: 0.35rem;
+}
+.ay-tema a {
+  color: #a52655;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ay-tema ul {
+  margin: 0.75rem 0 0 1.15rem;
+  list-style: disc;
+}
+.ay-tema ul li {
+  padding: 0.25rem 0 0.25rem 0.25rem;
+}
+.ay-tema ul li::marker {
+  color: var(--lapacho-fuerte);
+}
+/* Los números solo van donde el orden importa. */
+.ay-tema .ay-pasos {
+  margin-top: 1rem;
+  counter-reset: paso;
+}
+.ay-pasos li {
+  position: relative;
+  padding: 0.15rem 0 1.05rem 3rem;
+  counter-increment: paso;
+}
+.ay-pasos li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--monte);
+  color: var(--niebla);
+  content: counter(paso);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.ay-pasos li:not(:last-child)::after {
+  position: absolute;
+  top: 2.3rem;
+  bottom: 0.3rem;
+  left: calc(1rem - 1px);
+  width: 2px;
+  background: var(--linea);
+  content: "";
+}
+.ay-tema .ay-ojo {
+  margin-top: 1.25rem;
+  border-radius: 0.9rem;
+  background: #fdf0cf;
+  padding: 0.85rem 1.1rem;
+}
+.ay-doble {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+.ay-doble + .ay-doble,
+.ay-doble + .ay-tabla {
+  margin-top: 3rem;
+}
+.ay-doble > div > :first-child {
+  margin-top: 0;
+}
+.ay-doble figure {
+  width: min(100%, 20rem);
+  align-self: start;
+  overflow: hidden;
+  border: 0.45rem solid #050d0a;
+  border-radius: 1.8rem;
+  background: #050d0a;
+  box-shadow: 0 2rem 3.5rem -2rem rgb(11 26 22 / 0.55);
+}
+.ay-doble img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1.35rem;
+}
+.ay-tabla {
+  overflow-x: auto;
+}
+.ay-tabla table {
+  width: 100%;
+  max-width: 46rem;
+  border-collapse: collapse;
+}
+.ay-tabla caption {
+  padding-bottom: 0.6rem;
+  text-align: left;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.ay-tabla th,
+.ay-tabla td {
+  border-top: 1px solid var(--linea);
+  padding: 0.7rem 0.6rem 0.7rem 0;
+  text-align: left;
+}
+.ay-tabla tbody th {
+  font-weight: 500;
+}
+.ay-tabla td {
+  font-weight: 700;
+}
+.ay-tabla td span {
+  color: var(--tinta-suave);
+  font-weight: 400;
+}
+.ay-problemas {
+  margin-top: 1rem;
+}
+.ay-problemas > div {
+  padding: 1rem 0;
+}
+.ay-problemas > div + div {
+  border-top: 1px solid var(--linea);
+}
+.ay-problemas dt {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.ay .lp-pie-pagina {
+  color: var(--niebla);
+}
+
+@media (min-width: 700px) {
+  .ay-doble {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+  .ay-doble figure {
+    width: 100%;
+  }
+}
+@media (min-width: 1000px) {
+  .ay-cuerpo {
+    grid-template-columns: 17rem minmax(0, 62rem);
+    gap: clamp(2.5rem, 6vw, 6rem);
+    padding-top: 2.5rem;
+  }
+  .ay-indice {
+    position: sticky;
+    top: 2rem;
+    display: block;
+    max-height: calc(100svh - 4rem);
+    align-self: start;
+    overflow-y: auto;
+  }
+  .ay-indice a {
+    border-left: 3px solid var(--linea);
+    padding-left: 1rem;
+    color: var(--tinta-suave);
+  }
+  .ay-indice a:hover {
+    color: var(--tinta);
+  }
+  .ay-indice a[aria-current] {
+    border-color: var(--lapacho-fuerte);
+    color: var(--tinta);
+    font-weight: 700;
+  }
+  .ay-indice-celular {
+    display: none;
+  }
+  .ay-tema {
+    padding: 3.5rem 0;
+    scroll-margin-top: 0;
+  }
+  .ay-tema:first-child {
+    padding-top: 0;
+    scroll-margin-top: 2.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.ay) {
+    scroll-behavior: auto;
+  }
+}
+@media print {
+  .ay-indice,
+  .ay-indice-celular,
+  .ay-partes,
+  .ay-barra > a:last-child {
+    display: none;
+  }
+  .ay-tema {
+    break-inside: avoid-page;
+  }
+}

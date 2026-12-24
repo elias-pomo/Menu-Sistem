@@ -26,6 +26,8 @@ enum MenuStyle {
   CARAMELO // blanco con rosa y lila, toldo y categorías con foto: almacenes, minimarkets
   PLANCHA // oscuro, letras de cartel y neón: hamburgueserías, lomiterías
   BANCO // claro con el paño azul del banco de trabajo: celulares, accesorios y servicio técnico
+  HORNO // rojo tomate y cuadrillé, con una pizza que se arma: pizzerías
+  BARRA // dulce de leche y espresso, con un cortado que se sirve: cafeterías y panaderías
 }
 
 /// Cómo se vende un producto. WEIGHT: la cantidad va en pasos de 50 g y price_cents es el precio de un

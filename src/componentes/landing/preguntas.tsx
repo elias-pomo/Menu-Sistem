@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { QUIERO_PROBAR } from "./contacto";
 
 const PREGUNTAS = [
@@ -15,7 +16,9 @@ export function Preguntas() {
     <section id="preguntas" className="lp-preguntas">
       <div>
         <h2>Antes de empezar</h2>
-        <p>Si te queda otra duda, preguntala por WhatsApp.</p>
+        <p>
+          Si te queda otra duda, preguntala por WhatsApp. Y si querés ver cómo se usa por dentro, está el <Link href="/ayuda">manual de uso</Link>.
+        </p>
         <a href={QUIERO_PROBAR} target="_blank" rel="noopener" className="lp-cta">
           Escribir por WhatsApp
         </a>

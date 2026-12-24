@@ -74,7 +74,7 @@ identifica por su `slug` (`/{slug}`).
   del navegador con `page.clock` (el servidor usa la hora real: `pedido.spec.ts` abre la-esquina todo el día y después
   restaura sus horarios). Después de los e2e, PGlite a veces queda cortando conexiones ("Server has closed the
   connection"): `npx prisma dev stop menu-local` y volver a levantarla con `npm run db:dev`.
-- Estilos del menú público (`business.menu_style`: NOCTURNO, MANTEL, MOSTRADOR, CARAMELO, PLANCHA, BANCO; `modulos/menu/estilos.ts`, puro): se
+- Estilos del menú público (`business.menu_style`: NOCTURNO, MANTEL, MOSTRADOR, CARAMELO, PLANCHA, BANCO, HORNO, BARRA; `modulos/menu/estilos.ts`, puro): se
   eligen en Ajustes. Toda pantalla del cliente va dentro de `MarcoMenu` (`componentes/menu/marco.tsx`), que pone
   `data-estilo`, las fuentes (`fuentes.ts`, next/font sin precarga) y el color. En globals.css: tokens (`bg-lienzo`,
   `text-tinta`, `text-tinta-suave`, `border-linea`, `bg-acento`, `rounded-tarjeta`, `.titulo`) y variantes `nocturno:`,
@@ -91,6 +91,9 @@ identifica por su `slug` (`/{slug}`).
   el neón fuera del hero es solo la etiqueta. Los estilos oscuros comparten la variante `oscuro:` (avisos rojo/ámbar/verde aclarados).
   Marca de Hawken's: mostaza `#f5b62b` y el halcón en `public/marcas/hawkens/logo.webp`; `logoUrl` acepta `/marcas/…` y `/demos/…`.
   `npm run db:piloto -- --marca` (o `db:prod:piloto -- --marca`) se la aplica a un Hawken's que ya existe.
+- Estilos Horno (`componentes/menu/horno.tsx`, pizzerías: tomate, cuadrillé, Alfa Slab One; la pizza se arma y se separa una porción) y Barra
+  (`barra.tsx`, cafeterías: dulce de leche y espresso, Caprasimo; el cortado se sirve por capas), dic. 2026. Un solo momento animado cada uno, en CSS (secciones
+  Horno y Barra de globals.css). Un estilo nuevo es un valor del enum: migrar primero, desplegar el código y recién después asignarlo a un local.
 - Dirección de entrega: el cliente completa Barrio, Dirección (`street`: manzana y casa, o avenida y altura) y Referencia. `number` y
   `unit` solo quedan por pedidos viejos; para mostrarla, `lineaDireccion` (`pedidos/direccion.ts`, puro).
 - Estética del panel: `MarcoPanel` (`componentes/panel/marco-panel.tsx`) aplica al panel el estilo, las fuentes y el color del local, los
@@ -98,7 +101,7 @@ identifica por su `slug` (`/{slug}`).
   `bg-acento`, `rounded-tarjeta`, `.titulo`), nunca `stone-*` ni `bg-white`; `red`, `emerald` y `amber` se dan vuelta solos en Nocturno
   (globals.css). El acento puede ser muy claro: no usarlo como color de texto. El ingreso recuerda el último local en `localStorage`
   (`panel:aspecto`). Prueba: `tests/e2e/panel-estetica.spec.ts`.
-- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos) carga 6 locales
+- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos, `-- --marca` para ponerles nombre, estilo y color sin tocar pedidos) carga 6 locales
   ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe`, `demo-market`, `demo-ada` y `demo-celulares`; los tres últimos en `prisma/demo-market.ts` y `prisma/demo-celulares.ts`) con usuarios
   `dueno|encargado|personal@<slug>.test` (`DEMO_PASSWORD`) e historial de pedidos. Recorrido de prueba en `docs/demos.md`.
   Los scripts fuera de Next importan de `autenticacion/contrasenas` directo: el `index.ts` arrastra `next/navigation`.
@@ -134,8 +137,11 @@ identifica por su `slug` (`/{slug}`).
   (`coreografia.ts`; los tiempos son unidades de esa línea). Los ingredientes son fotos generadas con IA y recortadas (`public/landing`), en planos que miran
   de frente dentro de una escena de three.js (`hamburguesa.ts`); la cajita es 3D por código y las fotos del celular salen de ahí. Las piezas de interfaz (`escenografia.tsx`) son decorado con aria-hidden y se buscan por `data-v`. Sin JS o
   con animaciones reducidas el CSS muestra las escenas quietas, en lista. Precio (`precio.tsx`, `impresion.ts`): el abono se imprime como una comanda, con soporte y funciones a medida incluidas. Parte 2 hecha: `dueno.tsx` y `amanecer.ts` (la ruta se endereza, amanece y pasa a ser el gráfico de horas;
-  el panel cambia agotado, precio y pausa y el celular lo refleja; después toma la cara de cada demo, piezas por `data-d`) y `preguntas.tsx`. Las capturas de `public/landing/demos` son de
-  las demos reales: si cambia un estilo, rehacerlas. Falta la guía en `/ayuda`.
+  el panel cambia agotado, precio y pausa y el celular lo refleja; después toma la cara de cada demo, piezas por `data-d`) y `preguntas.tsx`. La sección muestra cinco locales (`DEMOS` en `dueno.tsx`: Fugazza, Hawken's,
+  Alma, Ada y Niko Celu). Sus capturas (`public/landing/demos`) salen de `node scripts/capturas-landing.cjs`: si cambia un estilo, rehacerlas. Está en producción desde el 24/12/2026.
+- Manual de uso (dic. 2026): `/ayuda` (negocio) y `/ayuda/clientes`, estáticas, con el marco de `componentes/ayuda` y los colores de `.lp`. Se enlaza desde
+  la landing y desde Ajustes. Las capturas de `public/ayuda` salen de las demos locales con `node scripts/capturas-ayuda.cjs` (servidor andando, café abierto):
+  si cambia una pantalla o un texto del panel, rehacerlas y revisar el manual. `ayuda` es un slug reservado. Prueba: `tests/e2e/ayuda.spec.ts`.
 - Operación (Fase 9, en curso): guía en `docs/operacion.md`. Workflows `copia-semanal.yml` (lunes: `pg_dump` 18 de la rama
   production con el rol `copias`, solo lectura; restaura en un Postgres vacío, compara conteos y guarda la copia cifrada con
   openssl 90 días; secretos `BACKUP_DATABASE_URL` y `BACKUP_PASSPHRASE`) y `disponibilidad.yml` (cada hora: health, un menú y

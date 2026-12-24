@@ -175,7 +175,7 @@ let codigo = 1000;
 
 export const MARKET: Demo = {
   slug: "demo-market",
-  name: "Market Don Julián (demo)",
+  name: "Market Don Julián",
   address: "Av. Belgrano 1540, San Miguel de Tucumán",
   whatsappE164: "+5493815550104",
   whatsappOrders: true,
@@ -185,8 +185,8 @@ export const MARKET: Demo = {
   deliveryFeeCents: 150_000,
   minOrderCents: 800_000,
   acceptTransfer: true,
-  transferAlias: "donjulian.market.demo",
-  transferHolder: "Market Don Julián (demo)",
+  transferAlias: "donjulian.market.ejemplo",
+  transferHolder: "Market Don Julián",
   showDescriptions: true,
   pendingAlertMinutes: 15,
   // De corrido toda la semana; domingo a la mañana y a la tarde noche.
@@ -227,8 +227,8 @@ export const ADA: Demo = {
   whatsappE164: "+5493815550105",
   primaryColor: "#c9aaf5",
   menuStyle: "CARAMELO",
-  transferAlias: "supercito.ada.demo",
-  transferHolder: "Supercito Ada (demo)",
+  transferAlias: "supercito.ada.ejemplo",
+  transferHolder: "Supercito Ada",
   categorias: [
     ...PORTADA_ADA.map((nombre) => ({
       ...MARKET.categorias.find((c) => c.nombre === nombre)!,

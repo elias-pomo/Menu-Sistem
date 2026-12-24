@@ -1,6 +1,6 @@
 "use client";
 
-import { Bike, Check, MapPin, Plus, Sandwich, Smartphone, Store } from "lucide-react";
+import { Bike, Check, Croissant, MapPin, Pizza, Plus, Sandwich, Smartphone, Store } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { createElement, useEffect, useRef, useState } from "react";
@@ -16,7 +16,9 @@ import { Catalogo } from "./catalogo";
 import { EstadoApertura, useApertura } from "./estado-apertura";
 import { HojaProducto } from "./hoja-producto";
 import { HeroBanco } from "./banco";
+import { HeroBarra } from "./barra";
 import { EntradaTaller } from "./entrada-taller";
+import { HeroHorno } from "./horno";
 import { iconoProducto } from "./icono-producto";
 import { MarcoMenu } from "./marco";
 import { NavCategorias } from "./nav-categorias";
@@ -79,7 +81,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
 
   return (
     <MarcoMenu estilo={estilo} color={negocio.primaryColor} className="pb-32">
-      {estilo === "CARAMELO" ? <HeroCaramelo negocio={negocio} /> : estilo === "PLANCHA" ? <HeroPlancha negocio={negocio} /> : estilo === "BANCO" ? <HeroBanco negocio={negocio} repara={!!menu.repairs} /> : <Encabezado negocio={negocio} />}
+      {estilo === "CARAMELO" ? <HeroCaramelo negocio={negocio} /> : estilo === "PLANCHA" ? <HeroPlancha negocio={negocio} /> : estilo === "BANCO" ? <HeroBanco negocio={negocio} repara={!!menu.repairs} /> : estilo === "HORNO" ? <HeroHorno negocio={negocio} /> : estilo === "BARRA" ? <HeroBarra negocio={negocio} /> : <Encabezado negocio={negocio} />}
 
       {menu.repairs && <EntradaTaller slug={negocio.slug} trabajos={menu.repairs} sobreHero={estilo === "BANCO"} />}
 
@@ -230,6 +232,8 @@ function Seccion({ categoria, indice, estilo, children }: { categoria: Categoria
     CARAMELO: "grid grid-cols-2 gap-3 sm:grid-cols-3",
     PLANCHA: "flex flex-col gap-3",
     BANCO: "grid grid-cols-2 gap-3 sm:grid-cols-3",
+    HORNO: "flex flex-col gap-3",
+    BARRA: "grid grid-cols-2 gap-3 sm:grid-cols-3",
   }[estilo];
 
   return (
@@ -276,6 +280,8 @@ function Etiquetas({ tags, estilo }: { tags: string[]; estilo: EstiloMenu }) {
     // El único neón fuera del cartel: lo nuevo se prende.
     PLANCHA: "rounded-full border border-(--neon) px-2 py-px text-[12px] font-semibold text-(--neon-claro) shadow-[0_0_10px_-1px_var(--neon),inset_0_0_6px_-1px_var(--neon)]",
     BANCO: "rounded-[0.35rem] bg-realce px-2 py-0.5 text-[13px] font-semibold text-tinta",
+    HORNO: "rounded-full bg-[#e3efdc] px-2 py-0.5 text-[13px] font-semibold text-[#27531f]",
+    BARRA: "rounded-full bg-realce px-2 py-0.5 text-[13px] font-semibold text-tinta",
   }[estilo];
   return (
     <span className="flex flex-wrap gap-1.5">
@@ -304,7 +310,7 @@ function TarjetaProducto({
   onElegir: () => void;
 }) {
   const pedible = aceptaPedidos && !producto.isSoldOut;
-  const enGrilla = estilo === "MOSTRADOR" || estilo === "CARAMELO" || estilo === "BANCO";
+  const enGrilla = estilo === "MOSTRADOR" || estilo === "CARAMELO" || estilo === "BANCO" || estilo === "BARRA";
   const precio = (
     <span className={`tabular-nums ${producto.isSoldOut ? "text-tinta-suave line-through decoration-1" : "text-tinta"}`}>
       {tieneAdicionales(producto) && <span className="text-tinta-suave">desde </span>}
@@ -354,9 +360,9 @@ function TarjetaProducto({
     return (
       <li className={`${tarjeta} flex flex-col gap-3 rounded-tarjeta border border-linea bg-superficie p-3 pb-3.5 ${pedible ? "hover:border-tinta/25" : ""}`}>
         {foto ||
-          (estilo === "BANCO" && (
-            <span aria-hidden className="grid aspect-[4/3] w-full place-items-center rounded-[calc(var(--m-radio)-0.375rem)] bg-realce text-[#1f6288]">
-              {createElement(iconoProducto(producto.name, categoria, Smartphone), { className: "size-11", strokeWidth: 1.4 })}
+          ((estilo === "BANCO" || estilo === "BARRA") && (
+            <span aria-hidden className="grid aspect-[4/3] w-full place-items-center rounded-[calc(var(--m-radio)-0.375rem)] bg-realce text-[#1f6288] barra:text-[#8a4a20]">
+              {createElement(iconoProducto(producto.name, categoria, estilo === "BARRA" ? Croissant : Smartphone), { className: "size-11", strokeWidth: 1.4 })}
             </span>
           ))}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-0.5">
@@ -378,13 +384,13 @@ function TarjetaProducto({
     );
   }
 
-  if (estilo === "PLANCHA") {
+  if (estilo === "PLANCHA" || estilo === "HORNO") {
     return (
       <li className={`${tarjeta} flex items-center gap-4 rounded-tarjeta border border-linea bg-superficie p-3 pr-4 ${pedible ? "hover:border-tinta/25" : ""}`}>
         {foto || (
-          // Sin foto, el dibujo de lo que es (hamburguesa o sándwich) en el color del local.
-          <span aria-hidden className="grid size-[4.5rem] shrink-0 place-items-center rounded-[0.6rem] bg-realce text-acento">
-            {createElement(iconoProducto(producto.name, categoria, Sandwich), { className: "size-8", strokeWidth: 1.6 })}
+          // Sin foto, el dibujo de lo que es (hamburguesa, sándwich o pizza) en el color del local.
+          <span aria-hidden className="grid size-[4.5rem] shrink-0 place-items-center rounded-[0.6rem] bg-realce text-acento horno:rounded-full">
+            {createElement(iconoProducto(producto.name, categoria, estilo === "HORNO" ? Pizza : Sandwich), { className: "size-8", strokeWidth: 1.6 })}
           </span>
         )}
         <div className="min-w-0 flex-1">

@@ -40,7 +40,7 @@ for (const [nombre, viewport] of [["compu", { width: 1366, height: 768 }], ["cel
       await expect(page.getByRole("heading", { name: DUENO[i] })).toBeVisible();
       for (const otro of DUENO.filter((_, k) => k !== i)) await expect(page.getByRole("heading", { name: otro })).toBeHidden();
     }
-    for (const [rubro, slug] of [["Pizzería", "demo-pizzeria"], ["Cafetería", "demo-cafe"], ["Minimarket", "demo-market"], ["Servicio técnico", "demo-celulares"]]) {
+    for (const [rubro, slug] of [["Pizzería", "demo-pizzeria"], ["Cafetería", "demo-cafe"], ["Hamburguesería", "hawkens-food"], ["Minimarket", "demo-ada"], ["Servicio técnico", "demo-celulares"]]) {
       const enlace = page.getByRole("link", { name: rubro, exact: true });
       await expect(enlace).toHaveAttribute("href", `/${slug}`);
       await enlace.click({ trial: true });

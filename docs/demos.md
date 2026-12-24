@@ -1,6 +1,6 @@
 # Negocios demo: qué tienen y cómo probarlos
 
-Hay cinco locales ficticios para probar el sistema de punta a punta. Se cargan con `npm run db:demos` (base local) y `npm run db:prod:demos` (producción).
+Hay seis locales ficticios para probar el sistema de punta a punta. Se cargan con `npm run db:demos` (base local) y `npm run db:prod:demos` (producción).
 
 | Local | Menú | Panel |
 | --- | --- | --- |
@@ -20,6 +20,8 @@ Hay cinco locales ficticios para probar el sistema de punta a punta. Se cargan c
 **Pedidos cargados.** Cada local trae unos 55 pedidos de los últimos 30 días, dentro de su horario: casi todos entregados y algunos cancelados con distintos motivos. Además tiene un pedido por cada columna del panel. Esos pedidos "de hoy" se crean con la hora en que se corre el script.
 
 **Volver a empezar.** `npm run db:demos -- --reset` (o `db:prod:demos -- --reset`) borra solo los demos y los crea de nuevo, con pedidos nuevos.
+
+**Cambiar solo la marca.** `npm run db:demos -- --marca` (o `db:prod:demos -- --marca`) les pone el nombre, el estilo y el color del script, sin tocar el menú ni los pedidos.
 
 ## Qué tiene cada uno
 

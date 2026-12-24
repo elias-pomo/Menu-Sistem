@@ -79,6 +79,23 @@ test("estilo Plancha (Hawken's): menú y hoja de producto sin violaciones de CSP
   expect(violaciones).toEqual([]);
 });
 
+for (const [slug, estilo, producto] of [["demo-pizzeria", "Horno", "Agregar Muzzarella"], ["demo-cafe", "Barra", "Agregar Desayuno Alma"]] as const) {
+  test(`estilo ${estilo}: menú y hoja de producto sin desborde ni violaciones de CSP o accesibilidad`, async ({ page }) => {
+    const violaciones = await vigilarCsp(page);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.clock.setFixedTime(new Date("2026-12-18T20:00:00-03:00")); // viernes, abiertos los dos
+    await page.goto(`/${slug}`);
+    await expect(page.locator(`[data-estilo="${estilo.toUpperCase()}"]`)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).not.toContainText(/demo/i);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await revisarAccesibilidad(page, `menú ${estilo}`, violaciones);
+    await page.getByRole("button", { name: producto, exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await revisarAccesibilidad(page, `hoja de producto ${estilo}`, violaciones);
+    expect(violaciones).toEqual([]);
+  });
+}
+
 test("cliente: menú, producto, carrito, confirmación y seguimiento sin violaciones de CSP ni de accesibilidad", async ({ page }) => {
   const violaciones = await vigilarCsp(page);
   await page.clock.setFixedTime(new Date("2026-10-21T21:00:00-03:00")); // miércoles, abierto

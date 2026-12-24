@@ -173,7 +173,7 @@ function EditorGrupo({ inicial, onListo }: { inicial: GrupoEditable | null; onLi
                 onChange={(e) => cambiarOpcion(i, { name: e.target.value })}
                 maxLength={80}
                 placeholder="Doble"
-                className="h-11 min-w-0 flex-1 rounded-tarjeta border border-linea bg-superficie px-3"
+                className="h-11 min-w-0 grow basis-full rounded-tarjeta sm:basis-0 border border-linea bg-superficie px-3"
               />
               {grupo.kind === "CHOICE" && (
                 <div className="relative w-28">

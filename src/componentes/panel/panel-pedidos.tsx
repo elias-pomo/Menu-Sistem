@@ -109,8 +109,9 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
         </Link>
       )}
 
+      {/* Las ventas se llevan el lugar que necesiten: con letra ancha y siete cifras no entran en un cuarto. */}
       {resumen && (
-        <dl className="mt-4 grid grid-cols-4 gap-2 text-center">
+        <dl className="mt-4 grid grid-cols-[repeat(3,minmax(0,1fr))_minmax(max-content,1.2fr)] gap-2 text-center">
           {(
             [
               ["Hoy", resumen.recibidos],
@@ -121,7 +122,7 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
           ).map(([titulo, valor]) => (
             <div key={titulo} className="resumen-dia rounded-tarjeta border border-linea bg-superficie px-1 py-3">
               <dt className="text-xs text-tinta-suave">{titulo}</dt>
-              <dd className="titulo mt-1 text-[1.15rem] tabular-nums">{valor}</dd>
+              <dd className="titulo mt-1 whitespace-nowrap text-[1.15rem] tabular-nums horno:text-[0.95rem]">{valor}</dd>
             </div>
           ))}
         </dl>

@@ -2,10 +2,10 @@ import { z } from "zod";
 
 /** Validación de la plataforma (Fase 10). */
 
-export const ESTILOS = ["NOCTURNO", "MANTEL", "MOSTRADOR", "CARAMELO", "PLANCHA", "BANCO"] as const;
+export const ESTILOS = ["NOCTURNO", "MANTEL", "MOSTRADOR", "CARAMELO", "PLANCHA", "BANCO", "HORNO", "BARRA"] as const;
 export const MEDIOS_DE_PAGO = ["Efectivo", "Transferencia", "Mercado Pago", "Otro"] as const;
 // Los mismos que el CHECK business_slug_reserved, más las rutas de la app.
-export const SLUGS_RESERVADOS = ["admin", "api", "superadmin", "static", "public", "plataforma", "panel", "demos"];
+export const SLUGS_RESERVADOS = ["admin", "api", "superadmin", "static", "public", "plataforma", "panel", "demos", "ayuda", "landing"];
 
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida.");
 const pesosEnCentavos = (mensaje: string) => z.number({ error: mensaje }).int(mensaje).min(0, mensaje).max(100_000_000, mensaje);

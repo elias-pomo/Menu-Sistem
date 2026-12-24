@@ -1125,8 +1125,8 @@ html:has(.lp) {
   transform: translateX(calc(var(--llave) * 1.05rem));
 }
 .lp-demos {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 1.5rem;
 }
@@ -1143,13 +1143,13 @@ html:has(.lp) {
 /* ─── El dueño, animado ─── */
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .lp-dueno {
-    height: 700svh;
+    height: 750svh;
     --u: min(15.5px, 2.05svh);
     background: var(--monte);
   }
-  /* "Demos" lleva al momento en que están los cuatro celulares. */
+  /* "Demos" lleva al momento en que están todos los celulares. */
   .lp-ancla {
-    top: 575svh;
+    top: 624svh;
   }
   .lp-escenario-dueno {
     position: sticky;
@@ -1195,13 +1195,16 @@ html:has(.lp) {
     visibility: hidden;
   }
   .lp-cielo > [data-rubro="demo-pizzeria"] {
-    background: #8c1534;
+    background: #7d1a10;
   }
   .lp-cielo > [data-rubro="demo-cafe"] {
-    background: #4a3222;
+    background: #5a2a14;
   }
-  .lp-cielo > [data-rubro="demo-market"] {
-    background: #1c3fae;
+  .lp-cielo > [data-rubro="hawkens-food"] {
+    background: radial-gradient(circle at 70% 60%, #8a4a16, #241912 70%);
+  }
+  .lp-cielo > [data-rubro="demo-ada"] {
+    background: #5a3a86;
   }
   .lp-cielo > [data-rubro="demo-celulares"] {
     background: #17506f;
@@ -1278,11 +1281,11 @@ html:has(.lp) {
   }
   @media (max-width: 899px) {
     .lp-dueno {
-      height: 620svh;
+      height: 665svh;
       --u: min(3.55vw, 1.75svh);
     }
     .lp-ancla {
-      top: 497svh;
+      top: 542svh;
     }
     .lp-cielo > [data-d="aurora"] {
       background: radial-gradient(ellipse 130% 60% at 50% 72%, #f9d489, #ec8b6b 30%, #8d4668 58%, #1d3b3c 88%);
@@ -1568,6 +1571,10 @@ html:has(.lp) {
   margin: 1rem 0 1.5rem;
   color: #cfe0d6;
   font-size: 1.125rem;
+}
+.lp-preguntas > div:first-child > p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .lp-preguntas details {
   interpolate-size: allow-keywords;

@@ -78,9 +78,11 @@ function coreografiar(raiz: HTMLElement) {
   // ─── Puntos de apoyo ───
   const alLado = movil ? { x: W / 2, y: H * 0.69 + cel.h / 2 } : { x: W - cel.w * 0.5 - W * 0.055, y: H * 0.55 };
   const solo = movil ? { x: W / 2, y: H * 0.47 + cel.h / 2 } : { x: W * 0.68, y: H * 0.52 };
-  const escalaAbanico = movil ? 0.55 : Math.min(0.8, (W * 0.6) / 4 / cel.w);
+  const [capturas, enlaces] = [todos("captura"), todos("demo")];
+  const n = capturas.length;
+  const escalaAbanico = movil ? 0.48 : Math.min(0.8, (W * 0.6) / n / cel.w);
   const abanico = (i: number) =>
-    movil ? { x: W / 2 + (i - 1.5) * W * 0.225, y: H * (0.68 + (i % 2) * 0.05) } : { x: W * 0.665 + (i - 1.5) * cel.w * escalaAbanico * 1.06, y: H * (0.49 + (i % 2) * 0.07) };
+    movil ? { x: W / 2 + (i - (n - 1) / 2) * W * 0.185, y: H * (0.68 + (i % 2) * 0.05) } : { x: W * 0.665 + (i - (n - 1) / 2) * cel.w * escalaAbanico * 1.06, y: H * (0.49 + (i % 2) * 0.07) };
 
   // ─── Punto de partida ───
   gsap.set(d("sol"), { xPercent: -50, x: W * (movil ? 0.5 : 0.68), y: suelo + 8 });
@@ -176,7 +178,6 @@ function coreografiar(raiz: HTMLElement) {
   /** El color del negocio se abre desde el celular. */
   const abrir = (i: number, en: number) =>
     t.fromTo(fondos[i], { visibility: "visible", clipPath: `circle(0px at ${solo.x}px ${solo.y}px)` }, { clipPath: `circle(${lejos}px at ${solo.x}px ${solo.y}px)`, duration: 0.75, ease: "power2.in" }, en);
-  const [capturas, enlaces] = [todos("captura"), todos("demo")];
   capturas.forEach((c, i) => {
     const en = 8.35 + i * 0.95;
     t.fromTo(c, { visibility: "visible", clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.5, ease: "power2.inOut" }, en);
@@ -186,12 +187,12 @@ function coreografiar(raiz: HTMLElement) {
   });
   entra(2, 9.2);
 
-  // Y al final, los cuatro juntos.
-  const fin = 12.3;
-  abrir(4, fin);
-  t.to(enlaces[3], { backgroundColor: "rgba(238,242,239,0)", color: "#eef2ef", duration: 0.15 }, fin + 0.2);
+  // Y al final, todos juntos.
+  const fin = 8.5 + n * 0.95;
+  abrir(n, fin);
+  t.to(enlaces[n - 1], { backgroundColor: "rgba(238,242,239,0)", color: "#eef2ef", duration: 0.15 }, fin + 0.2);
   t.set(todos("copia"), { visibility: "visible" }, fin);
-  t.to(celular, { ...abanico(3), scale: escalaAbanico, duration: 0.7, ease: "power3.inOut" }, fin);
+  t.to(celular, { ...abanico(n - 1), scale: escalaAbanico, duration: 0.7, ease: "power3.inOut" }, fin);
   todos("copia").forEach((c, i) => t.to(c, { ...abanico(i), duration: 0.7, ease: "power3.inOut" }, fin + 0.05));
   t.to({}, { duration: 0.8 }, fin + 0.8);
 }

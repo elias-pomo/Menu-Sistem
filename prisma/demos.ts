@@ -17,6 +17,7 @@
  * hoy en curso. Los importes salen del mismo cálculo que usa la app. Datos de clientes inventados.
  *
  * Si un negocio ya existe no se toca; con `--reset` se borran y se vuelven a crear (solo los demos).
+ * Con `--marca` se les pone el nombre, el estilo y el color de acá, sin tocar el menú ni los pedidos.
  *
  *   npm run db:demos            (base local)
  *   npm run db:prod:demos       (Neon, con .env.produccion)
@@ -50,7 +51,7 @@ export type Demo = {
   whatsappE164: string;
   whatsappOrders?: boolean;
   primaryColor: string;
-  menuStyle: "NOCTURNO" | "MANTEL" | "MOSTRADOR" | "CARAMELO" | "BANCO";
+  menuStyle: "NOCTURNO" | "MANTEL" | "MOSTRADOR" | "CARAMELO" | "BANCO" | "HORNO" | "BARRA";
   deliveryEnabled: boolean;
   deliveryFeeCents: number;
   minOrderCents: number;
@@ -92,17 +93,17 @@ const minutos = (hhmm: string) => {
 
 const PIZZERIA: Demo = {
   slug: "demo-pizzeria",
-  name: "Pizzería La Fugazza (demo)",
+  name: "Pizzería La Fugazza",
   address: "Av. Sarmiento 820, San Miguel de Tucumán",
   whatsappE164: "+5493815550101",
-  primaryColor: "#9f1239",
-  menuStyle: "NOCTURNO",
+  primaryColor: "#b92b1c",
+  menuStyle: "HORNO",
   deliveryEnabled: true,
   deliveryFeeCents: pesos(2_000),
   minOrderCents: pesos(15_000),
   acceptTransfer: true,
-  transferAlias: "lafugazza.demo",
-  transferHolder: "La Fugazza (demo)",
+  transferAlias: "lafugazza.ejemplo",
+  transferHolder: "La Fugazza",
   showDescriptions: true,
   pendingAlertMinutes: 15,
   // Lunes cerrado; martes a jueves hasta las 00:30; viernes y sábado hasta las 02:00; domingo hasta las 00:00.
@@ -199,7 +200,7 @@ const PIZZERIA: Demo = {
 
 const RESTO: Demo = {
   slug: "demo-resto",
-  name: "Restó Los Arrayanes (demo)",
+  name: "Restó Los Arrayanes",
   address: "25 de Mayo 455, San Miguel de Tucumán",
   whatsappE164: "+5493815550102",
   primaryColor: "#166534",
@@ -208,8 +209,8 @@ const RESTO: Demo = {
   deliveryFeeCents: pesos(2_500),
   minOrderCents: pesos(10_000),
   acceptTransfer: true,
-  transferAlias: "arrayanes.resto.demo",
-  transferHolder: "Los Arrayanes (demo)",
+  transferAlias: "arrayanes.resto.ejemplo",
+  transferHolder: "Los Arrayanes",
   showDescriptions: true,
   pendingAlertMinutes: 10,
   // Mediodía de lunes a sábado y domingo hasta las 16:00; noche de martes a sábado.
@@ -312,17 +313,17 @@ const RESTO: Demo = {
 
 const CAFE: Demo = {
   slug: "demo-cafe",
-  name: "Café Alma (demo)",
+  name: "Café Alma",
   address: "Laprida 310, San Miguel de Tucumán",
   whatsappE164: "+5493815550103",
-  primaryColor: "#facc15",
-  menuStyle: "MOSTRADOR",
+  primaryColor: "#5a2a14",
+  menuStyle: "BARRA",
   deliveryEnabled: true,
   deliveryFeeCents: 0,
   minOrderCents: pesos(12_000),
   acceptTransfer: true,
-  transferAlias: "cafealma.demo",
-  transferHolder: "Café Alma (demo)",
+  transferAlias: "cafealma.ejemplo",
+  transferHolder: "Café Alma",
   showDescriptions: false,
   pendingAlertMinutes: 15,
   // Corrido de lunes a sábado; domingo solo a la mañana.
@@ -481,7 +482,7 @@ async function crearDemo(demo: Demo, passwordHash: string) {
 
   const usuarios = [];
   for (const { role, usuario, name } of ROLES) {
-    usuarios.push(await db.appUser.create({ data: { businessId, email: `${usuario}@${demo.slug}.test`, name: `${name} ${demo.name.replace(" (demo)", "")}`, role, passwordHash } }));
+    usuarios.push(await db.appUser.create({ data: { businessId, email: `${usuario}@${demo.slug}.test`, name: `${name} ${demo.name}`, role, passwordHash } }));
   }
 
   // Grupos de opciones: se guardan los IDs de las opciones disponibles para armar pedidos.
@@ -759,6 +760,13 @@ async function main() {
   const problema = problemaConContrasena(contrasena);
   if (problema) throw new Error(`DEMO_PASSWORD: ${problema} Configurala en el .env que corresponda.`);
 
+  if (process.argv.includes("--marca")) {
+    for (const { slug, name, menuStyle, primaryColor, transferAlias, transferHolder } of DEMOS) {
+      const { count } = await db.business.updateMany({ where: { slug }, data: { name, menuStyle, primaryColor, transferAlias, transferHolder } });
+      console.log(count ? `Marca aplicada a ${slug}.` : `${slug} no existe.`);
+    }
+    return;
+  }
   if (process.argv.includes("--reset")) await borrarDemos();
   const passwordHash = await hashearContrasena(contrasena);
   for (const demo of DEMOS) {

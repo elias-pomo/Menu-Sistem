@@ -40,6 +40,8 @@ textarea {
 @custom-variant caramelo (&:where([data-estilo="CARAMELO"], [data-estilo="CARAMELO"] *));
 @custom-variant plancha (&:where([data-estilo="PLANCHA"], [data-estilo="PLANCHA"] *));
 @custom-variant banco (&:where([data-estilo="BANCO"], [data-estilo="BANCO"] *));
+@custom-variant horno (&:where([data-estilo="HORNO"], [data-estilo="HORNO"] *));
+@custom-variant barra (&:where([data-estilo="BARRA"], [data-estilo="BARRA"] *));
 /* Los dos estilos oscuros: los avisos en rojo, ámbar y verde se aclaran para leerse. */
 @custom-variant oscuro (&:where([data-estilo="NOCTURNO"], [data-estilo="NOCTURNO"] *, [data-estilo="PLANCHA"], [data-estilo="PLANCHA"] *));
 
@@ -150,6 +152,32 @@ textarea {
   --pano: #1f6288;
 }
 
+[data-estilo="HORNO"] {
+  --m-lienzo: #fbf8f4;
+  --m-superficie: #ffffff;
+  --m-realce: #f8e6dc;
+  --m-tinta: #2c130e;
+  --m-tinta-suave: #6d4f47;
+  --m-linea: #ecdcd2;
+  --m-cuerpo: var(--fuente-barlow), system-ui, sans-serif;
+  --m-display: var(--fuente-alfa), Georgia, serif;
+  --m-radio: 1rem;
+  --tomate: #b92b1c;
+}
+
+[data-estilo="BARRA"] {
+  --m-lienzo: #fdfbf8;
+  --m-superficie: #ffffff;
+  --m-realce: #f6e8d5;
+  --m-tinta: #2b170d;
+  --m-tinta-suave: #6b5243;
+  --m-linea: #ebdfd0;
+  --m-cuerpo: var(--fuente-instrument), system-ui, sans-serif;
+  --m-display: var(--fuente-caprasimo), Georgia, serif;
+  --m-radio: 1.25rem;
+  --dulce: #dda35e;
+}
+
 /* El rebote del scroll en iOS deja ver el body: que tenga el fondo del estilo. */
 body:has([data-estilo="NOCTURNO"]) {
   background: #110f0d;
@@ -166,6 +194,12 @@ body:has([data-estilo="PLANCHA"]) {
 }
 body:has([data-estilo="BANCO"]) {
   background: #f3f6f8;
+}
+body:has([data-estilo="HORNO"]) {
+  background: #fbf8f4;
+}
+body:has([data-estilo="BARRA"]) {
+  background: #fdfbf8;
 }
 body:has([data-estilo="CARAMELO"]) {
   background: #ffffff;
@@ -207,6 +241,16 @@ body:has([data-estilo="CARAMELO"]) {
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.02;
+}
+
+[data-estilo="HORNO"] .titulo {
+  font-weight: 400;
+  line-height: 1;
+}
+[data-estilo="BARRA"] .titulo {
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 0.98;
 }
 
 /* Caramelo y Banco: el color del local suele ser claro; el foco va en tinta para que se vea siempre. */
@@ -741,5 +785,164 @@ body:has([data-estilo="CARAMELO"]) {
 @keyframes desarmar {
   from {
     transform: translateY(var(--junta));
+  }
+}
+
+/* ─── Horno ─────────────────────────────────────────────────────────────────
+ * Pizzería: rojo tomate y mantel a cuadros. El momento animado es uno: se estira la masa, cae la salsa,
+ * la muzzarella y las aceitunas, y la primera porción se separa con los hilos de queso.
+ */
+.hero-horno {
+  background: radial-gradient(circle at 78% 24%, #d8432c, transparent 62%), var(--tomate);
+}
+.cuadrille {
+  background: conic-gradient(var(--tomate) 25%, #ffffff 0 50%, var(--tomate) 0 75%, #ffffff 0) 0 0 / 1.25rem 1.25rem;
+}
+.masa,
+.salsa,
+.muzza,
+.aceituna,
+.hilo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hilo {
+  transform-origin: top right;
+}
+.porcion {
+  transform: translate(-24px, 24px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .masa {
+    animation: estirar-masa 620ms var(--ease-salida) 100ms both;
+  }
+  .salsa,
+  .muzza {
+    animation: extender 520ms var(--ease-salida) 480ms both;
+  }
+  .muzza {
+    animation-delay: 760ms;
+  }
+  .aceituna {
+    animation: caer-aceituna 320ms var(--ease-salida) both;
+    animation-delay: calc(var(--i) * 45ms + 1050ms);
+  }
+  .oregano {
+    animation: aparecer-suave 300ms ease-out 1400ms both;
+  }
+  .porcion {
+    animation: separar 900ms var(--ease-hoja) 1750ms both;
+  }
+  .hilo {
+    animation: extender 900ms var(--ease-hoja) 1750ms both;
+  }
+}
+@keyframes estirar-masa {
+  from {
+    transform: scale(0.3) rotate(-70deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes extender {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes caer-aceituna {
+  from {
+    transform: translateY(-46px) scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes aparecer-suave {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes separar {
+  from {
+    transform: translate(0, 0);
+  }
+}
+
+/* ─── Barra ─────────────────────────────────────────────────────────────────
+ * Cafetería: la pared color dulce de leche y la barra clara donde se apoya el vaso. El momento animado
+ * es uno: cae el espresso, después la leche, y el cortado se llena por capas.
+ */
+.hero-barra {
+  background: var(--dulce);
+}
+.mostrada {
+  border-top: 5px solid #fff6e6;
+  background: #f0c894;
+}
+.nivel,
+.chorro,
+.medialuna {
+  transform-box: fill-box;
+}
+.nivel {
+  transform-origin: bottom;
+}
+.chorro {
+  transform: scaleY(0);
+}
+.vapor {
+  transform-box: fill-box;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chorro {
+    animation: servir 820ms linear both;
+    animation-delay: calc(var(--i) * 760ms + 150ms);
+  }
+  .nivel {
+    animation: subir-nivel 620ms cubic-bezier(0.3, 0.2, 0.4, 1) both;
+    animation-delay: calc(var(--i) * 480ms + 380ms);
+  }
+  .medialuna {
+    animation: apoyar 480ms var(--ease-salida) 1500ms both;
+  }
+  .vapor {
+    animation: humear 4.6s ease-out infinite both;
+    animation-delay: calc(var(--i) * 1.4s + 1.9s);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vapor {
+    opacity: 0.5;
+  }
+}
+/* El chorro baja desde arriba y, al cortarse, termina de caer. */
+@keyframes servir {
+  from {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  22% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  22.1%,
+  78% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+  }
+  to {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+@keyframes subir-nivel {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes apoyar {
+  from {
+    transform: translate(-60px, -18px) rotate(-14deg);
+    opacity: 0;
   }
 }

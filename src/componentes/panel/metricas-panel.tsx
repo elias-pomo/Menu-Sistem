@@ -166,7 +166,7 @@ export function MetricasPanel({ inicial }: { inicial: Metricas }) {
         <Tarjeta titulo="Pedidos recibidos" valor={pedidos.recibidos} detalle={pedidos.activos ? `${pedidos.activos} todavía activos` : undefined} />
         <Tarjeta titulo="Entregados" valor={pedidos.entregados} />
         <Tarjeta titulo="Cancelados" valor={pedidos.cancelados} detalle={importes.canceladoCents ? formatearPesos(importes.canceladoCents) : undefined} />
-        <Tarjeta titulo="Ticket promedio" valor={importes.ticketPromedioCents === null ? "—" : formatearPesos(importes.ticketPromedioCents)} detalle="De los entregados" />
+        <Tarjeta titulo="Ticket promedio" valor={importes.ticketPromedioCents === null ? "—" : formatearPesos(Math.round(importes.ticketPromedioCents / 100) * 100)} detalle="De los entregados" />
         <Tarjeta titulo="Ventas completadas" valor={formatearPesos(importes.ventasCents)} detalle="Pedidos entregados" />
         <Tarjeta titulo="Importe de pedidos" valor={formatearPesos(importes.brutoCents)} detalle="Todos menos los cancelados" />
         <Tarjeta titulo="Cobrado" valor={formatearPesos(importes.cobradoCents)} detalle="Marcados como cobrados" />
