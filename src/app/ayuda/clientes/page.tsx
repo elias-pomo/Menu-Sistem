@@ -18,6 +18,7 @@ const TEMAS: TemaGuia[] = [
         <ConCaptura foto="cliente-menu" alt="Menú de un café con el horario, el envío y los productos">
           <p>Abrí el link del local desde el celular o la computadora. No hay que bajar nada ni crear una cuenta.</p>
           <p>Arriba ves si está abierto, cuánto sale el envío y el pedido mínimo. Si está cerrado, podés mirar el menú, pero no pedir.</p>
+          <p>Si ya pediste desde ese celular, vas a ver “Repetir tu último pedido”: lo carga en el carrito con los precios de hoy.</p>
         </ConCaptura>
         <ConCaptura foto="cliente-producto" alt="Un producto abierto con el tamaño y el tipo de leche para elegir">
           <p>
@@ -41,8 +42,9 @@ const TEMAS: TemaGuia[] = [
           <ol className="ay-pasos">
             <li>Elegí si lo retirás o te lo llevan.</li>
             <li>Dejá tu nombre y tu celular, por si el local necesita escribirte.</li>
-            <li>Si es delivery, completá el barrio, la dirección y una referencia para que te encuentren fácil.</li>
+            <li>Si es delivery, completá el barrio, la dirección y una referencia para que te encuentren fácil. Algunos locales cobran el envío según el barrio: elegís el tuyo y ves el costo.</li>
             <li>Elegí cómo pagás. En efectivo podés avisar con cuánto, para que lleven el cambio.</li>
+            <li>Si tenés un cupón, escribilo y tocá Aplicar.</li>
             <li>
               Tocá <b>Confirmar pedido</b>.
             </li>
@@ -77,6 +79,7 @@ const TEMAS: TemaGuia[] = [
           <li>Marcá qué hay que arreglar. El presupuesto se suma solo. Si no sabés, elegí “No sé qué tiene” y te pasan el precio después de revisarlo.</li>
           <li>Contá qué le pasa, elegí cómo lo llevás y dejá tus datos.</li>
         </ol>
+        <p>Si el local te manda un presupuesto, lo ves en el seguimiento de la reparación y ahí mismo lo aceptás o no. Antes de que respondas, no lo arreglan.</p>
         <Ojo>Nunca escribas ahí tu PIN ni tus contraseñas.</Ojo>
       </ConCaptura>
     ),

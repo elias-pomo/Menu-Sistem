@@ -5,6 +5,7 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { CategoriaPublica, NegocioPublico } from "@/modulos/menu/tipos";
+import { textoEnvio } from "@/modulos/pedidos/envio";
 import { EstadoApertura } from "./estado-apertura";
 import { useAparicion } from "./use-aparicion";
 
@@ -37,7 +38,7 @@ export function HeroCaramelo({ negocio }: { negocio: NegocioPublico }) {
           </li>
           <li className={dato}>
             {negocio.deliveryEnabled ? <Bike className="size-4 text-tinta-suave" aria-hidden /> : <Store className="size-4 text-tinta-suave" aria-hidden />}
-            {negocio.deliveryEnabled ? (negocio.deliveryFeeCents ? `Envío ${formatearPesos(negocio.deliveryFeeCents)}` : "Envío gratis") : "Retiro en el local"}
+            {negocio.deliveryEnabled ? textoEnvio(negocio) : "Retiro en el local"}
           </li>
           {negocio.minOrderCents > 0 && (
             <li className={dato}>

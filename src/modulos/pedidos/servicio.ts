@@ -4,6 +4,8 @@ import { db } from "@/lib/bd";
 import { AppError, noEncontrado } from "@/lib/errores";
 import { registrarAuditoria } from "@/modulos/auditoria";
 import type { UsuarioSesion } from "@/modulos/autenticacion";
+import { devolverUso } from "@/modulos/cupones";
+import { devolverStock, invalidarMenu } from "@/modulos/menu";
 import { evaluarTransicion, MARCA_DE_TIEMPO, type EstadoPedido } from "./estados";
 import { actualizarEstadoSiCoincide, obtenerPedido } from "./repositorio";
 
@@ -60,7 +62,10 @@ export async function cambiarEstado(sesion: UsuarioSesion, orderId: string, camb
     data.cancelNote = cambio.reason?.trim() || null;
   }
 
-  return db.$transaction(async (tx) => {
+  // Al cancelar vuelve lo que el pedido había tomado: el stock y el uso del cupón.
+  const devuelveStock = cancelando && pedido.items.some((i) => i.stockTaken);
+
+  const { actualizado, slug } = await db.$transaction(async (tx) => {
     const aplicado = await actualizarEstadoSiCoincide(tx, sesion.businessId, pedido.id, cambio.expectedStatus, data);
     if (!aplicado) throw new AppError("STATUS_CONFLICT", "Otro usuario ya cambió este pedido.");
 
@@ -88,6 +93,15 @@ export async function cambiarEstado(sesion: UsuarioSesion, orderId: string, camb
       });
     }
 
-    return tx.order.findFirstOrThrow({ where: { id: pedido.id, businessId: sesion.businessId } });
+    if (devuelveStock) await devolverStock(tx, sesion.businessId, pedido.id);
+    if (cancelando && pedido.couponId) await devolverUso(tx, sesion.businessId, pedido.couponId);
+
+    const { business, ...actualizado } = await tx.order.findFirstOrThrow({
+      where: { id: pedido.id, businessId: sesion.businessId },
+      include: { business: { select: { slug: true } } },
+    });
+    return { actualizado, slug: business.slug };
   });
+  if (devuelveStock) invalidarMenu(slug);
+  return actualizado;
 }

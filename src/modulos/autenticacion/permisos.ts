@@ -22,6 +22,7 @@ export const PERMISOS = {
   "negocio.pausar": "STAFF",
   "menu.editar": "MANAGER",
   "menu.precios": "MANAGER",
+  "cupones.gestionar": "MANAGER",
   "negocio.horarios": "MANAGER",
   "negocio.datos": "MANAGER",
   "metricas.ver": "MANAGER",

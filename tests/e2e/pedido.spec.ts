@@ -50,7 +50,7 @@ async function panel(browser: Browser): Promise<Page> {
 }
 
 /** Un cliente arma 2 gaseosas (llega al mínimo de $ 5.000) y confirma con retiro. Devuelve el código. */
-async function hacerPedido(page: Page, nombre: string, telefono: string): Promise<string> {
+async function hacerPedido(page: Page, nombre: string, telefono: string, estado = "Pedido enviado. Falta que el local lo confirme."): Promise<string> {
   // El menú puede estar en caché con los horarios reales: el navegador se pone en un horario abierto
   // (miércoles 21:00) y el servidor, que usa la hora real, valida contra el "abierto todo el día".
   await page.clock.setFixedTime(new Date("2026-10-21T21:00:00-03:00"));
@@ -68,7 +68,7 @@ async function hacerPedido(page: Page, nombre: string, telefono: string): Promis
   await page.getByLabel("Celular").fill(telefono);
   await page.getByRole("button", { name: /Confirmar pedido/ }).dblclick(); // el doble toque no duplica
   await expect(page).toHaveURL(/\/la-esquina\/pedido\/[A-Za-z0-9_-]{22}$/);
-  await expect(page.getByRole("status")).toHaveText("Pedido enviado. Falta que el local lo confirme.");
+  await expect(page.getByRole("status")).toHaveText(estado);
   const codigo = (await page.getByLabel(/^Código/).textContent())!.trim();
   expect(codigo).toMatch(/^[2-9A-HJKMNP-Z]{4}$/);
   return codigo;
@@ -143,4 +143,35 @@ test("el local rechaza un pedido con motivo y el cliente lo ve cancelado", async
   await expect(detalle.getByText(/Sin stock/)).toBeVisible();
 
   await expect(page.getByRole("status")).toHaveText("El local canceló el pedido.", { timeout: 20_000 });
+});
+
+test("con confirmación automática, el pedido nuevo también avisa en el panel", async ({ page, browser }) => {
+  await sql(`UPDATE business SET auto_confirm = true WHERE id = ${ESQUINA}`);
+  try {
+    const local = await panel(browser);
+    // La vibración sale junto con el sonido: se cuenta en vez de escucharlo.
+    await local.evaluate(() => {
+      const w = window as unknown as { avisos: number };
+      w.avisos = 0;
+      navigator.vibrate = () => ++w.avisos > 0;
+    });
+    const avisos = () => local.evaluate(() => (window as unknown as { avisos: number }).avisos);
+    await local.waitForResponse((r) => r.url().includes("/admin/orders?since=")); // ya pasó la primera carga, que no suena
+    expect(await avisos()).toBe(0);
+
+    const sufijo = String(Date.now()).slice(-4);
+    const codigo = await hacerPedido(page, `Luz ${sufijo}`, `381 558 ${sufijo}`, "El local confirmó tu pedido.");
+    const tarjeta = local.getByRole("article", { name: `Pedido ${codigo}` });
+    await expect(tarjeta).toBeVisible({ timeout: 15_000 });
+    expect(await avisos()).toBe(1);
+
+    // Avanzarlo no vuelve a avisar.
+    await tarjeta.getByRole("button", { name: "Empezar" }).click();
+    await tarjeta.getByRole("button", { name: "Listo" }).click();
+    await tarjeta.getByRole("button", { name: "Entregado" }).click();
+    await local.waitForResponse((r) => r.url().includes("/admin/orders?since="));
+    expect(await avisos()).toBe(1);
+  } finally {
+    await sql(`UPDATE business SET auto_confirm = false WHERE id = ${ESQUINA}`);
+  }
 });

@@ -1,5 +1,6 @@
 import { lineaDireccion } from "@/modulos/pedidos/direccion";
 import type { ContactoPedido } from "@/modulos/whatsapp/mensajes";
+import { leerCarrito, type ItemCarrito } from "./carrito";
 
 /**
  * Nombre, celular y dirección recordados en el dispositivo para el próximo pedido (sección 10 del
@@ -73,5 +74,24 @@ export function contactoDe(texto: string | null, token: string): ContactoPedido 
     return c;
   } catch {
     return null;
+  }
+}
+
+const claveItems = (slug: string) => `ultimo-pedido:${slug}`;
+
+/** Lo que pidió la última vez en este local, para "Repetir tu último pedido". */
+export function guardarItemsDelPedido(slug: string, items: ItemCarrito[]) {
+  try {
+    window.localStorage.setItem(claveItems(slug), JSON.stringify({ menuVersion: 0, items }));
+  } catch {
+    // Sin localStorage no se ofrece repetirlo.
+  }
+}
+
+export function leerItemsDelUltimoPedido(slug: string): ItemCarrito[] {
+  try {
+    return leerCarrito(window.localStorage.getItem(claveItems(slug))).items;
+  } catch {
+    return [];
   }
 }

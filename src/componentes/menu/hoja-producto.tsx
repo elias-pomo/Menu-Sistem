@@ -8,12 +8,15 @@ import { productosParaCalculo, type GrupoPublico, type MenuPublico, type Product
 import { calcularPedido, LIMITES_PEDIDO } from "@/modulos/pedidos/calculo";
 import { ATAJOS_PESO, MAXIMO_POR_UNIDAD, PASOS_INICIALES, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
 import type { ItemCarrito } from "./carrito";
+import { Quedan } from "./quedan";
 
 type Props = {
   menu: MenuPublico;
   producto: ProductoPublico | null;
   /** Al editar desde el carrito: el ítem con sus opciones elegidas. */
   inicial?: ItemCarrito | null;
+  /** Lo que ya hay de este producto en otras líneas del carrito: cuenta para el stock. */
+  enCarrito?: number;
   onCerrar: () => void;
   onConfirmar: (item: Omit<ItemCarrito, "key">) => void;
 };
@@ -27,7 +30,7 @@ const UMBRAL_VELOCIDAD = 0.5;
  * Hoja inferior para elegir opciones, cantidad y nota (RF-004, RF-005). Entra desde abajo, sale más
  * rápido de lo que entra y se cierra arrastrándola hacia abajo desde la manija o el título.
  */
-export function HojaProducto({ menu, producto, inicial, onCerrar, onConfirmar }: Props) {
+export function HojaProducto({ menu, producto, inicial, enCarrito = 0, onCerrar, onConfirmar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLFormElement>(null);
   const [cerrando, setCerrando] = useState(false);
@@ -106,6 +109,7 @@ export function HojaProducto({ menu, producto, inicial, onCerrar, onConfirmar }:
           menu={menu}
           producto={producto}
           inicial={inicial ?? null}
+          enCarrito={enCarrito}
           onCerrar={cerrar}
           arrastre={{ onPointerDown: empezarArrastre, onPointerMove: moverArrastre, onPointerUp: soltarArrastre, onPointerCancel: soltarArrastre }}
           onConfirmar={(item) => {
@@ -142,6 +146,7 @@ function Contenido({
   menu,
   producto,
   inicial,
+  enCarrito,
   onCerrar,
   onConfirmar,
   arrastre,
@@ -150,14 +155,15 @@ function Contenido({
   menu: MenuPublico;
   producto: ProductoPublico;
   inicial: ItemCarrito | null;
+  enCarrito: number;
   onCerrar: () => void;
   onConfirmar: (item: Omit<ItemCarrito, "key">) => void;
   arrastre: Arrastre;
 }) {
   const porPeso = producto.saleUnit === "WEIGHT";
-  const maximo = MAXIMO_POR_UNIDAD[producto.saleUnit];
+  const maximo = Math.min(MAXIMO_POR_UNIDAD[producto.saleUnit], (producto.stock ?? Infinity) - enCarrito);
   const [seleccion, setSeleccion] = useState(() => seleccionInicial(producto, inicial));
-  const [cantidad, setCantidad] = useState(inicial?.quantity ?? (porPeso ? PASOS_INICIALES : 1));
+  const [cantidad, setCantidad] = useState(Math.max(1, Math.min(maximo, inicial?.quantity ?? (porPeso ? PASOS_INICIALES : 1))));
   const [nota, setNota] = useState(inicial?.note ?? "");
   const [intento, setIntento] = useState(false);
   const productos = useMemo(() => productosParaCalculo(menu), [menu]);
@@ -209,6 +215,7 @@ function Contenido({
             <p className="mt-2 text-[15px] font-medium tabular-nums text-tinta">{formatearPesos(precioDeLista(producto.priceCents, producto.saleUnit))}
               {porPeso && <span className="text-tinta-suave"> el kilo</span>}
             </p>
+            <Quedan producto={producto} cantidad={enCarrito} className="mt-1 block" />
           </div>
           <button
             type="button"
@@ -227,7 +234,7 @@ function Contenido({
           <fieldset className="mb-7">
             <legend className="mb-3 text-[17px] font-semibold">¿Cuánto querés?</legend>
             <div className="grid grid-cols-4 gap-2">
-              {ATAJOS_PESO.map((a) => (
+              {ATAJOS_PESO.filter((a) => a.pasos <= maximo).map((a) => (
                 <label
                   key={a.pasos}
                   className={`presionable relative grid h-12 cursor-pointer place-items-center rounded-tarjeta border text-[15px] font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento ${

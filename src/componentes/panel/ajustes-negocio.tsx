@@ -8,6 +8,7 @@ import { textoSobre } from "@/lib/color";
 import { formatearPesos, pesosACentavos } from "@/lib/dinero";
 import { DESCRIPCION_ESTILO, ESTILOS_MENU, type EstiloMenu } from "@/modulos/menu/estilos";
 import { horaAMinutos, minutosAHora } from "@/modulos/negocio/horarios";
+import { claveBarrio } from "@/modulos/pedidos/envio";
 import { ErrorApi, llamarApi } from "./api";
 import { SubirFoto } from "./subir-foto";
 
@@ -23,6 +24,8 @@ export type AjustesEditables = {
   whatsappE164: string | null;
   whatsappOrders: boolean;
   repairsEnabled: boolean;
+  diagnosisFeeCents: number;
+  repairWarrantyDays: number;
   logoUrl: string | null;
   primaryColor: string;
   showPhotos: boolean;
@@ -30,6 +33,7 @@ export type AjustesEditables = {
   menuStyle: EstiloMenu;
   deliveryEnabled: boolean;
   deliveryFeeCents: number;
+  deliveryZones: { id: string; name: string; feeCents: number }[];
   minOrderCents: number;
   acceptCash: boolean;
   acceptTransfer: boolean;
@@ -158,11 +162,31 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
   const [whatsapp, setWhatsapp] = useState(ajustes.whatsappE164 ?? "");
   const [whatsappOrders, setWhatsappOrders] = useState(ajustes.whatsappOrders);
   const [repairsEnabled, setRepairsEnabled] = useState(ajustes.repairsEnabled);
+  const [diagnostico, setDiagnostico] = useState(pesos(ajustes.diagnosisFeeCents));
+  const [garantia, setGarantia] = useState(String(ajustes.repairWarrantyDays));
   const [logoUrl, setLogoUrl] = useState(ajustes.logoUrl);
   const [primaryColor, setPrimaryColor] = useState(ajustes.primaryColor);
   const [showPhotos, setShowPhotos] = useState(ajustes.showPhotos);
   const [showDescriptions, setShowDescriptions] = useState(ajustes.showDescriptions);
   const [menuStyle, setMenuStyle] = useState(ajustes.menuStyle);
+
+  function guardar() {
+    const diagnosisFeeCents = pesosACentavos(diagnostico || "0");
+    if (diagnosisFeeCents === null) return s.setErrores({ diagnosisFeeCents: "Ingresá un importe, por ejemplo 10.000." });
+    s.guardar({
+      name,
+      address: address || null,
+      whatsapp: whatsapp || null,
+      whatsappOrders,
+      repairsEnabled,
+      ...(repairsEnabled && { diagnosisFeeCents, repairWarrantyDays: Number(garantia) || 0 }),
+      logoUrl,
+      primaryColor,
+      showPhotos,
+      showDescriptions,
+      menuStyle,
+    });
+  }
 
   return (
     <Seccion
@@ -172,7 +196,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
       quien="el encargado o el dueño"
       enviando={s.enviando}
       mensaje={s.mensaje}
-      onGuardar={() => s.guardar({ name, address: address || null, whatsapp: whatsapp || null, whatsappOrders, repairsEnabled, logoUrl, primaryColor, showPhotos, showDescriptions, menuStyle })}
+      onGuardar={guardar}
     >
       <label className="block">
         <span className="font-medium">Nombre</span>
@@ -205,6 +229,28 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
       >
         Ofrecer servicio técnico
       </Interruptor>
+      {repairsEnabled && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="font-medium">Costo del diagnóstico</span>
+            <div className="relative mt-1">
+              <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-tinta-suave">$</span>
+              <input value={diagnostico} onChange={(e) => setDiagnostico(e.target.value)} inputMode="decimal" className={`${CAMPO} pl-8`} />
+            </div>
+            <p className="mt-1 text-sm text-tinta-suave">Si el cliente no sabe qué tiene el equipo. Se cobra solo si no hace el arreglo. En 0, la revisión es gratis.</p>
+            {s.error("diagnosisFeeCents")}
+          </label>
+          <label className="block">
+            <span className="font-medium">Garantía de las reparaciones</span>
+            <div className="mt-1 flex items-center gap-2">
+              <input value={garantia} onChange={(e) => setGarantia(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={`${CAMPO} !w-24`} />
+              <span>días desde la entrega</span>
+            </div>
+            <p className="mt-1 text-sm text-tinta-suave">El cliente la ve en el seguimiento. En 0 no se informa.</p>
+            {s.error("repairWarrantyDays")}
+          </label>
+        </div>
+      )}
       <div>
         <span className="font-medium">Logo</span>
         <span className="ml-2 text-sm text-tinta-suave">Opcional</span>
@@ -337,10 +383,48 @@ function SeccionHorarios({ ajustes }: { ajustes: AjustesEditables }) {
   );
 }
 
+type ZonaEditada = { clave: string; id?: string; name: string; costo: string };
+const zonaVacia = (): ZonaEditada => ({ clave: crypto.randomUUID(), name: "", costo: "" });
+
+/** Barrios a los que llega el local, cada uno con su costo. El cliente elige de esta lista. */
+function Barrios({ zonas, onCambio, error }: { zonas: ZonaEditada[]; onCambio: (zonas: ZonaEditada[]) => void; error: (clave: string) => React.ReactNode }) {
+  const editar = (i: number, cambio: Partial<ZonaEditada>) => onCambio(zonas.map((z, n) => (n === i ? { ...z, ...cambio } : z)));
+  return (
+    <div className="mt-1">
+      <p className="text-sm text-tinta-suave">El cliente elige su barrio de esta lista. A los que no estén, no se les puede enviar. Costo 0 = envío gratis.</p>
+      <ul className="mt-2 flex flex-col gap-2">
+        {zonas.map((z, i) => (
+          <li key={z.clave}>
+            <div className="flex items-center gap-2">
+              <input value={z.name} onChange={(e) => editar(i, { name: e.target.value })} maxLength={60} placeholder="Barrio" aria-label={`Barrio ${i + 1}`} className={`${CAMPO} min-w-0 flex-1`} />
+              <div className="relative w-32 shrink-0">
+                <span className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-tinta-suave">$</span>
+                <input value={z.costo} onChange={(e) => editar(i, { costo: e.target.value })} inputMode="decimal" placeholder="0" aria-label={`Costo de envío a ${z.name || `barrio ${i + 1}`}`} className={`${CAMPO} !pl-7 !pr-2`} />
+              </div>
+              <button type="button" onClick={() => onCambio(zonas.filter((_, n) => n !== i))} aria-label={`Quitar ${z.name || `barrio ${i + 1}`}`} className="grid size-11 shrink-0 place-items-center rounded-full text-tinta-suave hover:bg-realce">
+                <Trash2 className="size-4" aria-hidden />
+              </button>
+            </div>
+            {error(`deliveryZones.${i}.name`)}
+            {error(`deliveryZones.${i}.feeCents`)}
+          </li>
+        ))}
+      </ul>
+      {error("deliveryZones")}
+      <button type="button" onClick={() => onCambio([...zonas, zonaVacia()])} className="mt-2 inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 text-sm font-medium">
+        <Plus className="size-4" aria-hidden />
+        Agregar barrio
+      </button>
+    </div>
+  );
+}
+
 function SeccionEnvioYPagos({ ajustes }: { ajustes: AjustesEditables }) {
   const s = useSeccion("envioYPagos");
   const [deliveryEnabled, setDelivery] = useState(ajustes.deliveryEnabled);
   const [envio, setEnvio] = useState(pesos(ajustes.deliveryFeeCents));
+  const [porBarrio, setPorBarrio] = useState(ajustes.deliveryZones.length > 0);
+  const [zonas, setZonas] = useState<ZonaEditada[]>(() => (ajustes.deliveryZones.length ? ajustes.deliveryZones.map((z) => ({ clave: z.id, id: z.id, name: z.name, costo: pesos(z.feeCents) })) : [zonaVacia()]));
   const [minimo, setMinimo] = useState(pesos(ajustes.minOrderCents));
   const [acceptCash, setCash] = useState(ajustes.acceptCash);
   const [acceptTransfer, setTransfer] = useState(ajustes.acceptTransfer);
@@ -352,7 +436,19 @@ function SeccionEnvioYPagos({ ajustes }: { ajustes: AjustesEditables }) {
   const envioCents = pesosACentavos(envio || "0");
   const minimoCents = pesosACentavos(minimo || "0");
 
+  /** Un barrio recién guardado sigue siendo el mismo al volver a guardar, sin recargar la página. */
+  const conId = (z: ZonaEditada) => {
+    const id = z.id ?? ajustes.deliveryZones.find((g) => claveBarrio(g.name) === claveBarrio(z.name) && zonas.every((otra) => otra.id !== g.id))?.id;
+    return id ? { id } : {};
+  };
+
   function guardar() {
+    const conZonas = deliveryEnabled && porBarrio;
+    const costos = zonas.map((z) => pesosACentavos(z.costo || "0"));
+    if (conZonas && (zonas.length === 0 || costos.includes(null))) {
+      s.setErrores(zonas.length === 0 ? { deliveryZones: "Agregá al menos un barrio." } : Object.fromEntries(costos.flatMap((c, i) => (c === null ? [[`deliveryZones.${i}.feeCents`, "Ingresá un importe, por ejemplo 1.500."]] : []))));
+      return;
+    }
     if (envioCents === null || minimoCents === null) {
       s.setErrores({ ...(envioCents === null && { deliveryFeeCents: "Ingresá un importe, por ejemplo 1.500." }), ...(minimoCents === null && { minOrderCents: "Ingresá un importe, por ejemplo 5.000." }) });
       return;
@@ -360,6 +456,8 @@ function SeccionEnvioYPagos({ ajustes }: { ajustes: AjustesEditables }) {
     s.guardar({
       deliveryEnabled,
       deliveryFeeCents: envioCents,
+      // Con el delivery apagado, la lista queda guardada para cuando lo prenda.
+      ...(deliveryEnabled && { deliveryZones: conZonas ? zonas.map((z, i) => ({ ...conId(z), name: z.name, feeCents: costos[i]! })) : [] }),
       minOrderCents: minimoCents,
       acceptCash,
       acceptTransfer,
@@ -375,8 +473,26 @@ function SeccionEnvioYPagos({ ajustes }: { ajustes: AjustesEditables }) {
       <Interruptor checked={deliveryEnabled} onChange={setDelivery} detalle="Si está apagado, el cliente solo puede retirar.">
         Hacer delivery
       </Interruptor>
+      {deliveryEnabled && (
+        <fieldset>
+          <legend className="font-medium">¿Cuánto cobrás el envío?</legend>
+          <div className="mt-1 flex flex-wrap gap-x-6">
+            {[
+              { valor: false, texto: "Lo mismo para todos" },
+              { valor: true, texto: "Según el barrio" },
+            ].map(({ valor, texto }) => (
+              <label key={texto} className="flex min-h-12 cursor-pointer items-center gap-3">
+                <input type="radio" name="envio" checked={porBarrio === valor} onChange={() => setPorBarrio(valor)} className="size-5 accent-[var(--primary)]" />
+                {texto}
+              </label>
+            ))}
+          </div>
+          {!porBarrio && ajustes.deliveryZones.length > 0 && <p className="text-sm text-amber-800">Al guardar se borra la lista de barrios.</p>}
+          {porBarrio && <Barrios zonas={zonas} onCambio={setZonas} error={s.error} />}
+        </fieldset>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
-        {deliveryEnabled && (
+        {deliveryEnabled && !porBarrio && (
           <label className="block">
             <span className="font-medium">Costo de envío</span>
             <div className="relative mt-1">

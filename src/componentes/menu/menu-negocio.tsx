@@ -7,9 +7,10 @@ import { createElement, useEffect, useRef, useState } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { EstiloMenu } from "@/modulos/menu/estilos";
 import type { CategoriaPublica, MenuPublico, NegocioPublico, ProductoPublico } from "@/modulos/menu/tipos";
-import { MAXIMO_POR_UNIDAD, precioDeLista } from "@/modulos/pedidos/peso";
+import { textoEnvio } from "@/modulos/pedidos/envio";
+import { precioDeLista } from "@/modulos/pedidos/peso";
 import { MINIMO_CATALOGO } from "./buscar";
-import { agregarItem, cambiarCantidad, claveItem, evaluarCarrito, type Carrito } from "./carrito";
+import { agregarItem, cambiarCantidad, claveItem, evaluarCarrito, maximoParaItem, type Carrito } from "./carrito";
 import { BarraCaramelo } from "./barra-caramelo";
 import { HeroCaramelo } from "./caramelo";
 import { Catalogo } from "./catalogo";
@@ -23,6 +24,8 @@ import { iconoProducto } from "./icono-producto";
 import { MarcoMenu } from "./marco";
 import { NavCategorias } from "./nav-categorias";
 import { HeroPlancha } from "./plancha";
+import { llegoAlStock, Quedan } from "./quedan";
+import { RepetirPedido } from "./repetir-pedido";
 import { nombreDeLista } from "./textos";
 import { useCarrito } from "./use-carrito";
 
@@ -40,7 +43,7 @@ function cambiarEnCatalogo(carrito: Carrito, producto: ProductoPublico, total: n
   const item = delProducto.find((i) => i.key === claveItem(producto.id, [], null)) ?? delProducto.at(-1);
   if (!item) return carrito;
   const enOtros = delProducto.reduce((s, i) => s + i.quantity, 0) - item.quantity;
-  return cambiarCantidad(carrito, item.key, total - enOtros);
+  return cambiarCantidad(carrito, item.key, total - enOtros, maximoParaItem(carrito, producto, item.key));
 }
 
 /** Página del menú (RF-001 a RF-003): encabezado, categorías, productos y barra del carrito. */
@@ -72,7 +75,9 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
   }
 
   function agregarDirecto(producto: ProductoPublico) {
-    guardar((c) => agregarItem(c, { productId: producto.id, quantity: 1, optionIds: [], note: null, unitCents: producto.priceCents }, negocio.menuVersion));
+    guardar((c) =>
+      agregarItem(c, { productId: producto.id, quantity: 1, optionIds: [], note: null, unitCents: producto.priceCents }, negocio.menuVersion, maximoParaItem(c, producto, claveItem(producto.id, [], null))),
+    );
     marcarAgregado(producto);
   }
 
@@ -92,6 +97,8 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
           </p>
         </div>
       )}
+
+      {aceptaPedidos && <RepetirPedido menu={menu} guardar={guardar} className="mx-auto max-w-2xl px-5 pb-5" />}
 
       {esCatalogo ? (
         <Catalogo
@@ -118,6 +125,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
                     estilo={estilo}
                     aceptaPedidos={aceptaPedidos}
                     recien={recien === producto.id}
+                    cantidad={cantidades.get(producto.id) ?? 0}
                     onElegir={() => elegir(producto)}
                   />
                 ))}
@@ -146,7 +154,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
             </span>
             <span className="flex flex-1 flex-col leading-tight">
               <span className="font-semibold">Ver carrito</span>
-              <span className="text-[13px] opacity-80">
+              <span className="text-[13px]">
                 {resumen.unidades} {resumen.unidades === 1 ? "producto" : "productos"}
               </span>
             </span>
@@ -158,10 +166,12 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
       <HojaProducto
         menu={menu}
         producto={abierto}
+        enCarrito={abierto ? (cantidades.get(abierto.id) ?? 0) : 0}
         onCerrar={() => setAbierto(null)}
         onConfirmar={(item) => {
-          guardar((c) => agregarItem(c, item, negocio.menuVersion, MAXIMO_POR_UNIDAD[abierto?.saleUnit ?? "UNIT"]));
-          if (abierto) marcarAgregado(abierto);
+          if (!abierto) return;
+          guardar((c) => agregarItem(c, item, negocio.menuVersion, maximoParaItem(c, abierto, claveItem(item.productId, item.optionIds, item.note))));
+          marcarAgregado(abierto);
         }}
       />
     </MarcoMenu>
@@ -171,7 +181,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
 function Encabezado({ negocio }: { negocio: NegocioPublico }) {
   const estilo = negocio.menuStyle;
   const entrega = negocio.deliveryEnabled
-    ? `${negocio.deliveryFeeCents ? `Envío ${formatearPesos(negocio.deliveryFeeCents)}` : "Envío gratis"}${negocio.minOrderCents ? ` · Mínimo ${formatearPesos(negocio.minOrderCents)}` : ""}`
+    ? `${textoEnvio(negocio)}${negocio.minOrderCents ? ` · Mínimo ${formatearPesos(negocio.minOrderCents)}` : ""}`
     : `Solo retiro en el local${negocio.minOrderCents ? ` · Mínimo ${formatearPesos(negocio.minOrderCents)}` : ""}`;
 
   return (
@@ -300,6 +310,7 @@ function TarjetaProducto({
   estilo,
   aceptaPedidos,
   recien,
+  cantidad,
   onElegir,
 }: {
   producto: ProductoPublico;
@@ -307,9 +318,12 @@ function TarjetaProducto({
   estilo: EstiloMenu;
   aceptaPedidos: boolean;
   recien: boolean;
+  /** En el carrito, para no pasarse de lo que queda. */
+  cantidad: number;
   onElegir: () => void;
 }) {
-  const pedible = aceptaPedidos && !producto.isSoldOut;
+  const pedible = aceptaPedidos && !producto.isSoldOut && !llegoAlStock(producto, cantidad);
+  const quedan = <Quedan producto={producto} cantidad={cantidad} />;
   const enGrilla = estilo === "MOSTRADOR" || estilo === "CARAMELO" || estilo === "BANCO" || estilo === "BARRA";
   const precio = (
     <span className={`tabular-nums ${producto.isSoldOut ? "text-tinta-suave line-through decoration-1" : "text-tinta"}`}>
@@ -369,6 +383,7 @@ function TarjetaProducto({
           <h3 className="text-[15px] font-semibold leading-snug text-tinta">{producto.name}</h3>
           <Etiquetas tags={producto.tags} estilo={estilo} />
           {producto.description && <p className="line-clamp-2 text-[13px] leading-snug text-tinta-suave">{producto.description}</p>}
+          {quedan}
         </div>
         <div className="flex items-end justify-between gap-2 px-0.5">
           <span className="flex flex-col text-[15px] font-semibold leading-tight">
@@ -399,7 +414,7 @@ function TarjetaProducto({
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span className="text-[17px] font-bold">{precio}</span>
             <Etiquetas tags={producto.tags} estilo={estilo} />
-            {producto.isSoldOut && agotado}
+            {producto.isSoldOut ? agotado : quedan}
           </div>
         </div>
         {boton}
@@ -419,7 +434,7 @@ function TarjetaProducto({
           {producto.description && <p className="mt-1 text-[15px] leading-relaxed text-tinta-suave">{producto.description}</p>}
           <div className="mt-1 flex items-center gap-3 empty:hidden">
             <Etiquetas tags={producto.tags} estilo={estilo} />
-            {producto.isSoldOut && agotado}
+            {producto.isSoldOut ? agotado : quedan}
           </div>
         </div>
         {foto}
@@ -437,7 +452,7 @@ function TarjetaProducto({
         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <span className="text-[16px] font-semibold">{precio}</span>
           <Etiquetas tags={producto.tags} estilo={estilo} />
-          {producto.isSoldOut && agotado}
+          {producto.isSoldOut ? agotado : quedan}
         </div>
       </div>
       {boton}

@@ -33,7 +33,7 @@ export const RUBROS: readonly Rubro[] = [
     ],
     preguntas: [
       ["¿Puedo ofrecer promos de dos pizzas?", "Sí. Cargás la promo como un producto con su precio y le ponés las opciones para que el cliente elija los gustos."],
-      ["¿Puedo pedir un mínimo para el delivery?", "Sí. Definís el costo de envío y el pedido mínimo, y el cliente los ve antes de empezar a pedir."],
+      ["¿Puedo pedir un mínimo para el delivery?", "Sí. Definís el mínimo y el costo de envío, que puede ser uno solo o según el barrio, y el cliente los ve antes de confirmar."],
       COMISION,
     ],
   },
@@ -77,7 +77,7 @@ export const RUBROS: readonly Rubro[] = [
     ],
     preguntas: [
       ["¿Sirve si no hago envíos?", "Sí. Apagás el delivery y el cliente solo puede pedir para retirar en el local."],
-      ["¿Puedo usarlo como carta en las mesas?", "Sí, el menú se abre con un link que podés poner en un código QR. Los pedidos son para retirar o para delivery, no por mesa."],
+      ["¿Puedo usarlo como carta en las mesas?", "Sí. Desde el panel imprimís un cartel con el código QR de tu menú. Los pedidos son para retirar o para delivery, no por mesa."],
       COMISION,
     ],
   },
@@ -117,11 +117,11 @@ export const RUBROS: readonly Rubro[] = [
       { titulo: "Fiambre y queso por peso", texto: "El cliente elige 150 o 300 gramos y ve cuánto le sale. El total se calcula con tu precio por kilo." },
       { titulo: "Un buscador que encuentra", texto: "Con cientos de productos nadie baja hasta el final. Escribe “yerba” y suma las que quiere desde la misma lista." },
       { titulo: "También por WhatsApp", texto: "Si lo activás, el cliente te manda el detalle del pedido a tu WhatsApp con un toque, además de entrar al panel." },
-      { titulo: "Envío en el barrio", texto: "Barrio, manzana y casa, y una referencia para ubicarse. Ponés el costo de envío y el mínimo." },
+      { titulo: "Envío en el barrio", texto: "Barrio, manzana y casa, y una referencia para ubicarse. Ponés el costo de envío, igual para todos o por barrio, y el mínimo." },
     ],
     preguntas: [
       ["¿Cuántos productos puedo tener?", "Está pensado para catálogos de unos 500 productos. Si tenés más, escribinos y lo vemos."],
-      ["¿Lleva el stock?", "Por ahora no descuenta cantidades: marcás agotado lo que se terminó y deja de poder pedirse."],
+      ["¿Lleva el stock?", "Sí, en los productos que elijas. Cada pedido descuenta, el cliente ve cuando quedan pocos y al llegar a cero se muestra agotado. Lo que vendés en el mostrador lo ajustás vos."],
       COMISION,
     ],
   },
@@ -136,13 +136,14 @@ export const RUBROS: readonly Rubro[] = [
     demo: { slug: "demo-celulares", nombre: "Niko Celu" },
     puntos: [
       { titulo: "Los arreglos, con su precio", texto: "Cambio de pantalla, batería o pin de carga. El cliente marca lo que necesita y el presupuesto se suma solo." },
-      { titulo: "“No sé qué tiene” también vale", texto: "Si no sabe cuál es la falla, la describe con sus palabras. Vos revisás el equipo y le pasás el precio." },
+      { titulo: "“No sé qué tiene” también vale", texto: "Si no sabe cuál es la falla, la describe con sus palabras. Vos revisás el equipo, le mandás el presupuesto y lo acepta desde su celular." },
       { titulo: "Un taller ordenado", texto: "Recibido, en reparación, listo y entregado. Cada equipo tiene su código, y sabés cuál falta terminar." },
       { titulo: "“¿Ya está mi celular?”", texto: "El cliente mira el estado en su link de seguimiento, y vos le avisás por WhatsApp con el mensaje ya escrito." },
       { titulo: "Accesorios en el mismo lugar", texto: "Un catálogo con fundas, vidrios y cargadores, para retirar o con envío." },
     ],
     preguntas: [
       ["¿Puedo recibir pedidos de reparación con el local cerrado?", "Sí. Las reparaciones se pueden pedir a cualquier hora y las ves cuando abrís."],
+      ["¿Puedo cobrar el diagnóstico y dar garantía?", "Sí. Ponés el costo de la revisión, que se cobra solo si el cliente no acepta el arreglo, y los días de garantía. El cliente ve hasta qué fecha la tiene."],
       ["¿Puedo retirar el equipo por la casa del cliente?", "Sí. Si tenés activado el envío, el cliente puede pedir que pases a buscarlo."],
       COMISION,
     ],

@@ -43,7 +43,8 @@ export async function cargarProductosParaPedido(
         priceCents: p.priceCents,
         saleUnit: p.saleUnit,
         isOrderable: p.isActive && !p.archivedAt && p.category.isActive && !p.category.archivedAt,
-        isSoldOut: p.isSoldOut,
+        isSoldOut: p.isSoldOut || p.stock === 0,
+        stock: p.stock,
         groups: p.optionGroups.map(({ group }) => ({
           id: group.id,
           name: group.name,

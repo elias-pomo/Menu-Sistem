@@ -36,6 +36,7 @@ async function Contenido() {
           saleUnit: p.saleUnit,
           isActive: p.isActive,
           isSoldOut: p.isSoldOut,
+          stock: p.stock,
           imageUrl: p.imageUrl,
           grupos: p.optionGroups.length,
         })),

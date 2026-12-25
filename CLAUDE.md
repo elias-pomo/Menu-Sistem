@@ -130,13 +130,17 @@ identifica por su `slug` (`/{slug}`).
   `modulos/reparaciones`: tablas `repair*` aparte de los pedidos; estados REQUESTED → RECEIVED → REPAIRING → READY → DELIVERED, sin vuelta atrás. Una
   reparación sin trabajos es "No sé qué tiene": no tiene precio de arreglo. Se puede pedir fuera de horario, no en pausa ni suspendido. El retiro a
   domicilio usa el envío del local (`deliveryEnabled`, `deliveryFeeCents`). `MenuPublico.repairs` es null si el local no repara; con servicio técnico se dice
-  "catálogo" en vez de "menú" (`nombreDeLista`). Estilo Banco (`componentes/menu/banco.tsx`) y demo `demo-celulares`. Faltan: stock por cantidad (etapa 2);
-  diagnóstico con costo, presupuesto por aprobar, garantía de 7 días y métricas del taller (etapa 3).
+  "catálogo" en vez de "menú" (`nombreDeLista`). Estilo Banco (`componentes/menu/banco.tsx`) y demo `demo-celulares`. Faltan: métricas del taller.
+- Mejoras de venta (24/12/2026; migración `20261224220000_zonas_stock_cupones_presupuestos`): envío por barrio (`delivery_zone`,
+  `pedidos/envio.ts`; sin barrios vale el costo único), stock opcional (`product.stock`, null = no se controla; `menu/stock.ts` descuenta con SQL atómico y condicionado, y devuelve al
+  cancelar; por peso, en pasos de 50 g), cupones (`modulos/cupones`; descuentan del subtotal, el mínimo se compara antes y cancelar libera el uso), ticket y cartel QR (`hoja-impresion.tsx`: se imprime solo
+  eso, reglas `@media print` al final de globals.css), "Repetir tu último pedido" (sale del dispositivo) y productos a la vista en la tarjeta. Taller: `reparaciones/presupuesto.ts` (con presupuesto pendiente no
+  avanza; el cliente responde desde el seguimiento con `quotedAt` para no aceptar uno viejo), `diagnosis_fee_cents` y garantía fijada al entregar. Prueba: `tests/e2e/ventas.spec.ts`.
 - Landing "Ecovex Pedidos" en `/` (dic. 2026, `componentes/landing`, `landing.css` con todo bajo `.lp`): $ 30.000 por mes para todos los rubros, primer
   mes gratis; WhatsApp en `contacto.ts`. Parte 1 hecha: el viaje de un pedido, un escenario sticky con una sola línea de tiempo de GSAP atada al scroll
   (`coreografia.ts`; los tiempos son unidades de esa línea). Los ingredientes son fotos generadas con IA y recortadas (`public/landing`), en planos que miran
   de frente dentro de una escena de three.js (`hamburguesa.ts`); la cajita es 3D por código y las fotos del celular salen de ahí. Las piezas de interfaz (`escenografia.tsx`) son decorado con aria-hidden y se buscan por `data-v`. Sin JS o
-  con animaciones reducidas el CSS muestra las escenas quietas, en lista. Precio (`precio.tsx`, `impresion.ts`): el abono se imprime como una comanda, con soporte y funciones a medida incluidas. Parte 2 hecha: `dueno.tsx` y `amanecer.ts` (la ruta se endereza, amanece y pasa a ser el gráfico de horas;
+  con animaciones reducidas el CSS muestra las escenas quietas, en lista. Precio (`precio.tsx`, `impresion.ts`): el abono se imprime como una comanda, con soporte y ajustes chicos incluidos (los desarrollos nuevos se presupuestan aparte). Parte 2 hecha: `dueno.tsx` y `amanecer.ts` (la ruta se endereza, amanece y pasa a ser el gráfico de horas;
   el panel cambia agotado, precio y pausa y el celular lo refleja; después toma la cara de cada demo, piezas por `data-d`) y `preguntas.tsx`. La sección muestra cinco locales (`DEMOS` en `dueno.tsx`: Fugazza, Hawken's,
   Alma, Ada y Niko Celu). Sus capturas (`public/landing/demos`) salen de `node scripts/capturas-landing.cjs`: si cambia un estilo, rehacerlas. Está en producción desde el 24/12/2026.
 - Manual de uso (dic. 2026): `/ayuda` (negocio) y `/ayuda/clientes`, estáticas, con el marco de `componentes/ayuda` y los colores de `.lp`. Se enlaza desde
@@ -177,7 +181,7 @@ identifica por su `slug` (`/{slug}`).
 - `src/app/api/v1`: rutas finas (validar con Zod, llamar al servicio, responder). Sin reglas de negocio.
 - `src/modulos/*`: reglas de negocio. Un módulo importa de otro por su `index.ts`. Excepción: los archivos
   puros que también usa el navegador (`pedidos/calculo`, `pedidos/estados`, `autenticacion/permisos`,
-  `negocio/horarios`, `negocio/alcance`, `reparaciones/estados`, `reparaciones/equipos`, `reparaciones/mensajes`, `menu/estilos`, `menu/planilla`, `pedidos/motivos`, `pedidos/peso`, `pedidos/direccion`, `plataforma/abono`, `plataforma/slug`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
+  `negocio/horarios`, `negocio/alcance`, `reparaciones/estados`, `reparaciones/equipos`, `reparaciones/mensajes`, `menu/estilos`, `menu/planilla`, `pedidos/motivos`, `pedidos/peso`, `pedidos/direccion`, `pedidos/envio`, `cupones/calculo`, `plataforma/abono`, `plataforma/slug`) se pueden importar directo, porque el `index.ts` arrastra `server-only`.
 - **Multi-negocio:** los repositorios exigen un `NegocioId` (tipo con marca, `negocio/alcance.ts`). Solo sale de la
   sesión (`validarSesion`) o del slug resuelto en el servidor (`obtenerNegocioPorSlug`). Nunca del cuerpo de la solicitud.
   Consultas por ID: siempre con `businessId` en el WHERE; si no coincide, 404 (no 403).

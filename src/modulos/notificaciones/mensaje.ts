@@ -47,6 +47,15 @@ export function mensajeReparacionNueva(r: AvisoReparacion): MensajePush {
   };
 }
 
+export type AvisoRespuesta = { code: string; equipo: string; aprobado: boolean };
+
+export const mensajeRespuestaPresupuesto = (r: AvisoRespuesta): MensajePush => ({
+  title: `${r.aprobado ? "Aceptaron" : "No aceptaron"} el presupuesto ${r.code}`,
+  body: `${r.equipo.trim().slice(0, 60)} · ${r.aprobado ? "Ya podés repararlo" : "Mirá cómo sigue en el Taller"}`,
+  tag: `reparacion-${r.code}`,
+  url: "/admin/reparaciones",
+});
+
 /** Aviso que el usuario se manda a sí mismo desde el panel para comprobar que le llegan. */
 export function mensajePrueba(): MensajePush {
   return { title: "Avisos activados", body: "Así te va a llegar cada pedido nuevo.", tag: "prueba", url: "/admin" };

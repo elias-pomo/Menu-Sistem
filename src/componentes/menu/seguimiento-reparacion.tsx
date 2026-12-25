@@ -9,6 +9,7 @@ import type { SeguimientoReparacion as Datos } from "@/modulos/reparaciones";
 import { nombreEquipo } from "@/modulos/reparaciones/equipos";
 import { EQUIPO, estaActiva, ETIQUETA_REPARACION, PASOS_REPARACION } from "@/modulos/reparaciones/estados";
 import { MarcoMenu } from "./marco";
+import { PresupuestoCliente } from "./presupuesto-cliente";
 
 /** Una reparación lleva horas o días: alcanza con mirar cada minuto y al volver a la pestaña. */
 const INTERVALO_MS = 60_000;
@@ -65,6 +66,8 @@ export function SeguimientoReparacion({ slug, token, inicial, color, estilo }: {
         </section>
         {r.status === "REQUESTED" && <p className="mt-3 text-[15px] text-tinta-suave">Guardá este link para ver cómo va. Al entregar el equipo, decí el código.</p>}
 
+        <PresupuestoCliente key={r.quote?.quotedAt} slug={slug} token={token} reparacion={r} onCambio={setReparacion} />
+
         {r.status !== "CANCELLED" && (
           <ol className="mt-8 flex flex-col" aria-label="Estado de la reparación">
             {PASOS_REPARACION.map((paso, i) => {
@@ -84,13 +87,13 @@ export function SeguimientoReparacion({ slug, token, inicial, color, estilo }: {
           </ol>
         )}
 
-        <section className="mt-8 rounded-tarjeta border border-linea bg-superficie p-5">
-          <h2 className="titulo text-[1.35rem]">Presupuesto estimado</h2>
+        {!r.quote && <section className="mt-8 rounded-tarjeta border border-linea bg-superficie p-5">
+          <h2 className="titulo text-[1.35rem]">{r.quoteStatus === "APPROVED" ? "Presupuesto aceptado" : r.quoteStatus === "REJECTED" || !activa ? "Detalle" : "Presupuesto estimado"}</h2>
           <dl className="mt-3 text-[16px]">
             {r.items.map((i, n) => (
               <Renglon key={n} nombre={i.name} valor={formatearPesos(i.priceCents)} />
             ))}
-            {r.items.length === 0 && <Renglon nombre="Revisión del equipo" valor="A confirmar" />}
+            {r.items.length === 0 && <Renglon nombre="Revisión del equipo" valor={r.diagnosisFeeCents ? formatearPesos(r.diagnosisFeeCents) : "A confirmar"} />}
             {r.intake === "HOME_PICKUP" && <Renglon nombre="Retiro a domicilio" valor={r.pickupFeeCents ? formatearPesos(r.pickupFeeCents) : "Sin cargo"} />}
             {r.items.length > 0 && (
               <div className="flex justify-between gap-4 pt-3 text-[18px] font-semibold">
@@ -99,8 +102,19 @@ export function SeguimientoReparacion({ slug, token, inicial, color, estilo }: {
               </div>
             )}
           </dl>
-          <p className="mt-3 text-[14px] text-tinta-suave">{r.items.length ? "Si al revisarlo hace falta otro arreglo, el local te consulta antes." : "El local te pasa el precio antes de reparar."}</p>
-        </section>
+          {activa && r.quoteStatus !== "REJECTED" && (
+            <p className="mt-3 text-[14px] text-tinta-suave">
+              {r.items.length
+                ? "Si al revisarlo hace falta otro arreglo, el local te consulta antes."
+                : `El local te pasa el precio acá antes de reparar.${r.diagnosisFeeCents ? " Si hacés el arreglo, el diagnóstico no se cobra." : ""}`}
+            </p>
+          )}
+          {r.warrantyUntil ? (
+            <p className="mt-3 text-[15px] font-medium">Garantía hasta el {r.warrantyUntil.split("-").reverse().join("/")}.</p>
+          ) : (
+            activa && r.quoteStatus !== "REJECTED" && r.warrantyDays > 0 && <p className="mt-1 text-[14px] text-tinta-suave">Garantía: {r.warrantyDays} días desde la entrega.</p>
+          )}
+        </section>}
 
         {r.intake === "DROP_OFF" && r.negocio.address && activa && (
           <p className="mt-4 text-[15px]">

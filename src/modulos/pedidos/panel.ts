@@ -39,6 +39,8 @@ export function pedidoParaPanel(p: PedidoConDetalle) {
     cashChangeForCents: p.cashChangeForCents,
     subtotalCents: p.subtotalCents,
     deliveryFeeCents: p.deliveryFeeCents,
+    discountCents: p.discountCents,
+    couponCode: p.couponCode,
     totalCents: p.totalCents,
     estimatedMinutes: p.estimatedMinutes,
     paidAt: p.paidAt?.toISOString() ?? null,

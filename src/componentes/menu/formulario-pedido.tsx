@@ -7,9 +7,14 @@ import { useRef, useState } from "react";
 import { useHidratado } from "@/componentes/use-hidratado";
 import { formatearPesos, pesosACentavos } from "@/lib/dinero";
 import type { MenuPublico } from "@/modulos/menu/tipos";
+import { descuentoDe, type CuponAplicable } from "@/modulos/cupones/calculo";
 import type { CambioMenu } from "@/modulos/pedidos/calculo";
-import { evaluarCarrito, quitarItem, type Carrito } from "./carrito";
-import { guardarContactoDelPedido, guardarDatosCliente, leerDatosCliente, type DatosCliente } from "./datos-cliente";
+import { buscarZona, textoEnvio } from "@/modulos/pedidos/envio";
+import { textoCantidad } from "@/modulos/pedidos/peso";
+import { CampoBarrio } from "./campo-barrio";
+import { CampoCupon } from "./campo-cupon";
+import { cambiarCantidad, evaluarCarrito, quitarItem, type Carrito } from "./carrito";
+import { guardarContactoDelPedido, guardarDatosCliente, guardarItemsDelPedido, leerDatosCliente, type DatosCliente } from "./datos-cliente";
 import { useApertura } from "./estado-apertura";
 import { BarraSuperior, BOTON_PRINCIPAL } from "./carrito-vista";
 import { MarcoMenu } from "./marco";
@@ -69,13 +74,20 @@ function Formulario({ menu }: { menu: MenuPublico }) {
   const [nota, setNota] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<ErrorApi | null>(null);
+  const [codigo, setCodigo] = useState("");
+  const [cupon, setCupon] = useState<CuponAplicable | null>(null);
+  const [errorCupon, setErrorCupon] = useState<string | undefined>();
   const [cambios, setCambios] = useState<CambioMenu[] | null>(null);
   // Un id por intento de envío: el doble toque o un reintento no crean dos pedidos (RF-014).
   const solicitud = useRef(crypto.randomUUID());
 
   const resumen = evaluarCarrito(menu, carrito);
-  const envio = entrega === "DELIVERY" ? negocio.deliveryFeeCents : 0;
-  const total = resumen.subtotalCents + envio;
+  const zonas = negocio.deliveryZones;
+  const zona = buscarZona(zonas, { neighborhood: datos.neighborhood });
+  const faltaZona = entrega === "DELIVERY" && zonas.length > 0 && !zona;
+  const envio = entrega === "DELIVERY" ? (zonas.length ? (zona?.feeCents ?? 0) : negocio.deliveryFeeCents) : 0;
+  const descuento = cupon ? descuentoDe(cupon, resumen.subtotalCents) : 0;
+  const total = resumen.subtotalCents - descuento + envio;
   const campos = error?.fields ?? {};
   const cambiar = (campo: keyof DatosCliente) => (e: React.ChangeEvent<HTMLInputElement>) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
 
@@ -102,10 +114,12 @@ function Formulario({ menu }: { menu: MenuPublico }) {
       customer: { name: datos.name, phone: datos.phone },
       address:
         entrega === "DELIVERY"
-          ? { neighborhood: datos.neighborhood, street: datos.street, reference: datos.reference || null }
+          ? { zoneId: zona?.id ?? null, neighborhood: zona?.name ?? datos.neighborhood, street: datos.street, reference: datos.reference || null }
           : null,
       payment: { method: pago, changeFor: efectivo && pagoCon ? pesosACentavos(pagoCon) : null },
       note: nota || null,
+      // También si lo escribió y no tocó "Aplicar".
+      couponCode: negocio.hasCoupons ? (cupon?.code ?? (codigo.trim() || null)) : null,
       items: carritoAEnviar.items.map((i) => ({ productId: i.productId, quantity: i.quantity, optionIds: i.optionIds, note: i.note, expectedUnitCents: i.unitCents })),
     };
     try {
@@ -119,6 +133,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
           note: nota,
           changeForCents: cuerpo.payment.changeFor,
         });
+        guardarItemsDelPedido(negocio.slug, carritoAEnviar.items);
         guardar(() => ({ menuVersion: negocio.menuVersion, items: [] }));
         router.replace(`/${negocio.slug}/pedido/${datosRespuesta.order.token}`);
         return;
@@ -128,6 +143,10 @@ function Formulario({ menu }: { menu: MenuPublico }) {
       solicitud.current = crypto.randomUUID();
       if (e.code === "MENU_CHANGED") setCambios((e.details ?? []) as CambioMenu[]);
       else setError(e);
+      if (e.code === "COUPON_INVALID") {
+        setCupon(null);
+        setErrorCupon(e.message);
+      }
     } catch {
       // Sin conexión no se sabe si llegó: se reintenta con el mismo id, así no se duplica.
       setError({ code: "NETWORK", message: "No hay conexión. Revisá tu internet y volvé a tocar Confirmar." });
@@ -135,13 +154,20 @@ function Formulario({ menu }: { menu: MenuPublico }) {
     setEnviando(false);
   }
 
-  /** Acepta los cambios del 409: quita lo que ya no está y actualiza precios. */
+  /** Acepta los cambios del 409: quita lo que ya no está, baja cantidades y actualiza precios. */
   function aceptarCambios() {
     if (!cambios) return;
     let nuevo = carrito;
     for (const c of cambios) {
       if (c.change === "PRICE") {
         nuevo = { ...nuevo, items: nuevo.items.map((i) => (i.productId === c.productId ? { ...i, unitCents: c.newCents } : i)) };
+      } else if (c.change === "STOCK") {
+        let quedan = c.available;
+        for (const i of nuevo.items.filter((x) => x.productId === c.productId)) {
+          const cantidad = Math.min(i.quantity, quedan);
+          quedan -= cantidad;
+          nuevo = cambiarCantidad(nuevo, i.key, cantidad, cantidad);
+        }
       } else {
         for (const i of nuevo.items.filter((x) => x.productId === c.productId)) nuevo = quitarItem(nuevo, i.key);
       }
@@ -152,7 +178,8 @@ function Formulario({ menu }: { menu: MenuPublico }) {
     router.refresh();
   }
 
-  const nombreDe = (productId: string) => menu.categories.flatMap((c) => c.products).find((p) => p.id === productId)?.name ?? "Un producto";
+  const productoDe = (productId: string) => menu.categories.flatMap((c) => c.products).find((p) => p.id === productId);
+  const nombreDe = (productId: string) => productoDe(productId)?.name ?? "Un producto";
   const campo =
     "mt-1.5 h-12 w-full rounded-tarjeta border border-linea bg-superficie px-4 text-tinta outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-tinta-suave/70 focus:border-acento focus:ring-4 focus:ring-acento/15";
   const errorDe = (clave: string) =>
@@ -197,7 +224,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
               {(
                 [
                   ["PICKUP", "Retiro", "En el local", Store],
-                  ["DELIVERY", "Delivery", negocio.deliveryFeeCents ? `+ ${formatearPesos(negocio.deliveryFeeCents)}` : "Envío gratis", Bike],
+                  ["DELIVERY", "Delivery", zona && envio ? `+ ${formatearPesos(envio)}` : textoEnvio(negocio), Bike],
                 ] as const
               ).map(([valor, texto, detalle, Icono]) => (
                 <label key={valor} className="relative flex min-h-14 cursor-pointer items-center justify-center gap-2.5 px-3 py-2 text-[15px]">
@@ -246,18 +273,18 @@ function Formulario({ menu }: { menu: MenuPublico }) {
         {entrega === "DELIVERY" && (
           <fieldset className="flex flex-col gap-4">
             <legend className={LEYENDA}>¿A dónde lo llevamos?</legend>
-            <label className="block">
-              <span className="text-[14px] font-medium text-tinta">Barrio</span>
-              <input
-                value={datos.neighborhood}
-                onChange={cambiar("neighborhood")}
-                autoComplete="address-level3"
-                maxLength={60}
+            <div>
+              <CampoBarrio
+                zonas={zonas}
+                barrio={datos.neighborhood}
+                onCambiar={(neighborhood) => setDatos((d) => ({ ...d, neighborhood }))}
+                whatsapp={negocio.whatsappE164}
                 className={campo}
-                aria-describedby={campos["address.neighborhood"] ? "error-address.neighborhood" : undefined}
+                invalido={!!campos["address.neighborhood"]}
+                idError="error-address.neighborhood"
               />
               {errorDe("address.neighborhood")}
-            </label>
+            </div>
             <label className="block">
               <span className="text-[14px] font-medium text-tinta">Dirección</span>
               <input
@@ -312,6 +339,20 @@ function Formulario({ menu }: { menu: MenuPublico }) {
           {errorDe("note")}
         </label>
 
+        {negocio.hasCoupons && (
+          <CampoCupon
+            slug={negocio.slug}
+            subtotalCents={resumen.subtotalCents}
+            codigo={codigo}
+            onCodigo={setCodigo}
+            aplicado={cupon}
+            onAplicado={setCupon}
+            error={errorCupon}
+            onError={setErrorCupon}
+            className={campo}
+          />
+        )}
+
         <dl className="space-y-2 rounded-tarjeta border border-linea bg-superficie p-4 text-[15px]">
           <div className="flex justify-between">
             <dt className="text-tinta-suave">
@@ -319,10 +360,16 @@ function Formulario({ menu }: { menu: MenuPublico }) {
             </dt>
             <dd className="tabular-nums">{formatearPesos(resumen.subtotalCents)}</dd>
           </div>
+          {cupon && (
+            <div className="flex justify-between">
+              <dt className="text-tinta-suave">Cupón {cupon.code}</dt>
+              <dd className="tabular-nums">−{formatearPesos(descuento)}</dd>
+            </div>
+          )}
           {entrega === "DELIVERY" && (
             <div className="flex justify-between">
               <dt className="text-tinta-suave">Envío</dt>
-              <dd className="tabular-nums">{envio ? formatearPesos(envio) : "Gratis"}</dd>
+              <dd className="tabular-nums">{faltaZona ? "Elegí tu barrio" : envio ? formatearPesos(envio) : "Gratis"}</dd>
             </div>
           )}
           <div className="flex justify-between border-t border-linea pt-3 text-[17px] font-semibold">
@@ -364,6 +411,8 @@ function Formulario({ menu }: { menu: MenuPublico }) {
                   <span className="font-medium">{nombreDe(c.productId)}</span>:{" "}
                   {c.change === "PRICE"
                     ? `antes ${formatearPesos(c.oldCents)}, ahora ${formatearPesos(c.newCents)} c/u`
+                    : c.change === "STOCK"
+                      ? `quedan ${textoCantidad(c.available, productoDe(c.productId)?.saleUnit ?? "UNIT")}, ajustamos la cantidad`
                     : c.change === "SOLD_OUT"
                       ? "se agotó, lo sacamos del pedido"
                       : c.change === "OPTION_UNAVAILABLE"

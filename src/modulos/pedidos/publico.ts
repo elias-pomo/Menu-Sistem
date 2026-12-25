@@ -5,9 +5,12 @@ import { formatearPesos } from "@/lib/dinero";
 import { AppError, noEncontrado } from "@/lib/errores";
 import { registrarEventos, superaLimite } from "@/lib/limite-uso";
 import { FORMATO_TOKEN_PUBLICO, generarCodigoCorto, generarTokenPublico } from "@/lib/tokens";
-import { cargarProductosParaPedido } from "@/modulos/menu";
+import { usarCupon, validarCuponDelCliente } from "@/modulos/cupones";
+import { descuentoDe } from "@/modulos/cupones/calculo";
+import { cargarProductosParaPedido, descontarStock, invalidarMenu } from "@/modulos/menu";
 import { estadoApertura, fechaDeNegocio, MENSAJE_SUSPENDIDO, obtenerNegocioPorSlug, type NegocioId } from "@/modulos/negocio";
-import { calcularPedido } from "./calculo";
+import { calcularPedido, cantidadPorProducto } from "./calculo";
+import { buscarZona } from "./envio";
 import type { PedidoNuevoDatos } from "./esquemas";
 import { textoParaCliente } from "./estados";
 import { insertarPedido } from "./repositorio";
@@ -35,6 +38,7 @@ export type PedidoCreado = {
   status: string;
   subtotalCents: number;
   deliveryFeeCents: number;
+  discountCents: number;
   totalCents: number;
   createdAt: string;
 };
@@ -45,6 +49,7 @@ const resumen = (p: {
   status: string;
   subtotalCents: number;
   deliveryFeeCents: number;
+  discountCents: number;
   totalCents: number;
   createdAt: Date;
 }): PedidoCreado => ({
@@ -53,6 +58,7 @@ const resumen = (p: {
   status: p.status,
   subtotalCents: p.subtotalCents,
   deliveryFeeCents: p.deliveryFeeCents,
+  discountCents: p.discountCents,
   totalCents: p.totalCents,
   createdAt: p.createdAt.toISOString(),
 });
@@ -61,7 +67,23 @@ async function pedidoPorSolicitud(businessId: NegocioId, clientRequestId: string
   return db.order.findUnique({ where: { businessId_clientRequestId: { businessId, clientRequestId } } });
 }
 
-export async function crearPedido(params: {
+/**
+ * Crear un pedido. Con dos envíos iguales a la vez, el segundo puede encontrar que el primero se llevó la
+ * última unidad o el último uso del cupón: no es un error, el pedido ya está hecho.
+ */
+export async function crearPedido(params: Parameters<typeof intentarCrear>[0]) {
+  try {
+    return await intentarCrear(params);
+  } catch (error) {
+    if (!(error instanceof AppError) || (error.code !== "MENU_CHANGED" && error.code !== "COUPON_INVALID")) throw error;
+    const negocio = await obtenerNegocioPorSlug(params.slug);
+    const hecho = negocio && (await pedidoPorSolicitud(negocio.id, params.datos.clientRequestId));
+    if (!hecho) throw error;
+    return { pedido: resumen(hecho), repetido: true, businessId: negocio.id };
+  }
+}
+
+async function intentarCrear(params: {
   slug: string;
   datos: PedidoNuevoDatos;
   ip: string | null;
@@ -105,7 +127,15 @@ export async function crearPedido(params: {
     businessId,
     datos.items.map((i) => i.productId),
   );
-  const calculo = calcularPedido({ fulfillment: datos.fulfillment, paymentMethod: datos.payment.method, items: datos.items }, productos, negocio);
+  // Con envío por zona, el barrio y el costo salen de la lista del local, no de lo que mandó el navegador.
+  const zona = datos.address ? buscarZona(negocio.deliveryZones, { zoneId: datos.address.zoneId, neighborhood: datos.address.neighborhood }) : null;
+  if (datos.fulfillment === "DELIVERY" && negocio.deliveryEnabled && negocio.deliveryZones.length > 0 && !zona) {
+    throw new AppError("VALIDATION_ERROR", "Revisá la dirección.", { fields: { "address.neighborhood": "Elegí tu barrio de la lista." } });
+  }
+  const calculo = calcularPedido({ fulfillment: datos.fulfillment, paymentMethod: datos.payment.method, items: datos.items }, productos, {
+    ...negocio,
+    deliveryFeeCents: zona?.feeCents ?? negocio.deliveryFeeCents,
+  });
   if (!calculo.ok) {
     switch (calculo.code) {
       case "VALIDATION_ERROR":
@@ -123,19 +153,30 @@ export async function crearPedido(params: {
     }
   }
 
+  const cupon = datos.couponCode
+    ? await validarCuponDelCliente({ businessId, timezone: negocio.timezone, code: datos.couponCode, subtotalCents: calculo.subtotalCents, ahora, customerPhone: telefono, ip: params.ip })
+    : null;
+  const discountCents = cupon ? descuentoDe(cupon, calculo.subtotalCents) : 0;
+  const totalCents = calculo.totalCents - discountCents;
+
   const efectivo = datos.payment.method === "CASH";
   const pagoCon = efectivo ? (datos.payment.changeFor ?? null) : null;
-  if (pagoCon !== null && pagoCon < calculo.totalCents) {
-    throw new AppError("VALIDATION_ERROR", "Revisá el pago.", { fields: { "payment.changeFor": `Tiene que ser al menos ${formatearPesos(calculo.totalCents)}.` } });
+  if (pagoCon !== null && pagoCon < totalCents) {
+    throw new AppError("VALIDATION_ERROR", "Revisá el pago.", { fields: { "payment.changeFor": `Tiene que ser al menos ${formatearPesos(totalCents)}.` } });
   }
 
   const businessDate = new Date(`${fechaDeNegocio(ahora, negocio.timezone)}T00:00:00Z`);
   const status = negocio.autoConfirm ? "CONFIRMED" : "PENDING";
 
+  // Solo los productos con stock controlado; el resto no se toca.
+  const aDescontar = new Map([...cantidadPorProducto(calculo.lines)].filter(([id]) => (productos.get(id)?.stock ?? null) !== null));
+
   for (let intento = 1; ; intento++) {
     try {
-      const pedido = await db.$transaction((tx) =>
-        insertarPedido(tx, businessId, {
+      const pedido = await db.$transaction(async (tx) => {
+        const conStockDescontado = await descontarStock(tx, businessId, aDescontar);
+        if (cupon) await usarCupon(tx, businessId, cupon, telefono);
+        return insertarPedido(tx, businessId, {
           businessDate,
           publicCode: generarCodigoCorto(),
           publicToken: generarTokenPublico(),
@@ -144,17 +185,23 @@ export async function crearPedido(params: {
           fulfillment: datos.fulfillment,
           customerName: datos.customer.name,
           customerPhone: telefono,
-          address: datos.fulfillment === "DELIVERY" && datos.address ? datos.address : undefined,
+          address: datos.fulfillment === "DELIVERY" && datos.address ? { ...datos.address, neighborhood: zona?.name ?? datos.address.neighborhood } : undefined,
           note: datos.note,
           paymentMethod: datos.payment.method,
           cashChangeForCents: pagoCon,
           lines: calculo.lines,
           subtotalCents: calculo.subtotalCents,
           deliveryFeeCents: calculo.deliveryFeeCents,
-          totalCents: calculo.totalCents,
+          discountCents,
+          couponCode: cupon?.code ?? null,
+          couponId: cupon?.id ?? null,
+          totalCents,
+          conStockDescontado,
           createdAt: ahora,
-        }),
-      );
+        });
+      });
+      // El menú muestra lo que queda.
+      if (aDescontar.size) invalidarMenu(params.slug);
       if (claveIp) await registrarEventos([claveIp], ahora);
       return { pedido: resumen(pedido), repetido: false, businessId };
     } catch (error) {
@@ -214,6 +261,8 @@ async function buscarSeguimiento(slug: string, token: string) {
     })),
     subtotalCents: pedido.subtotalCents,
     deliveryFeeCents: pedido.deliveryFeeCents,
+    discountCents: pedido.discountCents,
+    couponCode: pedido.couponCode,
     totalCents: pedido.totalCents,
     createdAt: pedido.createdAt.toISOString(),
     confirmedAt: pedido.confirmedAt?.toISOString() ?? null,

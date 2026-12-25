@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/bd";
 import { formatearPesos } from "@/lib/dinero";
-import { precioPorKilo } from "@/modulos/pedidos/peso";
+import { precioPorKilo, textoPeso } from "@/modulos/pedidos/peso";
 import { AppError } from "@/lib/errores";
 import { puede } from "@/modulos/autenticacion/permisos";
 import type { UsuarioSesion } from "@/modulos/autenticacion";
@@ -39,9 +39,17 @@ const ETIQUETAS: Record<string, string> = {
   "order.cancelled": "Canceló el pedido",
   "order.status_reverted": "Volvió atrás el estado del pedido",
   "repair.cancelled": "Canceló la reparación",
+  "repair.quoted": "Mandó el presupuesto de la reparación",
+  "repair.quote_approved": "Presupuesto aceptado de la reparación",
+  "repair.quote_rejected": "Presupuesto rechazado de la reparación",
   "repair_service.created": "Creó el trabajo de taller",
   "repair_service.updated": "Editó el trabajo de taller",
   "repair_service.archived": "Archivó el trabajo de taller",
+  "product.stock_changed": "Cambió el stock de",
+  "coupon.created": "Creó el cupón",
+  "coupon.activated": "Activó el cupón",
+  "coupon.deactivated": "Desactivó el cupón",
+  "coupon.archived": "Borró el cupón",
   "settings.business_updated": "Editó los datos del local",
   "settings.hours_updated": "Cambió los horarios",
   "settings.delivery_payments_updated": "Cambió envío y pagos",
@@ -75,13 +83,17 @@ export function describirRegistro(r: Registro, nombres: Map<string, string>): st
   const despues = objeto(r.after);
   const etiqueta = ETIQUETAS[r.action] ?? r.action;
   const nombre = (despues.name ?? antes.name ?? (r.entityId && nombres.get(r.entityId))) as string | undefined;
-  const conNombre = ["user.", "support.password_reset", "product.", "category.", "option_group.", "order.", "repair.", "repair_service."].some((prefijo) => r.action.startsWith(prefijo));
+  const conNombre = ["user.", "support.password_reset", "product.", "category.", "option_group.", "order.", "repair.", "repair_service.", "coupon."].some((prefijo) => r.action.startsWith(prefijo));
   let texto = conNombre ? `${etiqueta}${nombre ? ` ${nombre}` : ""}` : etiqueta;
   if (r.action === "product.price_changed" && typeof antes.priceCents === "number" && typeof despues.priceCents === "number") {
     texto += `: ${precioDe(antes)} → ${precioDe(despues)}`;
   }
   if (r.action === "menu.imported") texto += `: ${Number(despues.nuevos) || 0} nuevos, ${Number(despues.actualizados) || 0} actualizados`;
   if (r.action === "product.sold_out_changed") texto += despues.isSoldOut ? ": agotado" : ": disponible";
+  if (r.action === "product.stock_changed") {
+    const cantidad = (v: unknown) => (typeof v !== "number" ? "sin control" : despues.saleUnit === "WEIGHT" ? textoPeso(v) : String(v));
+    texto += `: ${cantidad(antes.stock)} → ${cantidad(despues.stock)}`;
+  }
   if (r.action === "product.visibility_changed") texto += despues.isActive ? ": visible" : ": oculto";
   if ((r.action === "user.role_changed" || r.action === "user.created") && typeof despues.role === "string") texto += ` (${ROL[despues.role] ?? despues.role})`;
   if (r.action === "settings.orders_paused" && typeof despues.pauseMessage === "string") texto += `: “${despues.pauseMessage}”`;
@@ -126,7 +138,7 @@ export async function listarHistorial(sesion: UsuarioSesion, cursor: string | nu
     entries: pagina.map((f) => ({
       id: f.id,
       createdAt: f.createdAt.toISOString(),
-      user: f.userId ? (nombres.get(f.userId) ?? "Usuario eliminado") : f.action.startsWith("support.") ? "Soporte" : "Sistema",
+      user: f.userId ? (nombres.get(f.userId) ?? "Usuario eliminado") : f.action.startsWith("support.") ? "Soporte" : f.action.startsWith("repair.quote_") ? "Cliente" : "Sistema",
       description: describirRegistro(f, nombres),
     })),
     nextCursor: filas.length > POR_PAGINA && ultima ? `${ultima.createdAt.toISOString()}_${ultima.id}` : null,

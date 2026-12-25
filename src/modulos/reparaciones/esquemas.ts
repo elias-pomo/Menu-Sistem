@@ -72,6 +72,22 @@ export const CancelacionReparacion = z
   })
   .strict();
 
+const NOMBRE_TRABAJO_MAX = 80;
+export const PresupuestoNuevo = z
+  .object({
+    expectedStatus: z.enum(ESTADOS_REPARACION),
+    items: z
+      .array(z.object({ name: texto(NOMBRE_TRABAJO_MAX, "Falta el trabajo."), priceCents: z.number({ error: "Ingresá un precio." }).int().min(0, "El precio no puede ser negativo.").max(MAX_PRECIO, "El precio máximo es $ 2.000.000.") }).strict())
+      .min(1, "Agregá al menos un trabajo.")
+      .max(MAXIMO_TRABAJOS, `Hasta ${MAXIMO_TRABAJOS} trabajos.`),
+    note: opcional(300),
+  })
+  .strict();
+export type PresupuestoNuevoDatos = z.infer<typeof PresupuestoNuevo>;
+
+/** `quotedAt` dice a qué presupuesto se responde: si el local mandó otro mientras tanto, se rechaza. */
+export const RespuestaPresupuesto = z.object({ approve: z.boolean(), quotedAt: z.iso.datetime() }).strict();
+
 const nombreTrabajo = texto(80, "Falta el nombre del trabajo.");
 const precioTrabajo = z.number({ error: "Ingresá un precio." }).int().min(0, "El precio no puede ser negativo.").max(MAX_PRECIO, "El precio máximo es $ 2.000.000.");
 

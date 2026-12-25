@@ -1,8 +1,8 @@
 import { Bike, MapPin, Store } from "lucide-react";
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-import { formatearPesos } from "@/lib/dinero";
 import type { NegocioPublico } from "@/modulos/menu/tipos";
+import { textoEnvio } from "@/modulos/pedidos/envio";
 import { EstadoApertura } from "./estado-apertura";
 
 /** Encabezado del estilo Banco: el paño de trabajo con un celular abierto por capas. */
@@ -23,7 +23,7 @@ export function HeroBanco({ negocio, repara }: { negocio: NegocioPublico; repara
         </li>
         <li className="flex items-center gap-2">
           {negocio.deliveryEnabled ? <Bike className="size-4 shrink-0" aria-hidden /> : <Store className="size-4 shrink-0" aria-hidden />}
-          {negocio.deliveryEnabled ? (negocio.deliveryFeeCents ? `Envío ${formatearPesos(negocio.deliveryFeeCents)}` : "Envío gratis") : "Retiro en el local"}
+          {negocio.deliveryEnabled ? textoEnvio(negocio) : "Retiro en el local"}
         </li>
         {negocio.address && (
           <li className="flex items-center gap-2">

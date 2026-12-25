@@ -7,17 +7,23 @@ import { useState, useTransition } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import { useHidratado } from "@/componentes/use-hidratado";
 import { clavePlanilla } from "@/modulos/menu/planilla";
-import { precioDeLista, type UnidadVenta } from "@/modulos/pedidos/peso";
+import { escribirStock, leerStock, precioDeLista, textoPeso, type UnidadVenta } from "@/modulos/pedidos/peso";
+import { STOCK_BAJO } from "@/modulos/menu/tipos";
 import { ErrorApi, llamarApi } from "./api";
 import { FotoProducto } from "./foto-producto";
 import { SubirFoto } from "./subir-foto";
 
-type ProductoFila = { id: string; name: string; code: string | null; priceCents: number; saleUnit: UnidadVenta; isActive: boolean; isSoldOut: boolean; imageUrl: string | null; grupos: number };
+type ProductoFila = { id: string; name: string; code: string | null; priceCents: number; saleUnit: UnidadVenta; isActive: boolean; isSoldOut: boolean; stock: number | null; imageUrl: string | null; grupos: number };
 type CategoriaFila = { id: string; name: string; imageUrl: string | null; isActive: boolean; products: ProductoFila[] };
 
 /** Con más productos que esto aparece el buscador, y las categorías arrancan plegadas. */
 const MUCHOS = 40;
 const MAX_RESULTADOS = 50;
+/** Productos que se nombran en el aviso de reposición. */
+const MAX_AVISO = 8;
+
+const textoStock = (p: ProductoFila) => (p.stock === null ? "" : p.stock === 0 ? "sin stock" : p.saleUnit === "WEIGHT" ? textoPeso(p.stock) : String(p.stock));
+const quedaPoco = (p: ProductoFila) => p.stock !== null && p.stock <= STOCK_BAJO[p.saleUnit];
 
 /** Menú en el panel (RF-030 a RF-032): agotado y visible en un toque; el resto, solo encargado o dueño. */
 export function AdminMenu({ titulo, categorias, grupos, puedeEditar }: { titulo: string; categorias: CategoriaFila[]; grupos: { id: string; name: string }[]; puedeEditar: boolean }) {
@@ -28,6 +34,7 @@ export function AdminMenu({ titulo, categorias, grupos, puedeEditar }: { titulo:
   const hidratado = useHidratado();
   const total = categorias.reduce((s, c) => s + c.products.length, 0);
   const muchos = total > MUCHOS;
+  const porTerminarse = categorias.flatMap((c) => (c.isActive ? c.products.filter((p) => p.isActive && !p.isSoldOut && quedaPoco(p)) : [])).sort((a, b) => a.stock! - b.stock!);
   const [consulta, setConsulta] = useState("");
   const [conFoto, setConFoto] = useState<string | null>(null);
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set());
@@ -95,6 +102,13 @@ export function AdminMenu({ titulo, categorias, grupos, puedeEditar }: { titulo:
       {error && (
         <p role="alert" className="mt-3 rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
+        </p>
+      )}
+
+      {porTerminarse.length > 0 && (
+        <p className="mt-3 rounded-tarjeta bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <strong>Para reponer:</strong> {porTerminarse.slice(0, MAX_AVISO).map((p) => `${p.name} (${textoStock(p)})`).join(", ")}
+          {porTerminarse.length > MAX_AVISO && ` y ${porTerminarse.length - MAX_AVISO} más`}.
         </p>
       )}
 
@@ -278,6 +292,15 @@ function FilaProducto({
   accion: (llamada: () => Promise<unknown>) => void;
   mover?: { primero: boolean; ultimo: boolean; hacia: (delta: number) => void };
 }) {
+  function cambiarStock() {
+    const porPeso = producto.saleUnit === "WEIGHT";
+    const texto = window.prompt(porPeso ? `¿Cuántos kilos quedan de ${producto.name}?` : `¿Cuántos quedan de ${producto.name}?`, escribirStock(producto.stock!, producto.saleUnit));
+    if (texto === null) return;
+    const stock = leerStock(texto, producto.saleUnit);
+    if (stock === null) return window.alert(porPeso ? "Escribí los kilos, por ejemplo 2,5." : "Escribí un número entero, por ejemplo 12.");
+    if (stock !== producto.stock) accion(() => llamarApi("PATCH", `/api/v1/admin/products/${producto.id}/availability`, { stock }));
+  }
+
   return (
     <li className="flex flex-wrap items-center gap-2 px-4 py-2">
       <FotoProducto url={producto.imageUrl} nombre={producto.name} categoria={seccion} apagada={producto.isSoldOut || !producto.isActive} />
@@ -294,6 +317,16 @@ function FilaProducto({
           {!producto.imageUrl && " · sin foto"}
         </p>
       </div>
+      {producto.stock !== null && (
+        <button
+          type="button"
+          onClick={cambiarStock}
+          aria-label={`${producto.stock === 0 ? "Sin stock" : `Stock ${textoStock(producto)}`} de ${producto.name}. Cambiar`}
+          className={`h-11 rounded-full px-3 text-sm font-medium tabular-nums ${producto.stock === 0 ? "bg-red-100 text-red-800" : quedaPoco(producto) ? "bg-amber-100 text-amber-950" : "border border-linea"}`}
+        >
+          {producto.stock === 0 ? "Sin stock" : `Stock ${textoStock(producto)}`}
+        </button>
+      )}
       <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full border border-linea px-3 text-sm">
         <input
           type="checkbox"

@@ -16,5 +16,5 @@ export default function LayoutAjustes({ children }: LayoutProps<"/admin/ajustes"
 
 async function Pestanas() {
   const sesion = await sesionDePagina();
-  return <PestanasAjustes esDueno={tieneRolMinimo(sesion.role, "OWNER")} />;
+  return <PestanasAjustes esDueno={tieneRolMinimo(sesion.role, "OWNER")} esEncargado={tieneRolMinimo(sesion.role, "MANAGER")} />;
 }

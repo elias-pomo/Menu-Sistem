@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { mensajeReparacionNueva } from "@/modulos/notificaciones/mensaje";
 import { nombreEquipo } from "@/modulos/reparaciones/equipos";
 import { ReparacionNueva, TrabajoCambios } from "@/modulos/reparaciones/esquemas";
-import { ESTADOS_REPARACION, estaActiva, siguientePaso } from "@/modulos/reparaciones/estados";
+import { ESTADOS_REPARACION, estaActiva, NOMBRE_DIAGNOSTICO, puedePresupuestarse, quedoSinArreglo, siguientePaso, textoReparacion } from "@/modulos/reparaciones/estados";
 import { mensajeReparacion } from "@/modulos/reparaciones/mensajes";
 
 const base = () => ({
@@ -55,6 +55,30 @@ describe("validación de la solicitud", () => {
   });
   it("editar un trabajo sin mandar la descripción no la borra", () => {
     expect(TrabajoCambios.parse({ isActive: false })).toEqual({ isActive: false });
+  });
+});
+
+describe("presupuesto", () => {
+  it("se manda solo con el equipo en el local", () => {
+    expect(ESTADOS_REPARACION.filter(puedePresupuestarse)).toEqual(["RECEIVED", "REPAIRING"]);
+  });
+  it("queda sin arreglo si lo rechazan y no había otro trabajo pedido", () => {
+    expect(quedoSinArreglo({ quoteStatus: "REJECTED", items: [] })).toBe(true);
+    expect(quedoSinArreglo({ quoteStatus: "REJECTED", items: [{ name: NOMBRE_DIAGNOSTICO }] })).toBe(true);
+    expect(quedoSinArreglo({ quoteStatus: "REJECTED", items: [{ name: "Batería" }] })).toBe(false);
+    expect(quedoSinArreglo({ quoteStatus: null, items: [] })).toBe(false);
+  });
+  it("el seguimiento lo anuncia mientras espera respuesta", () => {
+    expect(textoReparacion("RECEIVED", "DROP_OFF", { status: "PENDING", sinArreglo: false })).toContain("presupuesto");
+    expect(textoReparacion("CANCELLED", "DROP_OFF", { status: "PENDING", sinArreglo: false })).toBe("La reparación se canceló.");
+  });
+  it("el WhatsApp lleva el precio y el link; al entregar, la garantía", () => {
+    const r = { code: "K7P2", deviceType: "PHONE", deviceBrand: "Samsung", deviceModel: "A54", intake: "DROP_OFF", customerName: "Ana Paz" } as const;
+    const negocio = { name: "Niko Celu", address: null };
+    const conPrecio = mensajeReparacion({ ...r, status: "RECEIVED", quote: { status: "PENDING", items: [{ name: "Batería", priceCents: 4_800_000 }] } }, negocio, "https://x/r");
+    expect(conPrecio.replace(/\s/g, " ")).toContain("el arreglo sale $ 48.000");
+    expect(conPrecio).toContain("https://x/r");
+    expect(mensajeReparacion({ ...r, status: "DELIVERED", warrantyUntil: "2027-03-24" }, negocio, "https://x/r")).toContain("garantía hasta el 24/03/2027");
   });
 });
 

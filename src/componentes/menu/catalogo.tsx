@@ -4,11 +4,12 @@ import { ChevronRight, Minus, Plus, Search, X } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatearPesos } from "@/lib/dinero";
-import type { CategoriaPublica, ProductoPublico } from "@/modulos/menu/tipos";
-import { MAXIMO_POR_UNIDAD, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
+import { maximoDe, type CategoriaPublica, type ProductoPublico } from "@/modulos/menu/tipos";
+import { precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
 import type { EstiloMenu } from "@/modulos/menu/estilos";
 import { buscarProductos, crearIndice } from "./buscar";
 import { PortadaCaramelo } from "./caramelo";
+import { llegoAlStock, Quedan } from "./quedan";
 import { TarjetaCaramelo } from "./tarjeta-caramelo";
 import { useAparicion } from "./use-aparicion";
 
@@ -316,6 +317,7 @@ function TarjetaCatalogo({
 }) {
   const porPeso = producto.saleUnit === "WEIGHT";
   const conHoja = porPeso || producto.groups.length > 0;
+  // Con todo lo que queda en el carrito, el "+" se apaga pero se puede restar.
   const pedible = aceptaPedidos && !producto.isSoldOut;
   const boton = "presionable grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento mantel:rounded-tarjeta";
 
@@ -340,6 +342,7 @@ function TarjetaCatalogo({
           {formatearPesos(precioDeLista(producto.priceCents, producto.saleUnit))}
           {porPeso && <span className="text-[13px] font-medium text-tinta-suave"> /kg</span>}
         </p>
+        <Quedan producto={producto} cantidad={cantidad} className="mt-0.5 block" />
         {producto.isSoldOut ? (
           <p className="flex h-11 items-center text-[14px] text-tinta-suave">Agotado</p>
         ) : (
@@ -356,7 +359,7 @@ function TarjetaCatalogo({
                   <button
                     type="button"
                     onClick={() => onCambiar(cantidad + 1)}
-                    disabled={cantidad >= MAXIMO_POR_UNIDAD.UNIT}
+                    disabled={cantidad >= maximoDe(producto)}
                     aria-label={`Sumar uno de ${producto.name}`}
                     className={`${boton} bg-acento text-sobre-acento disabled:opacity-40`}
                   >
@@ -366,7 +369,7 @@ function TarjetaCatalogo({
               ) : (
                 <>
                   <span className="text-[14px] font-medium text-tinta-suave">{cantidad > 0 ? `${porPeso ? textoPeso(cantidad) : cantidad} en el carrito` : ""}</span>
-                  <button type="button" onClick={onElegir} aria-label={`Agregar ${producto.name}`} className={`${boton} bg-acento text-sobre-acento`}>
+                  <button type="button" onClick={onElegir} disabled={llegoAlStock(producto, cantidad)} aria-label={`Agregar ${producto.name}`} className={`${boton} bg-acento text-sobre-acento disabled:opacity-40`}>
                     <Plus className="size-5" strokeWidth={2.25} aria-hidden />
                   </button>
                 </>

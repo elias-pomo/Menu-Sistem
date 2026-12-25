@@ -11,6 +11,8 @@ export type EstadoPedido = (typeof ESTADOS)[number];
 
 export const ESTADOS_TERMINALES: readonly EstadoPedido[] = ["DELIVERED", "CANCELLED"];
 export const ESTADOS_ACTIVOS: readonly EstadoPedido[] = ESTADOS.filter((e) => !ESTADOS_TERMINALES.includes(e));
+/** Pedidos que la cocina todavía no empezó. Con confirmación automática entran directo como CONFIRMED. */
+export const ESTADOS_POR_EMPEZAR: readonly EstadoPedido[] = ["PENDING", "CONFIRMED"];
 
 type Avance = { to: EstadoPedido; solo?: TipoEntrega };
 

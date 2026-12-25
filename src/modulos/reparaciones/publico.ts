@@ -6,8 +6,10 @@ import { AppError, noEncontrado } from "@/lib/errores";
 import { registrarEventos, superaLimite } from "@/lib/limite-uso";
 import { FORMATO_TOKEN_PUBLICO, generarCodigoCorto, generarTokenPublico } from "@/lib/tokens";
 import { fechaDeNegocio, MENSAJE_SUSPENDIDO, obtenerNegocioPorSlug, type NegocioId } from "@/modulos/negocio";
+import { buscarZona } from "@/modulos/pedidos/envio";
 import type { ReparacionNuevaDatos } from "./esquemas";
-import { textoReparacion } from "./estados";
+import { puedePresupuestarse, quedoSinArreglo, textoReparacion } from "./estados";
+import { leerItems } from "./presupuesto";
 
 /**
  * Solicitud y seguimiento públicos de reparaciones. El precio sale siempre de la base. A diferencia de
@@ -71,7 +73,12 @@ export async function crearReparacion(params: { slug: string; datos: ReparacionN
   }
   const trabajos = ids.map((id) => vigentes.get(id)!);
   const subtotalCents = sumarCentavos(trabajos.map((t) => t.priceCents));
-  const pickupFeeCents = aDomicilio ? negocio.deliveryFeeCents : 0;
+  // Con envío por zona, el barrio y el costo salen de la lista del local, igual que en un pedido.
+  const zona = aDomicilio ? buscarZona(negocio.deliveryZones, { neighborhood: datos.address?.neighborhood }) : null;
+  if (aDomicilio && negocio.deliveryZones.length > 0 && !zona) {
+    throw new AppError("VALIDATION_ERROR", "El local no retira equipos en ese barrio.", { fields: { "address.neighborhood": "Elegí un barrio de la lista." } });
+  }
+  const pickupFeeCents = aDomicilio ? (zona?.feeCents ?? negocio.deliveryFeeCents) : 0;
 
   for (let intento = 1; ; intento++) {
     try {
@@ -94,11 +101,12 @@ export async function crearReparacion(params: { slug: string; datos: ReparacionN
             ...(aDomicilio &&
               datos.address && {
                 addressStreet: datos.address.street,
-                addressNeighborhood: datos.address.neighborhood,
+                addressNeighborhood: zona?.name ?? datos.address.neighborhood,
                 addressReference: datos.address.reference,
               }),
             subtotalCents,
             pickupFeeCents,
+            diagnosisFeeCents: datos.diagnosis ? negocio.diagnosisFeeCents : 0,
             totalCents: subtotalCents + pickupFeeCents,
             createdAt: ahora,
           },
@@ -138,13 +146,14 @@ async function buscar(slug: string, token: string) {
   if (!FORMATO_TOKEN_PUBLICO.test(token)) return null;
   const r = await db.repair.findUnique({
     where: { publicToken: token },
-    include: { business: { select: { slug: true, name: true, address: true, whatsappE164: true } }, items: { orderBy: { position: "asc" } } },
+    include: { business: { select: { slug: true, name: true, address: true, whatsappE164: true, repairWarrantyDays: true } }, items: { orderBy: { position: "asc" } } },
   });
   if (!r || r.business.slug !== slug) return null;
+  const sinArreglo = quedoSinArreglo(r);
   return {
     code: r.publicCode,
     status: r.status,
-    mensaje: textoReparacion(r.status, r.intake),
+    mensaje: textoReparacion(r.status, r.intake, r.quoteStatus && { status: r.quoteStatus, sinArreglo }),
     deviceType: r.deviceType,
     deviceBrand: r.deviceBrand,
     deviceModel: r.deviceModel,
@@ -152,6 +161,13 @@ async function buscar(slug: string, token: string) {
     items: r.items.map((i) => ({ name: i.name, priceCents: i.priceCents })),
     pickupFeeCents: r.pickupFeeCents,
     totalCents: r.totalCents,
+    diagnosisFeeCents: r.diagnosisFeeCents,
+    /** Solo mientras espera respuesta: una vez aceptado, los trabajos ya están en `items`. */
+    quote: r.quoteStatus === "PENDING" && r.quotedAt && puedePresupuestarse(r.status) ? { items: leerItems(r.quoteItems), note: r.quoteNote, quotedAt: r.quotedAt.toISOString() } : null,
+    quoteStatus: r.quoteStatus,
+    warrantyUntil: r.warrantyUntil?.toISOString().slice(0, 10) ?? null,
+    /** Lo que ofrece hoy el local, para mostrarlo antes de la entrega. */
+    warrantyDays: r.business.repairWarrantyDays,
     createdAt: r.createdAt.toISOString(),
     negocio: { name: r.business.name, address: r.business.address, whatsappE164: r.business.whatsappE164 },
   };

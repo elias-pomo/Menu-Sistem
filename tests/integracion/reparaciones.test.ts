@@ -8,9 +8,12 @@ import {
   crearReparacion,
   crearTrabajo,
   editarTrabajo,
+  enviarPresupuesto,
   listarReparaciones,
   LIMITES_REPARACIONES,
+  marcarRespuesta,
   obtenerSeguimientoReparacion,
+  responderPresupuestoDelCliente,
   type ReparacionNuevaDatos,
 } from "@/modulos/reparaciones";
 import { hayBase, negocioSeed, sesionDe } from "./ayudantes";
@@ -139,6 +142,88 @@ describe.skipIf(!hayBase)("reparaciones", () => {
     const propia = await sesionDe(slug, "MANAGER");
     expect(await cancelarReparacion(propia, id, { expectedStatus: "REQUESTED", reason: "NO_PARTS", note: null })).toMatchObject({ status: "CANCELLED", cancelReason: "NO_PARTS" });
     expect(await db.auditLog.count({ where: { entityId: id, action: "repair.cancelled" } })).toBe(1);
+  });
+
+  describe("presupuesto", () => {
+    const nuevo = (items = [{ name: "Placa", priceCents: 6_000_000 }]) => ({ expectedStatus: "RECEIVED" as const, items, note: "Se mojó" });
+    /** Reparación "no sé qué tiene", ya en el local, con diagnóstico de $ 10.000 y 90 días de garantía. */
+    async function enElLocal(cambios?: Partial<ReparacionNuevaDatos>) {
+      const { reparacion } = await crear({ services: [], diagnosis: true, ...cambios });
+      const id = await idDe(reparacion.token);
+      const sesion = await sesionDe(slug, "STAFF");
+      await avanzarReparacion(sesion, id, "REQUESTED");
+      return { id, token: reparacion.token, sesion };
+    }
+    const responder = (token: string, approve: boolean, quotedAt: string) => responderPresupuestoDelCliente(slug, token, { approve, quotedAt });
+
+    beforeAll(() => db.business.update({ where: { id: negocio.id }, data: { diagnosisFeeCents: 1_000_000, repairWarrantyDays: 90 } }));
+    afterAll(() => db.business.update({ where: { id: negocio.id }, data: { diagnosisFeeCents: negocio.diagnosisFeeCents, repairWarrantyDays: negocio.repairWarrantyDays } }));
+
+    it("el cliente lo ve y lo acepta: pasa a ser la reparación, sin cobrar el diagnóstico, y al entregar queda la garantía", async () => {
+      const { id, token, sesion } = await enElLocal();
+      const { quote } = await enviarPresupuesto(sesion, id, nuevo());
+      expect(await obtenerSeguimientoReparacion(slug, token, null)).toMatchObject({ quote: { items: [{ name: "Placa" }], note: "Se mojó" }, diagnosisFeeCents: 1_000_000 });
+      await expect(avanzarReparacion(sesion, id, "RECEIVED")).rejects.toMatchObject({ code: "INVALID_TRANSITION" });
+
+      expect(await responder(token, true, quote!.quotedAt)).toMatchObject({ cambio: true });
+      expect(await responder(token, true, quote!.quotedAt)).toMatchObject({ cambio: false }); // doble toque
+      await expect(responder(token, false, quote!.quotedAt)).rejects.toMatchObject({ code: "STATUS_CONFLICT" });
+      expect(await obtenerSeguimientoReparacion(slug, token, null)).toMatchObject({ quote: null, quoteStatus: "APPROVED", items: [{ name: "Placa" }], totalCents: 6_000_000 });
+
+      for (const estado of ["RECEIVED", "REPAIRING"] as const) await avanzarReparacion(sesion, id, estado);
+      const { warrantyUntil } = await avanzarReparacion(sesion, id, "READY");
+      const dias = (new Date(warrantyUntil!).getTime() - Date.now()) / 86_400_000;
+      expect(dias).toBeGreaterThan(88);
+      expect(dias).toBeLessThan(91);
+    });
+
+    it("si lo rechaza y no había otro trabajo, se cobra solo el diagnóstico y no avanza", async () => {
+      const { id, token, sesion } = await enElLocal();
+      const { quote } = await enviarPresupuesto(sesion, id, nuevo());
+      await responder(token, false, quote!.quotedAt);
+      expect(await obtenerSeguimientoReparacion(slug, token, null)).toMatchObject({ items: [{ name: "Diagnóstico", priceCents: 1_000_000 }], totalCents: 1_000_000 });
+      await expect(avanzarReparacion(sesion, id, "RECEIVED")).rejects.toMatchObject({ code: "INVALID_TRANSITION" });
+      // Un segundo presupuesto que sí acepta: el diagnóstico deja de cobrarse.
+      const otro = await enviarPresupuesto(sesion, id, nuevo([{ name: "Limpieza", priceCents: 2_000_000 }]));
+      expect(await marcarRespuesta(sesion, id, { approve: true, quotedAt: otro.quote!.quotedAt })).toMatchObject({ totalCents: 2_000_000, items: [{ name: "Limpieza" }] });
+    });
+
+    it("rechazar un arreglo extra deja lo que ya estaba pedido", async () => {
+      const { id, token, sesion } = await enElLocal({ services: [{ id: bateria.id, expectedCents: bateria.priceCents }], diagnosis: false });
+      const { quote } = await enviarPresupuesto(sesion, id, nuevo());
+      await responder(token, false, quote!.quotedAt);
+      expect(await avanzarReparacion(sesion, id, "RECEIVED")).toMatchObject({ status: "REPAIRING", totalCents: bateria.priceCents });
+    });
+
+    it("no se responde un presupuesto que ya fue reemplazado, ni desde otro local", async () => {
+      const { id, token, sesion } = await enElLocal();
+      const primero = await enviarPresupuesto(sesion, id, nuevo());
+      await new Promise((r) => setTimeout(r, 5));
+      const segundo = await enviarPresupuesto(sesion, id, nuevo([{ name: "Placa", priceCents: 9_000_000 }]));
+      await expect(responder(token, true, primero.quote!.quotedAt)).rejects.toMatchObject({ code: "STATUS_CONFLICT" });
+      await expect(responderPresupuestoDelCliente("don-pepe", token, { approve: true, quotedAt: segundo.quote!.quotedAt })).rejects.toMatchObject({ code: "NOT_FOUND" });
+      const ajena = await sesionDe("don-pepe", "OWNER");
+      await expect(enviarPresupuesto(ajena, id, nuevo())).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(marcarRespuesta(ajena, id, { approve: true, quotedAt: segundo.quote!.quotedAt })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+
+    it("no se puede mandar antes de recibir el equipo ni con un estado viejo", async () => {
+      const id = await idDe((await crear()).reparacion.token);
+      const sesion = await sesionDe(slug, "STAFF");
+      await expect(enviarPresupuesto(sesion, id, { ...nuevo(), expectedStatus: "REQUESTED" })).rejects.toMatchObject({ code: "INVALID_TRANSITION" });
+      await expect(enviarPresupuesto(sesion, id, nuevo())).rejects.toMatchObject({ code: "STATUS_CONFLICT" });
+    });
+  });
+
+  it("con envío por barrio, el retiro cobra el de la zona y rechaza los que no están", async () => {
+    await db.deliveryZone.create({ data: { businessId: negocio.id, name: "Villa Luján", feeCents: 320_000, position: 0 } });
+    try {
+      const direccion = (neighborhood: string) => ({ intake: "HOME_PICKUP" as const, address: { street: "Mz 1", neighborhood, reference: null } });
+      expect((await crear({ services: [], diagnosis: true, ...direccion("villa lujan") })).reparacion.totalCents).toBe(320_000);
+      await expect(crear(direccion("Otro"))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    } finally {
+      await db.deliveryZone.deleteMany({ where: { businessId: negocio.id } });
+    }
   });
 
   it("los trabajos los maneja el encargado, no el personal ni otro local", async () => {

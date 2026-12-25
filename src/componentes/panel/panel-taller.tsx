@@ -6,11 +6,12 @@ import { useEffect, useState } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { ReparacionPanel } from "@/modulos/reparaciones";
 import { nombreEquipo } from "@/modulos/reparaciones/equipos";
-import { ACCION_REPARACION, ETIQUETA_REPARACION, MOTIVOS_REPARACION, REPARACIONES_ACTIVAS, siguientePaso, type EstadoReparacion, type MotivoReparacion } from "@/modulos/reparaciones/estados";
+import { ACCION_REPARACION, ETIQUETA_REPARACION, MOTIVOS_REPARACION, puedePresupuestarse, quedoSinArreglo, REPARACIONES_ACTIVAS, siguientePaso, type EstadoReparacion, type ItemPresupuesto, type MotivoReparacion } from "@/modulos/reparaciones/estados";
 import { mensajeReparacion } from "@/modulos/reparaciones/mensajes";
 import { enlaceWhatsApp } from "@/modulos/whatsapp";
 import { activarSonido, sonidoActivo } from "./alerta-sonido";
 import { ErrorApi, llamarApi } from "./api";
+import { FormularioPresupuesto, PresupuestoEnviado } from "./presupuesto-taller";
 import { useTaller } from "./use-taller";
 
 const TITULO: Partial<Record<EstadoReparacion, string>> = { REQUESTED: "Nuevas", RECEIVED: "En el local", REPAIRING: "En reparación", READY: "Listas para entregar" };
@@ -18,9 +19,11 @@ const TITULO: Partial<Record<EstadoReparacion, string>> = { REQUESTED: "Nuevas",
 const fecha = (iso: string) =>
   new Date(iso).toLocaleString("es-AR", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Argentina/Buenos_Aires" });
 
+const avisoPedidos = (n: number, que: string) => (n === 1 ? `Hay 1 pedido ${que}` : `Hay ${n} pedidos ${que}`);
+
 /** El Taller: las reparaciones por estado, de la que hay que recibir a la que hay que entregar. */
 export function PanelTaller() {
-  const { reparaciones, negocio, pedidosPendientes, cargado, sinConexion, actualizar, consultar } = useTaller();
+  const { reparaciones, negocio, trabajos, pedidos, cargado, sinConexion, actualizar, consultar } = useTaller();
   const [sonido, setSonido] = useState(false);
   const [aviso, setAviso] = useState("");
   const nuevas = reparaciones.filter((r) => r.status === "REQUESTED").length;
@@ -29,13 +32,16 @@ export function PanelTaller() {
     document.title = nuevas ? `(${nuevas}) Taller · Panel` : "Taller · Panel";
   }, [nuevas]);
 
-  async function accion(ruta: "advance" | "cancel", r: ReparacionPanel, cuerpo: object = {}) {
+  /** true si salió bien. */
+  async function accion(ruta: "advance" | "cancel" | "quote" | "quote/answer", r: ReparacionPanel, cuerpo: object = {}): Promise<boolean> {
     setAviso("");
     try {
-      actualizar((await llamarApi<{ repair: ReparacionPanel }>("POST", `/api/v1/admin/repairs/${r.id}/${ruta}`, { expectedStatus: r.status, ...cuerpo })).repair);
+      actualizar((await llamarApi<{ repair: ReparacionPanel }>("POST", `/api/v1/admin/repairs/${r.id}/${ruta}`, ruta === "quote/answer" ? cuerpo : { expectedStatus: r.status, ...cuerpo })).repair);
+      return true;
     } catch (e) {
-      setAviso(e instanceof ErrorApi ? e.message : "Ocurrió un error.");
+      setAviso(e instanceof ErrorApi ? (Object.values(e.fields)[0] ?? e.message) : "Ocurrió un error.");
       if (e instanceof ErrorApi && e.code === "STATUS_CONFLICT") consultar();
+      return false;
     }
   }
 
@@ -71,10 +77,10 @@ export function PanelTaller() {
           {aviso}
         </p>
       )}
-      {pedidosPendientes > 0 && (
+      {pedidos.porEmpezar > 0 && (
         <Link href="/admin" className="mt-3 flex min-h-12 items-center gap-3 rounded-tarjeta border-2 border-acento bg-superficie px-4 font-semibold">
           <ClipboardList className="size-5" aria-hidden />
-          {pedidosPendientes === 1 ? "Hay 1 pedido sin confirmar" : `Hay ${pedidosPendientes} pedidos sin confirmar`}
+          {pedidos.pendientes > 0 ? avisoPedidos(pedidos.pendientes, "sin confirmar") : avisoPedidos(pedidos.porEmpezar, "por empezar")}
         </Link>
       )}
 
@@ -93,7 +99,16 @@ export function PanelTaller() {
               <ul className="flex flex-col gap-3">
                 {lista.map((r) => (
                   <li key={r.id}>
-                    <Tarjeta reparacion={r} negocio={negocio} bloqueada={sinConexion} onAvanzar={() => accion("advance", r)} onCancelar={(reason, note) => accion("cancel", r, { reason, note })} />
+                    <Tarjeta
+                      reparacion={r}
+                      negocio={negocio}
+                      trabajos={trabajos}
+                      bloqueada={sinConexion}
+                      onAvanzar={() => accion("advance", r)}
+                      onCancelar={(reason, note) => accion("cancel", r, { reason, note })}
+                      onPresupuestar={(datos) => accion("quote", r, datos)}
+                      onResponder={(approve) => accion("quote/answer", r, { approve, quotedAt: r.quote?.quotedAt })}
+                    />
                   </li>
                 ))}
               </ul>
@@ -116,6 +131,7 @@ export function PanelTaller() {
                   <span className={`block text-sm ${r.status === "CANCELLED" ? "text-red-700" : "text-tinta-suave"}`}>
                     {ETIQUETA_REPARACION[r.status]}
                     {r.cancelReason && `: ${MOTIVOS_REPARACION[r.cancelReason].toLowerCase()}`}
+                    {r.warrantyUntil && ` · Garantía hasta el ${r.warrantyUntil.split("-").reverse().join("/")}`}
                   </span>
                 </span>
                 <span className="tabular-nums">{r.items.length ? formatearPesos(r.totalCents) : "—"}</span>
@@ -131,27 +147,37 @@ export function PanelTaller() {
 function Tarjeta({
   reparacion: r,
   negocio,
+  trabajos,
   bloqueada,
   onAvanzar,
   onCancelar,
+  onPresupuestar,
+  onResponder,
 }: {
   reparacion: ReparacionPanel;
   negocio: { slug: string; name: string; address: string | null } | null;
+  trabajos: ItemPresupuesto[];
   bloqueada: boolean;
-  onAvanzar: () => Promise<void>;
-  onCancelar: (motivo: MotivoReparacion, nota: string | null) => Promise<void>;
+  onAvanzar: () => Promise<boolean>;
+  onCancelar: (motivo: MotivoReparacion, nota: string | null) => Promise<boolean>;
+  onPresupuestar: (datos: { items: ItemPresupuesto[]; note: string | null }) => Promise<boolean>;
+  onResponder: (aprobar: boolean) => Promise<boolean>;
 }) {
   const [enviando, setEnviando] = useState(false);
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState<MotivoReparacion | "">("");
   const [nota, setNota] = useState("");
-  const paso = siguientePaso(r.status);
+  const [presupuestando, setPresupuestando] = useState(false);
+  const esperando = r.quote?.status === "PENDING" && puedePresupuestarse(r.status);
+  const sinArreglo = puedePresupuestarse(r.status) && quedoSinArreglo({ quoteStatus: r.quote?.status ?? null, items: r.items });
+  const paso = esperando || sinArreglo ? null : siguientePaso(r.status);
   const Icono = r.deviceType === "PHONE" ? Smartphone : Tablet;
 
-  async function ejecutar(llamada: () => Promise<void>) {
+  async function ejecutar(llamada: () => Promise<boolean>) {
     setEnviando(true);
-    await llamada();
+    const bien = await llamada();
     setEnviando(false);
+    return bien;
   }
 
   return (
@@ -176,7 +202,12 @@ function Tarjeta({
             <span className="tabular-nums">{formatearPesos(i.priceCents)}</span>
           </li>
         ))}
-        {r.items.length === 0 && <li className="py-1 font-semibold">No sabe qué tiene: hay que revisarlo y pasarle el precio.</li>}
+        {r.items.length === 0 && (
+          <li className="py-1 font-semibold">
+            {r.quote ? "Sin trabajos aceptados todavía." : "No sabe qué tiene: hay que revisarlo y pasarle el precio."}
+            {r.diagnosisFeeCents > 0 && <span className="block text-sm font-normal text-tinta-suave">Diagnóstico: {formatearPesos(r.diagnosisFeeCents)} si no hace el arreglo.</span>}
+          </li>
+        )}
         {r.pickupFeeCents > 0 && (
           <li className="flex justify-between gap-3 py-1 text-tinta-suave">
             <span>Retiro a domicilio</span>
@@ -190,6 +221,8 @@ function Tarjeta({
           </li>
         )}
       </ul>
+
+      {r.quote && !presupuestando && <PresupuestoEnviado quote={r.quote} bloqueado={bloqueada || enviando} onResponder={(aprobar) => ejecutar(() => onResponder(aprobar))} />}
 
       <div className="mt-3 flex items-start gap-2 border-t border-linea pt-3 text-[15px]">
         {r.intake === "HOME_PICKUP" ? <Bike className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Store className="mt-0.5 size-4 shrink-0" aria-hidden />}
@@ -208,7 +241,17 @@ function Tarjeta({
         </div>
       </div>
 
-      {cancelando ? (
+      {presupuestando ? (
+        <FormularioPresupuesto
+          reparacion={r}
+          sugeridos={trabajos}
+          enviando={bloqueada || enviando}
+          onVolver={() => setPresupuestando(false)}
+          onEnviar={async (datos) => {
+            if (await ejecutar(() => onPresupuestar(datos))) setPresupuestando(false);
+          }}
+        />
+      ) : cancelando ? (
         <form
           method="post"
           className="mt-3 flex flex-col gap-2 rounded-tarjeta border border-red-200 p-3"
@@ -243,6 +286,16 @@ function Tarjeta({
           {paso && (
             <button type="button" disabled={bloqueada || enviando} onClick={() => ejecutar(onAvanzar)} className="mt-3 h-12 w-full rounded-full bg-acento font-semibold text-sobre-acento disabled:opacity-40">
               {ACCION_REPARACION[paso]}
+            </button>
+          )}
+          {sinArreglo && (
+            <button type="button" disabled={bloqueada || enviando} onClick={() => ejecutar(() => onCancelar("CUSTOMER_REQUEST", "No aceptó el presupuesto"))} className="mt-3 h-12 w-full rounded-full bg-acento font-semibold text-sobre-acento disabled:opacity-40">
+              Devolví el equipo
+            </button>
+          )}
+          {puedePresupuestarse(r.status) && (
+            <button type="button" disabled={bloqueada} onClick={() => setPresupuestando(true)} className="mt-2 h-11 w-full rounded-full border border-linea font-medium disabled:opacity-40">
+              {esperando ? "Cambiar el presupuesto" : r.quote ? "Mandar otro presupuesto" : "Mandar presupuesto"}
             </button>
           )}
           <div className="mt-2 flex gap-2">

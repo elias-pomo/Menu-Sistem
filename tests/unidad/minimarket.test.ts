@@ -91,7 +91,7 @@ describe("pedido por WhatsApp al local", () => {
 });
 
 describe("buscador del catálogo", () => {
-  const p = (name: string, extra: Partial<ProductoPublico> = {}): ProductoPublico => ({ id: name, name, description: null, priceCents: 100, saleUnit: "UNIT", code: null, imageUrl: null, tags: [], isSoldOut: false, groups: [], ...extra });
+  const p = (name: string, extra: Partial<ProductoPublico> = {}): ProductoPublico => ({ id: name, name, description: null, priceCents: 100, saleUnit: "UNIT", code: null, imageUrl: null, tags: [], isSoldOut: false, stock: null, groups: [], ...extra });
   const categorias: CategoriaPublica[] = [
     { id: "g", name: "Galletitas", imageUrl: null, products: [p("Galletitas de limón rellenas"), p("Vainillas x 12")] },
     { id: "l", name: "Limpieza", imageUrl: null, products: [p("Detergente limón 750 ml"), p("Lavandina 1 L", { code: "1103" })] },

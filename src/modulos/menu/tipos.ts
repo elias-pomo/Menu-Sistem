@@ -1,6 +1,7 @@
 import type { EstiloMenu } from "./estilos";
 import type { ProductoMenu, TipoGrupo } from "@/modulos/pedidos/calculo";
-import type { UnidadVenta } from "@/modulos/pedidos/peso";
+import type { ZonaEnvio } from "@/modulos/pedidos/envio";
+import { MAXIMO_POR_UNIDAD, textoPeso, type UnidadVenta } from "@/modulos/pedidos/peso";
 
 /**
  * Menú público tal como lo recibe el navegador. Solo datos que se pueden mostrar a cualquiera: sin
@@ -30,8 +31,23 @@ export type ProductoPublico = {
   imageUrl: string | null;
   tags: string[];
   isSoldOut: boolean;
+  /** Lo que queda, sin pasar del tope por ítem (el número real es del local). Null = no se controla. */
+  stock: number | null;
   groups: GrupoPublico[];
 };
+
+/** Lo máximo que se puede pedir: el tope de cómo se vende o lo que queda. */
+export const maximoDe = (p: Pick<ProductoPublico, "stock" | "saleUnit">) => Math.min(MAXIMO_POR_UNIDAD[p.saleUnit], p.stock ?? Infinity);
+
+/** Desde acá se avisa que queda poco: 5 unidades, o 1 kg (20 pasos de 50 g). */
+export const STOCK_BAJO: Record<UnidadVenta, number> = { UNIT: 5, WEIGHT: 20 };
+
+/** "Quedan 3", "Queda 1" o "Quedan 750 g"; null si hay de sobra o no se controla. */
+export function textoQuedan(p: Pick<ProductoPublico, "stock" | "saleUnit" | "isSoldOut">): string | null {
+  if (p.isSoldOut || p.stock === null || p.stock > STOCK_BAJO[p.saleUnit]) return null;
+  if (p.saleUnit === "WEIGHT") return `Quedan ${textoPeso(p.stock)}`;
+  return p.stock === 1 ? "Queda 1" : `Quedan ${p.stock}`;
+}
 
 export type CategoriaPublica = {
   id: string;
@@ -52,6 +68,8 @@ export type NegocioPublico = {
   pauseMessage: string | null;
   deliveryEnabled: boolean;
   deliveryFeeCents: number;
+  /** Barrios con su costo. Vacío = costo fijo (`deliveryFeeCents`). */
+  deliveryZones: ZonaEnvio[];
   minOrderCents: number;
   acceptCash: boolean;
   acceptTransfer: boolean;
@@ -59,6 +77,11 @@ export type NegocioPublico = {
   showDescriptions: boolean;
   menuStyle: EstiloMenu;
   menuVersion: number;
+  /** El local tiene algún cupón activo: se muestra el campo al confirmar. */
+  hasCoupons: boolean;
+  /** Servicio técnico: costo del diagnóstico y días de garantía (0 = no se informa). */
+  diagnosisFeeCents: number;
+  repairWarrantyDays: number;
   timezone: string;
   openingHours: { weekday: number; opensMin: number; closesMin: number }[];
 };

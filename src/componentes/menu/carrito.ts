@@ -1,5 +1,5 @@
 import { calcularPedido, LIMITES_PEDIDO, type CambioMenu } from "@/modulos/pedidos/calculo";
-import { MAXIMO_POR_UNIDAD, unidadesDe } from "@/modulos/pedidos/peso";
+import { MAXIMO_POR_UNIDAD, textoPeso, unidadesDe } from "@/modulos/pedidos/peso";
 import { productosParaCalculo, type MenuPublico, type ProductoPublico } from "@/modulos/menu/tipos";
 
 /**
@@ -26,15 +26,22 @@ export function claveItem(productId: string, optionIds: readonly string[], note:
   return [productId, [...optionIds].sort().join(","), note?.trim() ?? ""].join("|");
 }
 
+/** Tope de una línea: el de cómo se vende o lo que queda, descontando las otras líneas del mismo producto. */
+export function maximoParaItem(carrito: Carrito, producto: ProductoPublico, key: string | null): number {
+  const enOtras = carrito.items.reduce((s, i) => (i.productId === producto.id && i.key !== key ? s + i.quantity : s), 0);
+  return Math.max(0, Math.min(MAXIMO_POR_UNIDAD[producto.saleUnit], (producto.stock ?? Infinity) - enOtras));
+}
+
 /** Agrega un ítem; si ya hay uno igual, suma la cantidad (hasta el tope de cómo se vende). */
 export function agregarItem(carrito: Carrito, item: Omit<ItemCarrito, "key">, menuVersion: number, maximo: number = MAXIMO_POR_UNIDAD.UNIT): Carrito {
   const key = claveItem(item.productId, item.optionIds, item.note);
   const existente = carrito.items.find((i) => i.key === key);
+  if (maximo < 1) return carrito;
   const items = existente
     ? carrito.items.map((i) =>
         i.key === key ? { ...i, quantity: Math.min(maximo, i.quantity + item.quantity), unitCents: item.unitCents } : i,
       )
-    : [...carrito.items, { ...item, key }];
+    : [...carrito.items, { ...item, key, quantity: Math.min(maximo, item.quantity) }];
   return { menuVersion, items: items.slice(0, LIMITES_PEDIDO.maxItems) };
 }
 
@@ -62,12 +69,17 @@ export type LineaCarrito =
       /** "Doble · Sin cebolla" */
       detalle: string;
       precioCambio: boolean;
+      /** Lo máximo que se puede pedir en esta línea; menos que la cantidad si quedó menos stock. */
+      maximo: number;
+      /** "Quedan 3" cuando se pidió más de lo que hay. */
+      excede: string | null;
     }
   | { estado: "no_disponible"; item: ItemCarrito; producto: ProductoPublico | null; motivo: string };
 
 const MOTIVO: Record<CambioMenu["change"], string> = {
   UNAVAILABLE: "Ya no está disponible.",
   SOLD_OUT: "Se agotó.",
+  STOCK: "No queda esa cantidad.",
   OPTION_UNAVAILABLE: "Una de las opciones elegidas ya no está disponible.",
   PRICE: "Cambió el precio.",
 };
@@ -78,6 +90,9 @@ export function evaluarCarrito(menu: MenuPublico, carrito: Carrito) {
   const publicos = new Map(menu.categories.flatMap((c) => c.products.map((p) => [p.id, p] as const)));
   // Para evaluar línea por línea no importan la entrega, el pago ni el mínimo.
   const permisivo = { deliveryEnabled: true, deliveryFeeCents: 0, minOrderCents: 0, acceptCash: true, acceptTransfer: true };
+
+  // Dos líneas del mismo producto comparten el stock: la segunda ve lo que dejó la primera.
+  const tomado = new Map<string, number>();
 
   const lineas: LineaCarrito[] = carrito.items.map((item) => {
     const producto = publicos.get(item.productId) ?? null;
@@ -90,6 +105,9 @@ export function evaluarCarrito(menu: MenuPublico, carrito: Carrito) {
       const motivo = r.code === "MENU_CHANGED" ? MOTIVO[r.details[0].change] : "Revisá las opciones de este producto.";
       return { estado: "no_disponible", item, producto, motivo };
     }
+    const maximo = Math.min(MAXIMO_POR_UNIDAD[producto!.saleUnit], (producto!.stock ?? Infinity) - (tomado.get(item.productId) ?? 0));
+    if (maximo < 1) return { estado: "no_disponible", item, producto, motivo: "No queda más: ya está todo en tu carrito." };
+    tomado.set(item.productId, (tomado.get(item.productId) ?? 0) + Math.min(item.quantity, maximo));
     const [linea] = r.lines;
     const unitCents = linea.unitPriceCents + linea.optionsTotalCents;
     return {
@@ -100,6 +118,8 @@ export function evaluarCarrito(menu: MenuPublico, carrito: Carrito) {
       lineCents: linea.lineTotalCents,
       detalle: linea.options.map((o) => o.optionName).join(" · "),
       precioCambio: unitCents !== item.unitCents,
+      maximo,
+      excede: item.quantity > maximo ? (producto!.saleUnit === "WEIGHT" ? `Quedan ${textoPeso(maximo)}` : maximo === 1 ? "Queda 1" : `Quedan ${maximo}`) : null,
     };
   });
 
@@ -111,16 +131,19 @@ export function evaluarCarrito(menu: MenuPublico, carrito: Carrito) {
     subtotalCents,
     unidades,
     faltanteMinimoCents,
-    hayProblemas: lineas.some((l) => l.estado !== "ok" || l.precioCambio),
+    hayProblemas: lineas.some((l) => l.estado !== "ok" || l.precioCambio || l.excede),
   };
 }
 
-/** Acepta los precios actuales de las líneas que cambiaron. */
+/** Acepta los precios actuales y baja las cantidades a lo que queda. */
 export function aceptarPreciosActuales(carrito: Carrito, lineas: LineaCarrito[], menuVersion: number): Carrito {
-  const precios = new Map(lineas.flatMap((l) => (l.estado === "ok" ? [[l.item.key, l.unitCents] as const] : [])));
+  const vigentes = new Map(lineas.flatMap((l) => (l.estado === "ok" ? [[l.item.key, l] as const] : [])));
   return {
     menuVersion,
-    items: carrito.items.filter((i) => precios.has(i.key)).map((i) => ({ ...i, unitCents: precios.get(i.key)! })),
+    items: carrito.items.flatMap((i) => {
+      const linea = vigentes.get(i.key);
+      return linea ? [{ ...i, unitCents: linea.unitCents, quantity: Math.min(i.quantity, linea.maximo) }] : [];
+    }),
   };
 }
 

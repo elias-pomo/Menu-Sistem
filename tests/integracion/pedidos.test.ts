@@ -23,7 +23,7 @@ describe.skipIf(!hayBase)("pedidos (integración)", () => {
   }
 
   describe("CA-03: los importes guardados coinciden con el cálculo", () => {
-    it("en todos los pedidos del seed: línea = cantidad × (precio + opciones), subtotal = líneas, total = subtotal + envío", async () => {
+    it("en todos los pedidos del seed: línea = cantidad × (precio + opciones), subtotal = líneas, total = subtotal − descuento + envío", async () => {
       const pedidos = await db.order.findMany({ include: { items: { include: { options: true } } } });
       expect(pedidos.length).toBeGreaterThanOrEqual(80);
       for (const p of pedidos) {
@@ -33,7 +33,7 @@ describe.skipIf(!hayBase)("pedidos (integración)", () => {
           expect(item.lineTotalCents).toBe(item.quantity * (item.unitPriceCents + item.optionsTotalCents));
         }
         expect(p.subtotalCents).toBe(p.items.reduce((s, i) => s + i.lineTotalCents, 0));
-        expect(p.totalCents).toBe(p.subtotalCents + p.deliveryFeeCents);
+        expect(p.totalCents).toBe(p.subtotalCents - p.discountCents + p.deliveryFeeCents);
         if (p.fulfillment === "PICKUP") expect(p.deliveryFeeCents).toBe(0);
       }
     });

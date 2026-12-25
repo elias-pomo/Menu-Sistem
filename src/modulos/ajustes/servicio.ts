@@ -30,6 +30,8 @@ const seleccion = {
   whatsappE164: true,
   whatsappOrders: true,
   repairsEnabled: true,
+  diagnosisFeeCents: true,
+  repairWarrantyDays: true,
   logoUrl: true,
   primaryColor: true,
   showPhotos: true,
@@ -47,6 +49,7 @@ const seleccion = {
   autoConfirm: true,
   pendingAlertMinutes: true,
   timezone: true,
+  deliveryZones: { select: { id: true, name: true, feeCents: true }, orderBy: { position: "asc" as const } },
   openingHours: { select: { weekday: true, opensMin: true, closesMin: true }, orderBy: [{ weekday: "asc" as const }, { opensMin: "asc" as const }] },
 };
 
@@ -100,12 +103,25 @@ export async function guardarAjustes(sesion: UsuarioSesion, cambios: CambiosAjus
       await auditar(tx, sesion, "settings.hours_updated", antes.openingHours, franjas);
     }
     if (cambios.envioYPagos) {
-      const envio = prepararEnvioYPagos(cambios.envioYPagos);
+      const { deliveryZones, ...envio } = prepararEnvioYPagos(cambios.envioYPagos);
       await tx.business.update({ where: { id: businessId }, data: envio });
-      await auditar(tx, sesion, "settings.delivery_payments_updated", soloClaves(antes, envio), envio);
+      if (deliveryZones) await guardarZonas(tx, businessId, deliveryZones);
+      const despues = { ...envio, ...(deliveryZones && { deliveryZones }) };
+      await auditar(tx, sesion, "settings.delivery_payments_updated", soloClaves(antes, despues), despues);
     }
   });
   return obtenerAjustes(sesion);
+}
+
+/** Conserva el id de los barrios que siguen: un cliente con la página abierta puede confirmar igual. */
+async function guardarZonas(tx: Tx, businessId: NegocioId, zonas: NonNullable<EnvioYPagosDatos["deliveryZones"]>) {
+  const actuales = new Set((await tx.deliveryZone.findMany({ where: { businessId }, select: { id: true } })).map((z) => z.id));
+  const siguen = zonas.flatMap((z) => (z.id && actuales.has(z.id) ? [z.id] : []));
+  await tx.deliveryZone.deleteMany({ where: { businessId, id: { notIn: siguen } } });
+  for (const [position, { id, name, feeCents }] of zonas.entries()) {
+    if (id && actuales.has(id)) await tx.deliveryZone.updateMany({ where: { id, businessId }, data: { name, feeCents, position } });
+    else await tx.deliveryZone.create({ data: { businessId, name, feeCents, position } });
+  }
 }
 
 /** Pausar o reanudar los pedidos (RF-034). Lo puede hacer cualquier usuario del local. */
@@ -133,6 +149,8 @@ function prepararDatos(d: DatosNegocioDatos) {
     // Sin número no hay a dónde mandarlos.
     ...(whatsappE164 ? d.whatsappOrders !== undefined && { whatsappOrders: d.whatsappOrders } : { whatsappOrders: false }),
     ...(d.repairsEnabled !== undefined && { repairsEnabled: d.repairsEnabled }),
+    ...(d.diagnosisFeeCents !== undefined && { diagnosisFeeCents: d.diagnosisFeeCents }),
+    ...(d.repairWarrantyDays !== undefined && { repairWarrantyDays: d.repairWarrantyDays }),
     logoUrl: d.logoUrl,
     primaryColor: d.primaryColor.toLowerCase(),
     showPhotos: d.showPhotos,

@@ -7,8 +7,8 @@ import { QUIERO_PROBAR } from "./contacto";
 const INCLUYE = [
   { titulo: "Tu menú", renglones: ["Con tu logo, tus colores y tu estilo", "Fotos, opciones y precios al día", "Carga de productos desde Excel"] },
   { titulo: "Tus pedidos", renglones: ["Aviso con sonido y en el celular", "Seguimiento para tu cliente", "Mensajes de WhatsApp ya redactados"] },
-  { titulo: "Tu negocio", renglones: ["Ventas y productos más pedidos", "Usuarios para tu equipo"] },
-  { titulo: "Con vos", renglones: ["Soporte por WhatsApp", "Funciones personalizadas"] },
+  { titulo: "Tu negocio", renglones: ["Ventas y productos más pedidos", "Stock y cupones de descuento", "Usuarios para tu equipo"] },
+  { titulo: "Con vos", renglones: ["Soporte por WhatsApp", "Ajustes chicos a tu medida"] },
 ];
 
 /** El abono sale impreso como una comanda. Sin animaciones, el ticket está entero y quieto. */
@@ -47,8 +47,8 @@ export function Precio() {
             <dd>Escribís por WhatsApp y te responde quien hizo el sistema.</dd>
           </div>
           <div data-p="medida">
-            <dt>Funciones a tu medida</dt>
-            <dd>¿Tu negocio trabaja distinto? Lo charlamos y adaptamos el sistema, dentro del mismo abono.</dd>
+            <dt>Ajustes a tu medida</dt>
+            <dd>¿Tu negocio trabaja distinto? Los ajustes chicos entran en el abono. Si hace falta algo nuevo, te pasamos el precio antes.</dd>
           </div>
         </dl>
       </div>

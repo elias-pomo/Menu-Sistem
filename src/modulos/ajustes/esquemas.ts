@@ -2,6 +2,7 @@ import { z } from "zod";
 import { esColorValido } from "@/lib/color";
 import { MAX_CENTAVOS } from "@/lib/dinero";
 import { ESTILOS_MENU } from "@/modulos/menu/estilos";
+import { claveBarrio } from "@/modulos/pedidos/envio";
 
 /** Validación de la configuración del negocio (RF-034, RF-035). Archivo puro: lo usa también el panel. */
 
@@ -32,6 +33,9 @@ export const DatosNegocio = z
     whatsappOrders: z.boolean().optional(),
     /** Servicio técnico: "Reparar mi equipo" en el menú y Taller en el panel. Si no viene, no cambia. */
     repairsEnabled: z.boolean().optional(),
+    /** Diagnóstico de un equipo sin trabajo elegido, y garantía de las reparaciones. Si no vienen, no cambian. */
+    diagnosisFeeCents: centavos.optional(),
+    repairWarrantyDays: z.number({ error: "Ingresá los días." }).int().min(0, "No puede ser negativa.").max(730, "Hasta 730 días.").optional(),
     // Además del logo subido, los que vienen con el sistema (public/marcas, public/demos).
     logoUrl: z
       .union([z.url({ protocol: /^https$/, hostname: /\.public\.blob\.vercel-storage\.com$/ }), z.string().regex(/^\/(marcas|demos)\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/)], {
@@ -64,6 +68,11 @@ export const EnvioYPagos = z
   .object({
     deliveryEnabled: z.boolean(),
     deliveryFeeCents: centavos,
+    /** Barrios con su costo: reemplaza la lista completa. Vacía = costo fijo. Si no viene, no cambia. */
+    deliveryZones: z
+      .array(z.object({ id: z.uuid().optional(), name: z.string().trim().min(1, "Falta el nombre del barrio.").max(60, "Hasta 60 caracteres."), feeCents: centavos }).strict())
+      .max(80, "Hasta 80 barrios.")
+      .optional(),
     minOrderCents: centavos,
     acceptCash: z.boolean(),
     acceptTransfer: z.boolean(),
@@ -75,6 +84,12 @@ export const EnvioYPagos = z
   .strict()
   .superRefine((v, ctx) => {
     if (!v.acceptCash && !v.acceptTransfer) ctx.addIssue({ code: "custom", path: ["acceptCash"], message: "Dejá al menos un medio de pago." });
+    const vistos = new Set<string>();
+    v.deliveryZones?.forEach((z, i) => {
+      const nombre = claveBarrio(z.name);
+      if (vistos.has(nombre)) ctx.addIssue({ code: "custom", path: ["deliveryZones", i, "name"], message: "Ese barrio ya está en la lista." });
+      vistos.add(nombre);
+    });
     if (v.acceptTransfer && !v.transferAlias) ctx.addIssue({ code: "custom", path: ["transferAlias"], message: "Falta el alias o CBU para la transferencia." });
   });
 export type EnvioYPagosDatos = z.infer<typeof EnvioYPagos>;

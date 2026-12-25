@@ -104,6 +104,8 @@ export type PedidoParaLocal = {
   items: { name: string; quantity: number; saleUnit: UnidadVenta; detalle: string; note: string | null; lineTotalCents: number }[];
   subtotalCents: number;
   deliveryFeeCents: number;
+  discountCents?: number;
+  couponCode?: string | null;
   totalCents: number;
 };
 
@@ -122,7 +124,9 @@ export function mensajeParaLocal(p: PedidoParaLocal, contacto: ContactoPedido, u
   const cabecera = [`*Pedido ${p.code}*`, `${enLinea(contacto.name)} · ${enLinea(contacto.phone)}`, ""];
   const pie = [
     "",
-    ...(p.deliveryFeeCents > 0 ? [`Subtotal: ${formatearPesos(p.subtotalCents)}`, `Envío: ${formatearPesos(p.deliveryFeeCents)}`] : []),
+    ...(p.deliveryFeeCents > 0 || p.discountCents ? [`Subtotal: ${formatearPesos(p.subtotalCents)}`] : []),
+    ...(p.discountCents ? [`Cupón ${p.couponCode ?? ""}: −${formatearPesos(p.discountCents)}`] : []),
+    ...(p.deliveryFeeCents > 0 ? [`Envío: ${formatearPesos(p.deliveryFeeCents)}`] : []),
     `*Total: ${formatearPesos(p.totalCents)}*`,
     "",
     p.fulfillment === "DELIVERY" && direccion

@@ -50,7 +50,7 @@ for (const [nombre, viewport] of [["compu", { width: 1366, height: 768 }], ["cel
     await page.evaluate(() => document.querySelector("#precio")!.scrollIntoView({ behavior: "instant" }));
     await expect(page.getByRole("heading", { name: "Todo incluido por $ 30.000 al mes." })).toBeInViewport();
     await page.locator("#precio").evaluate((s) => scrollTo({ top: (s as HTMLElement).offsetTop + (s as HTMLElement).offsetHeight - innerHeight, behavior: "instant" }));
-    await expect(page.getByText("Funciones personalizadas")).toBeVisible();
+    await expect(page.getByText("Ajustes chicos a tu medida")).toBeVisible();
     await expect(page.getByText("Primer mes gratis", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Empezar por WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/549\d{10}\?text=/);
 

@@ -17,8 +17,8 @@ type Revision = { filas: FilaImportada[]; resumen: ResumenImportacion; problemas
 
 const EJEMPLO = [
   ["7790000000017", "Gaseosa cola 2,25 L", "Bebidas", "3200", "Unidad", ""],
-  ["7790000000024", "Lavandina 1 L", "Limpieza", "1500", "Unidad", ""],
-  ["", "Jamón cocido", "Fiambrería", "14800", "Peso", "Cortado en el momento"],
+  ["7790000000024", "Lavandina 1 L", "Limpieza", "1500", "Unidad", "", "24"],
+  ["", "Jamón cocido", "Fiambrería", "14800", "Peso", "Cortado en el momento", "3,5"],
 ];
 
 function descargar(nombre: string, tabla: string[][]) {
@@ -111,7 +111,7 @@ export function ImportarProductos({ catalogo }: { catalogo: ProductoExportado[] 
             <h2 className="titulo text-[1.2rem]">Subí tu lista</h2>
             <p className="mt-1 text-sm text-tinta-suave">
               Excel (.xlsx) o CSV, con títulos en la primera fila. Hacen falta <strong>Producto</strong> y <strong>Precio</strong>; también leemos Código, Categoría, Se vende (unidad o
-              peso) y Descripción. Antes de guardar te mostramos qué va a cambiar.
+              peso), Descripción y Stock. Antes de guardar te mostramos qué va a cambiar.
             </p>
             <input
               ref={archivo}
@@ -133,7 +133,7 @@ export function ImportarProductos({ catalogo }: { catalogo: ProductoExportado[] 
                 <FileSpreadsheet className="size-5" aria-hidden />
                 {trabajando ? "Leyendo…" : "Elegir archivo"}
               </button>
-              <button type="button" disabled={!hidratado} onClick={() => descargar("plantilla-productos.csv", [COLUMNAS_PLANILLA, ...EJEMPLO])} className={`${boton} h-12`}>
+              <button type="button" disabled={!hidratado} onClick={() => descargar("plantilla-productos.csv", [[...COLUMNAS_PLANILLA, "Stock"], ...EJEMPLO])} className={`${boton} h-12`}>
                 <Download className="size-4" aria-hidden />
                 Plantilla de ejemplo
               </button>
@@ -162,7 +162,7 @@ export function ImportarProductos({ catalogo }: { catalogo: ProductoExportado[] 
           {catalogo.length > 0 && (
             <div className="rounded-tarjeta border border-linea bg-superficie p-5">
               <h2 className="titulo text-[1.2rem]">Actualizar precios</h2>
-              <p className="mt-1 text-sm text-tinta-suave">Descargá tu catálogo, cambiá los precios en Excel y volvé a subirlo acá. Lo que no esté en la planilla queda como está.</p>
+              <p className="mt-1 text-sm text-tinta-suave">Descargá tu catálogo, cambiá los precios en Excel y volvé a subirlo acá. Lo que no esté en la planilla queda como está. El stock no se descarga: si lo querés actualizar, agregá una columna Stock.</p>
               <button
                 type="button"
                 disabled={!hidratado}
@@ -210,14 +210,15 @@ function Revisar({ revision, trabajando, onImportar, onVolver }: { revision: Rev
           </div>
         ))}
       </dl>
-      {(r.categoriasNuevas.length > 0 || r.porPeso > 0) && (
+      {(r.categoriasNuevas.length > 0 || r.porPeso > 0 || r.conStock > 0) && (
         <p className="mt-4 text-sm">
           {r.categoriasNuevas.length > 0 && (
             <>
               <strong>Categorías que se crean:</strong> {r.categoriasNuevas.join(", ")}.{" "}
             </>
           )}
-          {r.porPeso > 0 && <>{r.porPeso === 1 ? "Uno se vende" : `${r.porPeso} se venden`} por peso.</>}
+          {r.porPeso > 0 && <>{r.porPeso === 1 ? "Uno se vende" : `${r.porPeso} se venden`} por peso. </>}
+          {r.conStock > 0 && <>{r.conStock === 1 ? "Uno trae" : `${r.conStock} traen`} stock: va a reemplazar el que tengas cargado.</>}
         </p>
       )}
 

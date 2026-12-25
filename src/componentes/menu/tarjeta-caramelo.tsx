@@ -4,9 +4,10 @@ import { Minus, Plus } from "lucide-react";
 import Image from "next/image";
 import { createElement, memo, type CSSProperties } from "react";
 import { formatearPesos } from "@/lib/dinero";
-import type { ProductoPublico } from "@/modulos/menu/tipos";
-import { MAXIMO_POR_UNIDAD, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
+import { maximoDe, type ProductoPublico } from "@/modulos/menu/tipos";
+import { precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
 import { iconoProducto } from "./icono-producto";
+import { llegoAlStock, Quedan } from "./quedan";
 
 /** Fondo de la foto: rosa, lila y malva alternados, como las rayas del toldo. */
 const TONOS = ["#fdeaf3", "#f1e8fe", "#fbeefb"];
@@ -69,7 +70,7 @@ export const TarjetaCaramelo = memo(function TarjetaCaramelo({ producto, categor
                 <button
                   type="button"
                   onClick={() => onCambiar(producto, cantidad + 1)}
-                  disabled={cantidad >= MAXIMO_POR_UNIDAD.UNIT}
+                  disabled={cantidad >= maximoDe(producto)}
                   aria-label={`Sumar uno de ${producto.name}`}
                   className={`${boton} bg-acento text-sobre-acento disabled:opacity-40`}
                 >
@@ -84,7 +85,7 @@ export const TarjetaCaramelo = memo(function TarjetaCaramelo({ producto, categor
                     <span className="sr-only"> en el carrito</span>
                   </span>
                 )}
-                <button type="button" onClick={() => onElegir(producto)} aria-label={`Agregar ${producto.name}`} className={`${boton} bg-acento text-sobre-acento shadow-[0_6px_14px_-6px_rgb(96_52_140/0.6)]`}>
+                <button type="button" onClick={() => onElegir(producto)} disabled={llegoAlStock(producto, cantidad)} aria-label={`Agregar ${producto.name}`} className={`${boton} bg-acento text-sobre-acento disabled:opacity-40 shadow-[0_6px_14px_-6px_rgb(96_52_140/0.6)]`}>
                   <Plus className="size-5" strokeWidth={2.25} aria-hidden />
                 </button>
               </div>
@@ -98,6 +99,7 @@ export const TarjetaCaramelo = memo(function TarjetaCaramelo({ producto, categor
           {porPeso && !producto.isSoldOut && <span className="font-cuerpo text-[13px] font-medium tracking-normal text-tinta-suave"> el kilo</span>}
         </p>
         <h3 className={`mt-0.5 text-pretty break-words text-[15px] leading-snug ${producto.isSoldOut ? "text-tinta-suave" : "text-tinta"}`}>{producto.name}</h3>
+        <Quedan producto={producto} cantidad={cantidad} className="mt-0.5" />
         {producto.description && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-tinta-suave">{producto.description}</p>}
       </div>
     </li>

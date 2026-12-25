@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** Pestañas de Ajustes. Usuarios e Historial solo para el dueño (las páginas lo vuelven a verificar). */
-export function PestanasAjustes({ esDueno }: { esDueno: boolean }) {
+/** Pestañas de Ajustes. Cupones desde encargado; Usuarios e Historial solo para el dueño (las páginas lo vuelven a verificar). */
+export function PestanasAjustes({ esDueno, esEncargado }: { esDueno: boolean; esEncargado: boolean }) {
   const ruta = usePathname();
   const pestanas = [
     { href: "/admin/ajustes", nombre: "Local" },
+    ...(esEncargado ? [{ href: "/admin/ajustes/cupones", nombre: "Cupones" }] : []),
+    { href: "/admin/ajustes/cartel", nombre: "Cartel QR" },
     ...(esDueno
       ? [
           { href: "/admin/ajustes/usuarios", nombre: "Usuarios" },

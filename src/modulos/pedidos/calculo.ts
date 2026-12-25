@@ -33,6 +33,8 @@ export type ProductoMenu = {
   /** Activo, no archivado y con la categoría activa. */
   isOrderable: boolean;
   isSoldOut: boolean;
+  /** Lo que queda, en la unidad de venta. Sin valor, no se controla. */
+  stock?: number | null;
   groups: GrupoMenu[];
 };
 
@@ -83,6 +85,8 @@ export type LineaCalculada = {
 
 export type CambioMenu =
   | { productId: string; change: "UNAVAILABLE" | "SOLD_OUT" }
+  /** Se pidió más de lo que queda. */
+  | { productId: string; change: "STOCK"; available: number }
   | { productId: string; change: "OPTION_UNAVAILABLE"; optionId: string }
   | { productId: string; change: "PRICE"; oldCents: Centavos; newCents: Centavos };
 
@@ -191,6 +195,12 @@ export function calcularPedido(
     });
   });
 
+  // El stock es por producto: dos líneas del mismo (con distintas opciones) se suman.
+  for (const [productId, pedido] of cantidadPorProducto(lines)) {
+    const stock = productos.get(productId)?.stock ?? null;
+    if (stock !== null && pedido > stock) cambios.push(stock > 0 ? { productId, change: "STOCK", available: stock } : { productId, change: "SOLD_OUT" });
+  }
+
   if (Object.keys(fields).length > 0) return { ok: false, code: "VALIDATION_ERROR", fields };
   if (cambios.length > 0) return { ok: false, code: "MENU_CHANGED", details: cambios };
 
@@ -208,6 +218,13 @@ export function calcularPedido(
     deliveryFeeCents,
     totalCents: sumarCentavos([subtotalCents, deliveryFeeCents]),
   };
+}
+
+/** Cuánto se lleva el pedido de cada producto, sumando sus líneas. */
+export function cantidadPorProducto(lineas: readonly { productId: string; quantity: number }[]): Map<string, number> {
+  const total = new Map<string, number>();
+  for (const l of lineas) total.set(l.productId, (total.get(l.productId) ?? 0) + l.quantity);
+  return total;
 }
 
 type ResultadoOpciones =

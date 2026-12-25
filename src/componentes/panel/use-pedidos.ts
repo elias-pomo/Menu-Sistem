@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PedidoPanel } from "@/modulos/pedidos";
+import { ESTADOS_POR_EMPEZAR } from "@/modulos/pedidos/estados";
 import { sonarPedidoNuevo } from "./alerta-sonido";
 import type { NegocioPanel } from "./boton-whatsapp";
 
@@ -58,10 +59,11 @@ export function usePedidos() {
       const datos = (await r.json()) as Respuesta;
       cursor.current = datos.cursor;
 
-      // Pedido nuevo = un PENDING que no se había visto. En la primera carga no suena.
+      // Pedido nuevo = uno sin empezar que no se había visto (con confirmación automática entra ya
+      // confirmado). En la primera carga no suena.
       const primera = vistos.current === null;
       vistos.current ??= new Set();
-      const nuevos = datos.orders.filter((p) => p.status === "PENDING" && !vistos.current!.has(p.id));
+      const nuevos = datos.orders.filter((p) => ESTADOS_POR_EMPEZAR.includes(p.status) && !vistos.current!.has(p.id));
       datos.orders.forEach((p) => vistos.current!.add(p.id));
       if (!primera && (nuevos.length || datos.config.reparacionesNuevas > reparaciones.current)) sonarPedidoNuevo();
       reparaciones.current = datos.config.reparacionesNuevas;

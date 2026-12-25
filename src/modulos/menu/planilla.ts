@@ -1,5 +1,5 @@
 import { pesosACentavos } from "@/lib/dinero";
-import type { UnidadVenta } from "@/modulos/pedidos/peso";
+import { MAXIMO_STOCK, type UnidadVenta } from "@/modulos/pedidos/peso";
 
 /**
  * Lectura de una lista de productos exportada de un sistema de caja o armada en Excel: reconoce las
@@ -20,12 +20,14 @@ export type FilaImportada = {
   description: string | null;
   /** null = la planilla no lo dice: los nuevos van por unidad y los existentes no cambian. */
   saleUnit: UnidadVenta | null;
+  /** Unidades o kilos que quedan. null = la planilla no lo dice y no cambia. */
+  stock: number | null;
 };
 
 export type ProblemaFila = { fila: number; mensaje: string };
 export type LecturaPlanilla = { ok: true; filas: FilaImportada[]; problemas: ProblemaFila[] } | { ok: false; mensaje: string };
 
-type Columna = "name" | "precio" | "category" | "code" | "description" | "saleUnit";
+type Columna = "name" | "precio" | "category" | "code" | "description" | "saleUnit" | "stock";
 
 /** Títulos que se reconocen, sin acentos ni mayúsculas, en orden de preferencia. */
 const TITULOS: Record<Columna, string[]> = {
@@ -35,6 +37,8 @@ const TITULOS: Record<Columna, string[]> = {
   code: ["codigo", "codigo de barras", "cod. barras", "cod barras", "cod", "cod.", "ean", "sku", "plu", "barras"],
   description: ["descripcion", "observaciones"],
   saleUnit: ["se vende", "venta", "unidad", "unidad de medida", "u. medida", "um", "tipo de venta"],
+  // "Cantidad" queda afuera a propósito: en muchas listas es lo que trae el paquete.
+  stock: ["stock", "stock actual", "stock disponible", "existencia", "existencias"],
 };
 
 export const clavePlanilla = (texto: string) =>
@@ -75,6 +79,14 @@ function unidadDe(celda: string | undefined, nombre: string): UnidadVenta | null
   return NOMBRE_POR_PESO.test(clavePlanilla(nombre)) ? "WEIGHT" : null;
 }
 
+/** "12", "3,500" o "-2" (vendido de más en la caja: cuenta como 0). Vacío o ilegible = null. */
+function leerExistencia(texto: string | undefined): number | null {
+  const limpio = (texto ?? "").replace(/\s/g, "");
+  // "1.234" y "1.234,5" llevan punto de miles; "1.5" es decimal.
+  const numero = Number(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(limpio) ? limpio.replace(/\./g, "").replace(",", ".") : limpio.replace(",", "."));
+  return limpio && Number.isFinite(numero) && numero <= MAXIMO_STOCK ? Math.max(0, numero) : null;
+}
+
 /** Texto de una celda: sin espacios de más ni el apóstrofo con que Excel fuerza texto. */
 const celda = (v: string | undefined) => (v ?? "").replace(/\s+/g, " ").trim().replace(/^'/, "");
 
@@ -107,6 +119,7 @@ export function leerTabla(tabla: string[][]): LecturaPlanilla {
       code: de("code")?.slice(0, 40) || null,
       description: de("description")?.slice(0, 500) || null,
       saleUnit: unidadDe(de("saleUnit"), name),
+      stock: leerExistencia(de("stock")),
     });
   });
 

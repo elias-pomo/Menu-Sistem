@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_CENTAVOS } from "@/lib/dinero";
+import { MAXIMO_STOCK } from "@/modulos/pedidos/peso";
 import { MAX_FILAS_IMPORTACION } from "./planilla";
 
 /** Validación de las escrituras del menú desde el panel (RF-030 a RF-033). Archivo puro. */
@@ -26,6 +27,7 @@ const centavos = z
   .max(MAX_CENTAVOS, "Importe demasiado grande.");
 
 const uuid = z.uuid("ID inválido.");
+const stock = z.number({ error: "Ingresá cuántos quedan." }).int("Usá un número entero.").min(0, "No puede ser negativo.").max(MAXIMO_STOCK, "Es demasiado.");
 
 /** Solo fotos subidas desde el panel (Vercel Blob) o las de las demos (public/demos), nunca una URL de otro sitio. */
 const fotoSubida = z
@@ -51,6 +53,8 @@ export const Producto = z
     priceCents: centavos,
     saleUnit: z.enum(["UNIT", "WEIGHT"], { error: "Elegí cómo se vende." }).optional(),
     code: textoOpcional(40).optional(),
+    /** Unidades, o pasos de 50 g si va por peso. Null = no se controla. Si no viene, no cambia. */
+    stock: stock.nullable().optional(),
     imageUrl: urlFoto.nullish().transform((v) => v || null),
     tags: z.array(z.string().trim().min(1).max(20)).max(5, "Hasta 5 etiquetas.").default([]),
     groupIds: z.array(uuid).max(10, "Hasta 10 grupos de opciones.").default([]),
@@ -63,7 +67,7 @@ export const ProductoCambios = Producto.partial().strict().extend({
 });
 
 export const Disponibilidad = z
-  .union([z.object({ isActive: z.boolean() }).strict(), z.object({ isSoldOut: z.boolean() }).strict()])
+  .union([z.object({ isActive: z.boolean() }).strict(), z.object({ isSoldOut: z.boolean() }).strict(), z.object({ stock }).strict()])
   .describe("Un solo campo por llamada.");
 
 const Opcion = z
@@ -106,6 +110,8 @@ export const Importacion = z
             code: textoOpcional(40),
             description: textoOpcional(500),
             saleUnit: z.enum(["UNIT", "WEIGHT"]).nullable(),
+            /** Unidades o kilos, como está en la lista. */
+            stock: z.number().min(0).max(MAXIMO_STOCK).nullish(),
           })
           .strict(),
       )

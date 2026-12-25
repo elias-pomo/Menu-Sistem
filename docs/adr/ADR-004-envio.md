@@ -11,3 +11,7 @@ Cada negocio configura `delivery_fee_cents` y `min_order_cents`. El mínimo se c
 ## Consecuencias
 
 No existe la tabla `delivery_zone` en el MVP. Si el piloto muestra que hace falta, se adelanta RF-040.
+
+## Ampliación (24/12/2026)
+
+Se adelantó RF-040: la tabla `delivery_zone` guarda barrios con su costo. Es opcional: sin barrios cargados sigue valiendo `delivery_fee_cents`.

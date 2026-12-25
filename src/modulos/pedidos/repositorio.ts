@@ -58,7 +58,12 @@ export type DatosPedidoNuevo = {
   lines: LineaCalculada[];
   subtotalCents: number;
   deliveryFeeCents: number;
+  discountCents?: number;
+  couponCode?: string | null;
+  couponId?: string | null;
   totalCents: number;
+  /** Productos a los que este pedido les descontó stock. */
+  conStockDescontado?: ReadonlySet<string>;
   estimatedMinutes?: number | null;
   createdAt?: Date;
 };
@@ -88,6 +93,9 @@ export async function insertarPedido(tx: Tx, businessId: NegocioId, datos: Datos
       cashChangeForCents: datos.cashChangeForCents,
       subtotalCents: datos.subtotalCents,
       deliveryFeeCents: datos.deliveryFeeCents,
+      discountCents: datos.discountCents ?? 0,
+      couponCode: datos.couponCode ?? null,
+      couponId: datos.couponId ?? null,
       totalCents: datos.totalCents,
       estimatedMinutes: datos.estimatedMinutes ?? null,
       createdAt: creado,
@@ -108,6 +116,7 @@ export async function insertarPedido(tx: Tx, businessId: NegocioId, datos: Datos
         quantity: linea.quantity,
         saleUnit: linea.saleUnit,
         lineTotalCents: linea.lineTotalCents,
+        stockTaken: datos.conStockDescontado?.has(linea.productId) ?? false,
         note: linea.note,
         position: linea.position,
         options: {

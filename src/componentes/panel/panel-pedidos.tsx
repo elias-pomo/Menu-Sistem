@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Bell, BellOff, Bike, Clock, Store, WifiOff, Wrench, X } from "lucide-react";
+import { AlertTriangle, Bell, BellOff, Bike, Clock, Printer, Store, WifiOff, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useHidratado } from "@/componentes/use-hidratado";
@@ -15,6 +15,7 @@ import { ErrorApi, llamarApi } from "./api";
 import { BotonAvisos } from "./boton-avisos";
 import { BotonWhatsapp, type NegocioPanel } from "./boton-whatsapp";
 import { PausaPedidos } from "./pausa-pedidos";
+import { TicketPedido } from "./ticket-pedido";
 import { usePedidos } from "./use-pedidos";
 
 const SECCIONES: { estado: EstadoPedido; titulo: string }[] = [
@@ -25,6 +26,8 @@ const SECCIONES: { estado: EstadoPedido; titulo: string }[] = [
   { estado: "ON_THE_WAY", titulo: "En camino" },
 ];
 const MINUTOS = [15, 30, 45, 60];
+/** Productos que se ven en la tarjeta sin abrir el pedido. */
+const MAX_EN_TARJETA = 8;
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
 const minutosDesde = (iso: string, ahora: number) => Math.max(0, Math.floor((ahora - new Date(iso).getTime()) / 60_000));
@@ -252,6 +255,18 @@ function TarjetaPedido({
           {p.fulfillment === "DELIVERY" ? `Delivery${p.address?.neighborhood ? ` · ${p.address.neighborhood}` : ""}` : "Retiro"} · {unidades} {unidades === 1 ? "producto" : "productos"} ·{" "}
           <span className="font-semibold text-tinta">{formatearPesos(p.totalCents)}</span>
         </p>
+        <ul className="mt-2 border-t border-linea pt-2 text-[15px] leading-snug">
+          {p.items.slice(0, MAX_EN_TARJETA).map((i) => (
+            <li key={i.id} className="flex gap-2 py-0.5">
+              <span className="shrink-0 font-bold tabular-nums">{textoCantidad(i.quantity, i.saleUnit)}</span>
+              <span className="min-w-0">
+                {i.name}
+                {i.options.length > 0 && <span className="block text-sm text-tinta-suave">{i.options.map((o) => o.name).join(" · ")}</span>}
+              </span>
+            </li>
+          ))}
+          {p.items.length > MAX_EN_TARJETA && <li className="py-0.5 text-sm text-tinta-suave">y {p.items.length - MAX_EN_TARJETA} más: tocá para ver todo</li>}
+        </ul>
         {notas.length > 0 && <p className="mt-2 rounded-tarjeta bg-amber-50 px-3 py-2 text-sm text-amber-950">{notas.join(" · ")}</p>}
         {p.estimatedMinutes && p.status !== "PENDING" && (
           <p className="mt-1 flex items-center gap-1 text-xs text-tinta-suave">
@@ -341,9 +356,14 @@ function DetallePedido({
             </h2>
             <p className={`font-medium ${p.status === "CANCELLED" ? "text-red-700" : ""}`}>{ETIQUETA_ESTADO[p.status]}</p>
           </div>
+          <button type="button" onClick={() => window.print()} className="inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 text-sm font-medium">
+            <Printer className="size-4" aria-hidden />
+            Imprimir
+          </button>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" className="grid size-11 place-items-center rounded-full hover:bg-realce">
             <X className="size-5" aria-hidden />
           </button>
+          <TicketPedido pedido={p} local={negocio?.name ?? ""} />
         </div>
 
         <section className="mt-4 rounded-tarjeta border border-linea bg-superficie p-4 text-sm">
@@ -385,6 +405,12 @@ function DetallePedido({
           </ul>
           {p.note && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-950">{p.note}</p>}
           <dl className="mt-2 space-y-1 border-t border-linea pt-2">
+            {p.discountCents > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-tinta-suave">Cupón {p.couponCode}</dt>
+                <dd className="tabular-nums">−{formatearPesos(p.discountCents)}</dd>
+              </div>
+            )}
             {p.deliveryFeeCents > 0 && (
               <div className="flex justify-between">
                 <dt className="text-tinta-suave">Envío</dt>

@@ -47,6 +47,16 @@ Hay seis locales ficticios para probar el sistema de punta a punta. Se cargan co
 3. **Retiro a domicilio:** "Lo buscan" suma el costo de envío del local y pide la dirección.
 4. **Taller:** en el panel, la solicitud aparece con sonido. Avanzala paso a paso y mirá el cambio en el link del cliente.
 5. **Precios:** en Taller → Trabajos y precios, cambiá uno y fijate que la portada lo muestre.
+6. **Presupuesto:** con una "No sé qué tiene" ya recibida, tocá "Mandar presupuesto", cargá los trabajos y aceptalo desde el link del cliente. Hasta entonces no se puede empezar la reparación.
+7. **Diagnóstico y garantía:** se cargan en Ajustes → Datos del local. Al entregar, el cliente ve hasta cuándo tiene garantía.
+
+### Ventas: barrios, stock, cupones y papel
+1. **Barrios:** en Ajustes → Envío y pagos, "Según el barrio". Al confirmar, el cliente elige el suyo y cambia el total.
+2. **Stock:** editá un producto y activá "Controlar el stock" con 3. El menú dice "Quedan 3", cada pedido descuenta y cancelarlo lo devuelve.
+3. **Cupón:** en Ajustes → Cupones, creá uno del 10 % y usalo al confirmar.
+4. **Ticket:** abrí un pedido y tocá Imprimir. Con impresora de tickets, elegí papel de 80 mm.
+5. **Cartel QR:** en Ajustes → Cartel QR. Escaneá el código con la cámara.
+6. **Repetir:** volvé al menú desde el mismo celular y tocá "Repetir tu último pedido".
 
 ### Minimarket
 1. **Buscador:** escribí "limon" sin acento. Primero aparece Limón y después lo demás que lo lleva en el nombre.

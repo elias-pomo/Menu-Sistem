@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatearPesos, pesosACentavos } from "@/lib/dinero";
 import { useHidratado } from "@/componentes/use-hidratado";
-import { precioDeLista, precioPorPaso, type UnidadVenta } from "@/modulos/pedidos/peso";
+import { escribirStock, leerStock, precioDeLista, precioPorPaso, type UnidadVenta } from "@/modulos/pedidos/peso";
 import { ErrorApi, llamarApi } from "./api";
 import { SubirFoto } from "./subir-foto";
 
@@ -18,6 +18,7 @@ export type ProductoEditable = {
   priceCents: number;
   saleUnit: UnidadVenta;
   code: string | null;
+  stock: number | null;
   imageUrl: string | null;
   tags: string[];
   groupIds: string[];
@@ -39,6 +40,8 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
   const [precio, setPrecio] = useState(producto ? String(precioDeLista(producto.priceCents, producto.saleUnit) / 100).replace(".", ",") : "");
   const [saleUnit, setSaleUnit] = useState<UnidadVenta>(producto?.saleUnit ?? "UNIT");
   const [code, setCode] = useState(producto?.code ?? "");
+  const [controla, setControla] = useState(producto?.stock != null);
+  const [stock, setStock] = useState(producto?.stock != null ? escribirStock(producto.stock, producto.saleUnit) : "");
   const [tags, setTags] = useState(producto?.tags.join(", ") ?? "");
   const [groupIds, setGroupIds] = useState<string[]>(producto?.groupIds ?? []);
   const [imageUrl, setImageUrl] = useState<string | null>(producto?.imageUrl ?? null);
@@ -58,6 +61,13 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
       setErrores({ priceCents: precioEscrito === null ? "Ingresá el precio en pesos, por ejemplo 9.500." : "El precio por kilo va en pesos enteros, sin centavos." });
       return;
     }
+    const stockLeido = controla ? leerStock(stock, saleUnit) : null;
+    if (controla && stockLeido === null) {
+      setErrores({ stock: porPeso ? "Escribí los kilos que quedan, por ejemplo 2,5." : "Escribí cuántos quedan, por ejemplo 12." });
+      return;
+    }
+    // Solo si lo cambió: mientras edita, un pedido pudo descontar.
+    const cambioStock = stockLeido !== (producto?.stock ?? null) || saleUnit !== producto?.saleUnit;
     setEnviando(true);
     setErrores({});
     setGeneral("");
@@ -68,6 +78,7 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
       priceCents,
       saleUnit,
       code: code.trim() || null,
+      ...(cambioStock && { stock: stockLeido }),
       imageUrl,
       tags: tags
         .split(",")
@@ -173,6 +184,23 @@ export function FormularioProducto({ producto, categorias, grupos }: Props) {
           <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoComplete="off" className={`mt-1 ${campo}`} />
           {error("code")}
         </label>
+      </div>
+
+      <div>
+        <label className="flex min-h-12 cursor-pointer items-start gap-3">
+          <input type="checkbox" checked={controla} onChange={(e) => setControla(e.target.checked)} className="mt-1 size-5 shrink-0 accent-[var(--primary)]" />
+          <span>
+            Controlar el stock
+            <span className="block text-sm text-tinta-suave">Cada pedido descuenta. Al llegar a cero se muestra agotado, y si cancelás un pedido se devuelve.</span>
+          </span>
+        </label>
+        {controla && (
+          <label className="mt-2 block sm:w-1/2">
+            <span className="font-medium">{porPeso ? "Kilos que quedan" : "Unidades que quedan"}</span>
+            <input value={stock} onChange={(e) => setStock(e.target.value)} inputMode={porPeso ? "decimal" : "numeric"} placeholder={porPeso ? "2,5" : "12"} className={`mt-1 ${campo}`} />
+            {error("stock")}
+          </label>
+        )}
       </div>
 
       <label className="block">

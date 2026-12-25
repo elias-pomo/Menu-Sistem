@@ -4,7 +4,7 @@ import { db } from "@/lib/bd";
 import type { UsuarioSesion } from "@/modulos/autenticacion";
 import type { NegocioId } from "@/modulos/negocio/alcance";
 import type { SuscripcionDatos } from "./esquemas";
-import { mensajePedidoNuevo, mensajeReparacionNueva, type AvisoPedido, type AvisoReparacion, type MensajePush } from "./mensaje";
+import { mensajePedidoNuevo, mensajeReparacionNueva, mensajeRespuestaPresupuesto, type AvisoPedido, type AvisoReparacion, type AvisoRespuesta, type MensajePush } from "./mensaje";
 
 /**
  * Push del panel (RF-023, ADR-005). Es un aviso extra: si falla, se registra y se sigue, porque el
@@ -99,6 +99,9 @@ export const avisarPedidoNuevo = (businessId: NegocioId, pedido: AvisoPedido) =>
 
 /** Igual que el anterior, para el Taller. */
 export const avisarReparacionNueva = (businessId: NegocioId, reparacion: AvisoReparacion) => avisar(businessId, mensajeReparacionNueva(reparacion));
+
+/** El cliente respondió el presupuesto desde el seguimiento. */
+export const avisarRespuestaPresupuesto = (businessId: NegocioId, respuesta: AvisoRespuesta) => avisar(businessId, mensajeRespuestaPresupuesto(respuesta));
 
 async function avisar(businessId: NegocioId, mensaje: MensajePush) {
   if (!pushConfigurado()) {

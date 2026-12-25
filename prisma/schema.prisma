@@ -102,6 +102,19 @@ enum RepairCancelReason {
   OTHER
 }
 
+/// Presupuesto que el taller manda después de revisar el equipo.
+enum RepairQuoteStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// PERCENT: `value` es el porcentaje (1 a 100). AMOUNT: `value` va en centavos.
+enum CouponKind {
+  PERCENT
+  AMOUNT
+}
+
 model Business {
   id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug                String    @unique @db.VarChar(40)
@@ -128,6 +141,10 @@ model Business {
   whatsappOrders      Boolean   @default(false) @map("whatsapp_orders")
   // Servicio técnico: el menú ofrece "Reparar mi equipo" y el panel muestra el Taller.
   repairsEnabled      Boolean   @default(false) @map("repairs_enabled")
+  // Diagnóstico de un equipo sin trabajo elegido (0 = sin cargo). Se cobra solo si no se hace el arreglo.
+  diagnosisFeeCents   Int       @default(0) @map("diagnosis_fee_cents")
+  // Garantía de las reparaciones, en días desde la entrega (0 = no se informa).
+  repairWarrantyDays  Int       @default(0) @map("repair_warranty_days") @db.SmallInt
   menuVersion         Int       @default(1) @map("menu_version")
   timezone            String    @default("America/Argentina/Buenos_Aires") @db.VarChar(40)
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -153,6 +170,8 @@ model Business {
   orderItemOptions  OrderItemOption[]
   statusHistory     OrderStatusHistory[]
   auditLogs         AuditLog[]
+  deliveryZones     DeliveryZone[]
+  coupons           Coupon[]
   repairServices    RepairService[]
   repairs           Repair[]
   repairItems       RepairItem[]
@@ -241,6 +260,47 @@ model OpeningHour {
   @@map("opening_hour")
 }
 
+/// Barrio o zona con su costo de envío. Con al menos una zona, el cliente elige de esta lista y el costo
+/// fijo del negocio no se usa. El pedido guarda el nombre (en el barrio) y el importe.
+model DeliveryZone {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String @map("business_id") @db.Uuid
+  name       String @db.VarChar(60)
+  feeCents   Int    @map("fee_cents")
+  position   Int    @default(0) @db.SmallInt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, position])
+  @@map("delivery_zone")
+}
+
+/// Cupón de descuento sobre los productos (nunca sobre el envío). `code` en mayúsculas, único por negocio
+/// entre los no archivados (índice parcial en SQL).
+model Coupon {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId      String     @map("business_id") @db.Uuid
+  code            String     @db.VarChar(20)
+  kind            CouponKind
+  value           Int
+  minOrderCents   Int        @default(0) @map("min_order_cents")
+  // Nulo = sin límite.
+  maxUses         Int?       @map("max_uses")
+  usedCount       Int        @default(0) @map("used_count")
+  oncePerCustomer Boolean    @default(false) @map("once_per_customer")
+  // Último día en que vale. Nulo = no vence.
+  expiresOn       DateTime?  @map("expires_on") @db.Date
+  isActive        Boolean    @default(true) @map("is_active")
+  archivedAt      DateTime?  @map("archived_at") @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, id])
+  @@map("coupon")
+}
+
 model Category {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   businessId String    @map("business_id") @db.Uuid
@@ -275,6 +335,8 @@ model Product {
   tags        String[]  @default([])
   isActive    Boolean   @default(true) @map("is_active")
   isSoldOut   Boolean   @default(false) @map("is_sold_out")
+  // Unidades disponibles, o pasos de 50 g si va por peso. Nulo = no se controla. En 0 se ve agotado.
+  stock       Int?
   position    Int       @default(0)
   archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -365,6 +427,10 @@ model Order {
   cashChangeForCents  Int?          @map("cash_change_for_cents")
   subtotalCents       Int           @map("subtotal_cents")
   deliveryFeeCents    Int           @map("delivery_fee_cents")
+  discountCents       Int           @default(0) @map("discount_cents")
+  couponCode          String?       @map("coupon_code") @db.VarChar(20)
+  // Solo referencia: se valida con el trigger assert_same_business_ref.
+  couponId            String?       @map("coupon_id") @db.Uuid
   totalCents          Int           @map("total_cents")
   estimatedMinutes    Int?          @map("estimated_minutes") @db.SmallInt
   paidAt              DateTime?     @map("paid_at") @db.Timestamptz(3)
@@ -406,6 +472,8 @@ model OrderItem {
   quantity          Int      @db.SmallInt
   saleUnit          SaleUnit @default(UNIT) @map("sale_unit")
   lineTotalCents    Int      @map("line_total_cents")
+  // Este ítem descontó stock: si el pedido se cancela, se devuelve.
+  stockTaken        Boolean  @default(false) @map("stock_taken")
   note              String?  @db.VarChar(200)
   position          Int      @default(0) @db.SmallInt
 
@@ -499,6 +567,16 @@ model Repair {
   subtotalCents       Int                 @map("subtotal_cents")
   pickupFeeCents      Int                 @map("pickup_fee_cents")
   totalCents          Int                 @map("total_cents")
+  // Costo del diagnóstico al momento de pedirlo; solo si el cliente no sabe qué tiene.
+  diagnosisFeeCents   Int                 @default(0) @map("diagnosis_fee_cents")
+  // Presupuesto enviado: [{ name, priceCents }]. Al aprobarlo pasa a ser los trabajos de la reparación.
+  quoteStatus         RepairQuoteStatus?  @map("quote_status")
+  quoteItems          Json?               @map("quote_items")
+  quoteNote           String?             @map("quote_note") @db.VarChar(300)
+  quotedAt            DateTime?           @map("quoted_at") @db.Timestamptz(3)
+  quoteAnsweredAt     DateTime?           @map("quote_answered_at") @db.Timestamptz(3)
+  // Último día de garantía, copiado al entregar.
+  warrantyUntil       DateTime?           @map("warranty_until") @db.Date
   cancelReason        RepairCancelReason? @map("cancel_reason")
   cancelNote          String?             @map("cancel_note") @db.VarChar(200)
   anonymizedAt        DateTime?           @map("anonymized_at") @db.Timestamptz(3)

@@ -58,10 +58,23 @@ export const MOTIVOS_REPARACION = {
 } as const;
 export type MotivoReparacion = keyof typeof MOTIVOS_REPARACION;
 
+export type EstadoPresupuesto = "PENDING" | "APPROVED" | "REJECTED";
+export type ItemPresupuesto = { name: string; priceCents: number };
+/** Renglón que se cobra cuando el cliente no acepta el arreglo. */
+export const NOMBRE_DIAGNOSTICO = "Diagnóstico";
+
+/** El presupuesto se manda con el equipo en el local y antes de terminarlo. */
+export const puedePresupuestarse = (estado: EstadoReparacion) => estado === "RECEIVED" || estado === "REPAIRING";
+
+/** El cliente rechazó el presupuesto y no había otro trabajo pedido: solo queda devolver el equipo. */
+export const quedoSinArreglo = (r: { quoteStatus: EstadoPresupuesto | null; items: readonly { name: string }[] }) => r.quoteStatus === "REJECTED" && r.items.every((i) => i.name === NOMBRE_DIAGNOSTICO);
+
 export const EQUIPO: Record<TipoEquipo, string> = { PHONE: "Celular", TABLET: "Tablet" };
 
 /** Texto que ve el cliente en el seguimiento. */
-export function textoReparacion(estado: EstadoReparacion, ingreso: Ingreso): string {
+export function textoReparacion(estado: EstadoReparacion, ingreso: Ingreso, presupuesto: { status: EstadoPresupuesto; sinArreglo: boolean } | null = null): string {
+  if (puedePresupuestarse(estado) && presupuesto?.status === "PENDING") return "Revisamos tu equipo y te pasamos el presupuesto.";
+  if (puedePresupuestarse(estado) && presupuesto?.sinArreglo) return "No aceptaste el presupuesto. Te escribimos para devolverte el equipo.";
   switch (estado) {
     case "REQUESTED":
       return ingreso === "DROP_OFF" ? "Recibimos tu solicitud. Ya podés traer el equipo al local." : "Recibimos tu solicitud. Te vamos a escribir para coordinar cuándo pasamos a buscarlo.";

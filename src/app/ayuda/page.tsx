@@ -43,7 +43,7 @@ const TEMAS: TemaGuia[] = [
             <b>Hacé un pedido de prueba.</b> En Ajustes, tocá “Ver el menú como cliente”, pedí algo y seguilo en el panel hasta entregarlo.
           </li>
           <li>
-            <b>Compartí tu link.</b> Es la dirección que se abre con “Ver el menú como cliente”. Copiala en tu perfil de Instagram y en la respuesta automática de WhatsApp.
+            <b>Compartí tu link.</b> Es la dirección que se abre con “Ver el menú como cliente”. Copiala en tu perfil de Instagram y en la respuesta automática de WhatsApp. En Ajustes, <b>Cartel QR</b>, imprimís un cartel para el mostrador.
           </li>
         </ol>
       </>
@@ -81,8 +81,8 @@ const TEMAS: TemaGuia[] = [
     titulo: "Atender un pedido",
     contenido: (
       <>
-        <ConCaptura foto="confirmar" alto={330} alt="Tarjeta de un pedido nuevo con la pregunta ¿En cuánto está listo? y los minutos para elegir">
-          <p>Cada pedido es una tarjeta con un botón que lo lleva al paso siguiente. Tu cliente ve cada cambio en su celular.</p>
+        <ConCaptura foto="confirmar" alto={350} alt="Tarjeta de un pedido nuevo con la pregunta ¿En cuánto está listo? y los minutos para elegir">
+          <p>Cada pedido es una tarjeta con lo que hay que preparar y un botón que lo lleva al paso siguiente. Tu cliente ve cada cambio en su celular.</p>
           <ol className="ay-pasos">
             <li>
               <b>Confirmar.</b> Elegí en cuántos minutos va a estar listo.
@@ -114,6 +114,9 @@ const TEMAS: TemaGuia[] = [
             <li>
               <b>Rechazar o Cancelar:</b> está abajo de todo y pide un motivo. Tu cliente lo ve cancelado en su seguimiento.
             </li>
+            <li>
+              <b>Imprimir:</b> saca un ticket con los productos, la dirección y el total. Está pensado para una impresora de tickets de 80 mm conectada a ese dispositivo y también sale en una hoja común. No es un comprobante fiscal.
+            </li>
           </ul>
           <Ojo>Si se corta internet, el panel te muestra lo último que tenía y bloquea los botones hasta que vuelve la conexión.</Ojo>
         </ConCaptura>
@@ -124,7 +127,7 @@ const TEMAS: TemaGuia[] = [
     id: "whatsapp",
     titulo: "Avisar por WhatsApp",
     contenido: (
-      <ConCaptura foto="whatsapp" alto={300} alt="Tarjeta de un pedido confirmado con el botón WhatsApp">
+      <ConCaptura foto="whatsapp" alto={350} alt="Tarjeta de un pedido confirmado con el botón WhatsApp">
         <p>
           Desde que confirmás un pedido, la tarjeta tiene un botón <b>WhatsApp</b>. Abre el chat del cliente con el mensaje ya escrito para ese momento: confirmado, en preparación, listo, en camino, entregado o cancelado. Mientras el pedido está en curso, suma el link para seguirlo.
         </p>
@@ -188,6 +191,23 @@ const TEMAS: TemaGuia[] = [
             <li>Guardá.</li>
           </ol>
         </ConCaptura>
+        <div>
+          <h3>Controlar el stock</h3>
+          <p>
+            Es opcional y se activa en cada producto, con <b>Controlar el stock</b>. Cargás cuántos quedan y cada pedido los descuenta solo. Cuando queda poco, tu cliente lo ve y en Menú aparece el aviso “Para reponer”. Al llegar a cero, se muestra agotado.
+          </p>
+          <ul>
+            <li>
+              <b>Para corregirlo o reponer,</b> tocá el número al lado del producto, en Menú. También lo puede hacer el personal.
+            </li>
+            <li>
+              <b>Si cancelás un pedido,</b> lo que había descontado vuelve.
+            </li>
+            <li>
+              <b>Lo que vendés en el mostrador</b> no se descuenta solo: ajustá el número a mano.
+            </li>
+          </ul>
+        </div>
         <ConCaptura foto="opciones" alt="Edición de un grupo de opciones, con mínimo, máximo y la lista de opciones">
           <h3>Tamaños, agregados y variantes</h3>
           <p>
@@ -221,7 +241,7 @@ const TEMAS: TemaGuia[] = [
             En Menú, tocá <b>Importar</b> y bajá la plantilla de ejemplo.
           </li>
           <li>
-            Completala. Hacen falta las columnas <b>Producto</b> y <b>Precio</b>. También podés usar Categoría, Código, Se vende y Descripción.
+            Completala. Hacen falta las columnas <b>Producto</b> y <b>Precio</b>. También podés usar Categoría, Código, Se vende, Descripción y Stock.
           </li>
           <li>Subí el archivo. Vas a ver qué se crea y qué cambia.</li>
           <li>Si está bien, guardá.</li>
@@ -250,7 +270,7 @@ const TEMAS: TemaGuia[] = [
           <p>Esta parte la cambia solo el dueño.</p>
           <ul>
             <li>
-              <b>Costo de envío:</b> es uno solo para todos los pedidos. Con 0, el menú dice “Envío gratis”.
+              <b>Costo de envío:</b> puede ser el mismo para todos o según el barrio. Si cargás barrios, tu cliente elige el suyo de la lista y ve el costo exacto; a los que no estén, no se les puede enviar.
             </li>
             <li>
               <b>Pedido mínimo:</b> no cuenta el envío. El carrito le muestra al cliente cuánto le falta.
@@ -267,6 +287,29 @@ const TEMAS: TemaGuia[] = [
           <h3>Aspecto del menú</h3>
           <p>En Datos del local elegís el estilo, el color y el logo. Cada estilo dice para qué tipo de negocio va mejor, y podés cambiarlo cuando quieras sin volver a cargar nada.</p>
         </ConCaptura>
+      </>
+    ),
+  },
+  {
+    id: "cupones",
+    titulo: "Dar un descuento",
+    contenido: (
+      <>
+        <p>
+          En Ajustes, <b>Cupones</b>, creás un código que tu cliente escribe al confirmar el pedido. Sirve para la primera compra, para un día flojo o para quienes te siguen en Instagram.
+        </p>
+        <ul>
+          <li>
+            <b>Descuento:</b> un porcentaje o un importe fijo. Se resta de los productos, no del envío.
+          </li>
+          <li>
+            <b>Límites, si querés:</b> compra mínima, cantidad de usos, último día y uno por persona, que se controla por el número de celular.
+          </li>
+          <li>
+            <b>Para frenarlo,</b> tocá el ojo. Los pedidos que ya lo usaron no cambian.
+          </li>
+        </ul>
+        <p>Si cancelás un pedido, el cupón recupera ese uso.</p>
       </>
     ),
   },
@@ -327,9 +370,9 @@ const TEMAS: TemaGuia[] = [
               {(
                 [
                   ["Atender, cobrar y cancelar pedidos", 1],
-                  ["Marcar agotados y pausar", 1],
+                  ["Marcar agotados, ajustar stock y pausar", 1],
                   ["Cambiar el menú y los precios", 2],
-                  ["Datos del local y horarios", 2],
+                  ["Datos del local, horarios y cupones", 2],
                   ["Ver métricas", 2],
                   ["Envío y medios de pago", 3],
                   ["Usuarios e historial de cambios", 3],
@@ -361,7 +404,15 @@ const TEMAS: TemaGuia[] = [
           <li>Cuando alguien pide una reparación, aparece en Nuevas con el equipo, la falla y el presupuesto.</li>
           <li>Avanzala con el botón en cada paso: equipo recibido, en reparación, lista y entregada.</li>
         </ol>
-        <p>Si el cliente marcó que no sabe qué tiene, no hay precio: revisá el equipo y pasáselo por WhatsApp antes de arreglarlo.</p>
+        <h3>Mandar un presupuesto</h3>
+        <p>
+          Si el cliente no sabe qué tiene el equipo, o al revisarlo aparece otra falla, tocá <b>Mandar presupuesto</b> con el equipo ya recibido. Cargá todos los trabajos con su precio, guardá y avisale con el botón de WhatsApp: el mensaje lleva el link para aceptarlo o no.
+        </p>
+        <p>
+          Hasta que responda, la reparación no avanza. Si te contesta de otra forma, marcalo vos con <b>Lo aceptó</b> o <b>No lo aceptó</b>.
+        </p>
+        <h3>Diagnóstico y garantía</h3>
+        <p>En Ajustes, Datos del local, podés poner un costo de diagnóstico, que se cobra solo si el cliente no acepta el presupuesto, y los días de garantía. La garantía corre desde que marcás la entrega y el cliente ve la fecha en su seguimiento.</p>
         <Ojo>Las reparaciones no se pueden volver un paso atrás. Fijate antes de tocar el botón.</Ojo>
       </ConCaptura>
     ),

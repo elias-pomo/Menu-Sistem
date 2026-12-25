@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_CENTAVOS } from "@/lib/dinero";
 import { normalizarCelularAR } from "@/lib/telefono";
+import { normalizarCodigo } from "@/modulos/cupones/calculo";
 import { LIMITES_PEDIDO } from "./calculo";
 import { MOTIVOS_CANCELACION, type MotivoCancelacion } from "./motivos";
 
@@ -63,6 +64,8 @@ export const PedidoNuevo = z
         street: texto(80, "Ingresá la dirección.", "Hasta 80 caracteres."),
         /** `number` y `unit`: solo de páginas abiertas antes del cambio. */
         number: textoOpcional(10, "Hasta 10 caracteres."),
+        /** Barrio elegido de la lista del local, si tiene envío por zona. */
+        zoneId: z.uuid("Elegí tu barrio de la lista.").nullish(),
         neighborhood: texto(60, "Ingresá el barrio.", "Hasta 60 caracteres."),
         unit: textoOpcional(20, "Hasta 20 caracteres."),
         reference: textoOpcional(120, "Hasta 120 caracteres."),
@@ -77,6 +80,7 @@ export const PedidoNuevo = z
       })
       .strict(),
     note: textoOpcional(LIMITES_PEDIDO.maxOrderNote, `La nota puede tener hasta ${LIMITES_PEDIDO.maxOrderNote} caracteres.`),
+    couponCode: z.string().max(40, "Revisá el cupón.").nullish().transform((v) => (v && normalizarCodigo(v)) || null),
     items: z.array(ItemPedido).min(1, "El pedido no tiene productos.").max(LIMITES_PEDIDO.maxItems),
   })
   .strict()

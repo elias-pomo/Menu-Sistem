@@ -6,7 +6,7 @@ import { registrarAuditoria } from "@/modulos/auditoria";
 import { puede } from "@/modulos/autenticacion/permisos";
 import type { UsuarioSesion } from "@/modulos/autenticacion";
 import type { NegocioId } from "@/modulos/negocio/alcance";
-import { precioDeLista, precioPorPaso, type UnidadVenta } from "@/modulos/pedidos/peso";
+import { MAXIMO_STOCK, PASOS_POR_KILO, precioDeLista, precioPorPaso, type UnidadVenta } from "@/modulos/pedidos/peso";
 import { cambiarMenu } from "./admin";
 import type { ImportacionDatos } from "./esquemas";
 import { clavePlanilla, type ProblemaFila } from "./planilla";
@@ -27,14 +27,16 @@ export type ResumenImportacion = {
   actualizados: number;
   sinCambios: number;
   porPeso: number;
+  /** Filas que traen cuánto queda. */
+  conStock: number;
   categoriasNuevas: string[];
   /** Precios de lista (por kilo si va por peso). */
   preciosCambiados: CambioPrecio[];
   problemas: ProblemaFila[];
 };
 
-type ProductoNuevo = { name: string; priceCents: number; saleUnit: UnidadVenta; code: string | null; description: string | null; categoria: string };
-type ProductoEditado = { id: string; data: { name?: string; priceCents?: number; saleUnit?: UnidadVenta; code?: string; description?: string }; categoria: string | null };
+type ProductoNuevo = { stock: number | null; name: string; priceCents: number; saleUnit: UnidadVenta; code: string | null; description: string | null; categoria: string };
+type ProductoEditado = { id: string; data: { name?: string; priceCents?: number; saleUnit?: UnidadVenta; code?: string; description?: string; stock?: number | null }; categoria: string | null };
 type Plan = { resumen: ResumenImportacion; nuevos: ProductoNuevo[]; editados: ProductoEditado[] };
 
 async function planificar(cliente: Tx | typeof db, businessId: NegocioId, filas: ImportacionDatos["filas"]): Promise<Plan> {
@@ -43,7 +45,7 @@ async function planificar(cliente: Tx | typeof db, businessId: NegocioId, filas:
     cliente.product.findMany({
       where: { businessId, archivedAt: null },
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, priceCents: true, saleUnit: true, code: true, description: true, categoryId: true, _count: { select: { optionGroups: true } } },
+      select: { id: true, name: true, priceCents: true, saleUnit: true, code: true, description: true, stock: true, categoryId: true, _count: { select: { optionGroups: true } } },
     }),
   ]);
   const categoriaDe = new Map(categorias.map((c) => [c.id, clavePlanilla(c.name)]));
@@ -53,7 +55,7 @@ async function planificar(cliente: Tx | typeof db, businessId: NegocioId, filas:
 
   const nuevos: ProductoNuevo[] = [];
   const editados: ProductoEditado[] = [];
-  const resumen: ResumenImportacion = { nuevos: 0, actualizados: 0, sinCambios: 0, porPeso: 0, categoriasNuevas: [], preciosCambiados: [], problemas: [] };
+  const resumen: ResumenImportacion = { nuevos: 0, actualizados: 0, sinCambios: 0, porPeso: 0, conStock: 0, categoriasNuevas: [], preciosCambiados: [], problemas: [] };
   const vistos = new Map<string, number>();
   const categoriasNuevas = new Map<string, string>();
 
@@ -86,9 +88,11 @@ async function planificar(cliente: Tx | typeof db, businessId: NegocioId, filas:
     const categoria = f.category ?? (actual ? null : CATEGORIA_POR_DEFECTO);
     if (categoria && !existentes.has(clavePlanilla(categoria))) categoriasNuevas.set(clavePlanilla(categoria), categoriasNuevas.get(clavePlanilla(categoria)) ?? categoria);
     if (saleUnit === "WEIGHT") resumen.porPeso++;
+    const stock = f.stock == null ? null : Math.min(MAXIMO_STOCK, Math.floor(saleUnit === "WEIGHT" ? f.stock * PASOS_POR_KILO + 1e-9 : f.stock));
+    if (stock !== null) resumen.conStock++;
 
     if (!actual) {
-      nuevos.push({ name: f.name, priceCents, saleUnit, code: f.code, description: f.description, categoria: categoria! });
+      nuevos.push({ name: f.name, priceCents, saleUnit, code: f.code, description: f.description, stock, categoria: categoria! });
       continue;
     }
     const data: ProductoEditado["data"] = {
@@ -97,6 +101,8 @@ async function planificar(cliente: Tx | typeof db, businessId: NegocioId, filas:
       ...(saleUnit !== actual.saleUnit && { saleUnit }),
       ...(f.code && f.code !== actual.code && { code: f.code }),
       ...(f.description && f.description !== actual.description && { description: f.description }),
+      // Si cambia cómo se vende, el número viejo ya no significa lo mismo.
+      ...(stock !== null ? stock !== actual.stock && { stock } : saleUnit !== actual.saleUnit && actual.stock !== null && { stock: null }),
     };
     const otraCategoria = categoria && clavePlanilla(categoria) !== categoriaDe.get(actual.categoryId) ? categoria : null;
     if (Object.keys(data).length === 0 && !otraCategoria) {

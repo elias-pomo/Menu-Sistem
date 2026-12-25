@@ -139,6 +139,12 @@ export function SeguimientoPedido({ slug, token, inicial, color, estilo, nombreL
             ))}
           </ul>
           <dl className="mt-2 space-y-1.5 border-t border-linea pt-3 text-[15px]">
+            {pedido.discountCents > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-tinta-suave">Cupón {pedido.couponCode}</dt>
+                <dd className="tabular-nums">−{formatearPesos(pedido.discountCents)}</dd>
+              </div>
+            )}
             {pedido.deliveryFeeCents > 0 && (
               <div className="flex justify-between">
                 <dt className="text-tinta-suave">Envío</dt>

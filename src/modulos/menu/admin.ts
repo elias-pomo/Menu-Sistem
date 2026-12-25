@@ -181,7 +181,7 @@ async function validarCategoria(tx: Tx, businessId: NegocioId, categoryId: strin
   if (!existe) throw campoInvalido("categoryId", "Elegí una categoría.");
 }
 
-const resumenProducto = (p: { name: string; priceCents: number; saleUnit: "UNIT" | "WEIGHT"; code: string | null; categoryId: string; isActive: boolean; isSoldOut: boolean; description: string | null; imageUrl: string | null; tags: string[] }, groupIds: string[]) => ({
+const resumenProducto = (p: { name: string; priceCents: number; saleUnit: "UNIT" | "WEIGHT"; code: string | null; categoryId: string; isActive: boolean; isSoldOut: boolean; stock: number | null; description: string | null; imageUrl: string | null; tags: string[] }, groupIds: string[]) => ({
   name: p.name,
   priceCents: p.priceCents,
   saleUnit: p.saleUnit,
@@ -189,6 +189,7 @@ const resumenProducto = (p: { name: string; priceCents: number; saleUnit: "UNIT"
   categoryId: p.categoryId,
   isActive: p.isActive,
   isSoldOut: p.isSoldOut,
+  stock: p.stock,
   description: p.description,
   imageUrl: p.imageUrl,
   tags: p.tags,
@@ -246,13 +247,15 @@ export async function editarProducto(sesion: UsuarioSesion, id: string, cambios:
       await tx.productOptionGroup.deleteMany({ where: { businessId, productId: id } });
       await tx.productOptionGroup.createMany({ data: groupIds.map((groupId, position) => ({ businessId, productId: id, groupId, position })) });
     }
+    // Unidades y pasos de 50 g no se convierten: si cambia cómo se vende y no dicen cuánto hay, se deja de controlar.
+    const stock = campos.saleUnit && campos.saleUnit !== antes.saleUnit && campos.stock === undefined ? { stock: null } : {};
     // Si cambia de categoría, va al final de la nueva.
     let position: number | undefined;
     if (campos.categoryId && campos.categoryId !== antes.categoryId) {
       const ultima = await tx.product.aggregate({ where: { businessId, categoryId: campos.categoryId, archivedAt: null }, _max: { position: true } });
       position = (ultima._max.position ?? -1) + 1;
     }
-    const despues = await tx.product.update({ where: { id }, data: { ...campos, ...(position !== undefined && { position }) } });
+    const despues = await tx.product.update({ where: { id }, data: { ...campos, ...stock, ...(position !== undefined && { position }) } });
     const gruposAntes = antes.optionGroups.map((g) => g.groupId);
     await registrarAuditoria(tx, {
       businessId,
@@ -277,8 +280,8 @@ export async function archivarProducto(sesion: UsuarioSesion, id: string) {
   });
 }
 
-/** Activo/visible o agotado, en un toque. Lo puede hacer el personal (RF-032). */
-export async function cambiarDisponibilidad(sesion: UsuarioSesion, id: string, cambio: { isActive: boolean } | { isSoldOut: boolean }) {
+/** Activo/visible, agotado o cuánto queda, en un toque. Lo puede hacer el personal (RF-032). */
+export async function cambiarDisponibilidad(sesion: UsuarioSesion, id: string, cambio: { isActive: boolean } | { isSoldOut: boolean } | { stock: number }) {
   exigir(sesion, "productos.disponibilidad");
   const { businessId } = sesion;
   return cambiarMenu(businessId, async (tx) => {
@@ -287,11 +290,11 @@ export async function cambiarDisponibilidad(sesion: UsuarioSesion, id: string, c
     await registrarAuditoria(tx, {
       businessId,
       userId: sesion.userId,
-      action: "isSoldOut" in cambio ? "product.sold_out_changed" : "product.visibility_changed",
+      action: "stock" in cambio ? "product.stock_changed" : "isSoldOut" in cambio ? "product.sold_out_changed" : "product.visibility_changed",
       entityType: "product",
       entityId: id,
-      before: { isActive: antes.isActive, isSoldOut: antes.isSoldOut },
-      after: { isActive: despues.isActive, isSoldOut: despues.isSoldOut },
+      before: { isActive: antes.isActive, isSoldOut: antes.isSoldOut, stock: antes.stock },
+      after: { isActive: despues.isActive, isSoldOut: despues.isSoldOut, stock: despues.stock, saleUnit: despues.saleUnit },
     });
     return despues;
   });

@@ -34,6 +34,10 @@ const MENU: MenuPublico = {
     menuVersion: 3,
     timezone: "America/Argentina/Buenos_Aires",
     openingHours: [],
+    deliveryZones: [],
+    hasCoupons: false,
+    diagnosisFeeCents: 0,
+    repairWarrantyDays: 0,
   },
   repairs: null,
   categories: [
@@ -50,6 +54,7 @@ const MENU: MenuPublico = {
           saleUnit: "UNIT", code: null, imageUrl: null,
           tags: [],
           isSoldOut: false,
+          stock: null,
           groups: [
             {
               id: "tamano",
@@ -65,8 +70,8 @@ const MENU: MenuPublico = {
             },
           ],
         },
-        { id: "billy", name: "Hamburguesa Billy", description: null, priceCents: 1_200_000, saleUnit: "UNIT", code: null, imageUrl: null, tags: [], isSoldOut: false, groups: [] },
-        { id: "agotada", name: "Royal", description: null, priceCents: 950_000, saleUnit: "UNIT", code: null, imageUrl: null, tags: [], isSoldOut: true, groups: [] },
+        { id: "billy", name: "Hamburguesa Billy", description: null, priceCents: 1_200_000, saleUnit: "UNIT", code: null, imageUrl: null, tags: [], isSoldOut: false, stock: null, groups: [] },
+        { id: "agotada", name: "Royal", description: null, priceCents: 950_000, saleUnit: "UNIT", code: null, imageUrl: null, tags: [], isSoldOut: true, stock: null, groups: [] },
       ],
     },
   ],

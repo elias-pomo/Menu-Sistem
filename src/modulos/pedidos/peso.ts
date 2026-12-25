@@ -40,6 +40,20 @@ export function textoPeso(pasos: number): string {
   return gramos < 1000 ? `${gramos} g` : `${String(gramos / 1000).replace(".", ",")} kg`;
 }
 
+/** Tope del stock que se puede cargar. */
+export const MAXIMO_STOCK = 1_000_000;
+
+/** Lo que escribe el local ("12", o "2,5" kilos) en unidades o pasos de 50 g; null si no se entiende. */
+export function leerStock(texto: string, unidad: UnidadVenta): number | null {
+  const limpio = texto.trim().replace(",", ".");
+  if (!(unidad === "WEIGHT" ? /^\d+(\.\d+)?$/ : /^\d+$/).test(limpio)) return null;
+  const cantidad = unidad === "WEIGHT" ? Math.floor(Number(limpio) * PASOS_POR_KILO + 1e-9) : Number(limpio);
+  return cantidad <= MAXIMO_STOCK ? cantidad : null;
+}
+
+/** El stock como se escribe en el campo: "12" o "2,5" (kilos). */
+export const escribirStock = (stock: number, unidad: UnidadVenta) => (unidad === "WEIGHT" ? String(stock / PASOS_POR_KILO).replace(".", ",") : String(stock));
+
 /** Cantidad para listas: "2×" o "250 g". */
 export function textoCantidad(cantidad: number, unidad: UnidadVenta): string {
   return unidad === "WEIGHT" ? textoPeso(cantidad) : `${cantidad}×`;

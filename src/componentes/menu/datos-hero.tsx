@@ -1,6 +1,7 @@
 import { Bike, MapPin, ShoppingBag, Store } from "lucide-react";
 import { formatearPesos } from "@/lib/dinero";
 import type { NegocioPublico } from "@/modulos/menu/tipos";
+import { textoEnvio } from "@/modulos/pedidos/envio";
 import { EstadoApertura } from "./estado-apertura";
 
 /** Horario, envío, mínimo y dirección, en renglones: lo que se busca antes de pedir. */
@@ -13,7 +14,7 @@ export function DatosHero({ negocio, className }: { negocio: NegocioPublico; cla
       </li>
       <li className="flex items-center gap-2">
         <Entrega className="size-4 shrink-0" aria-hidden />
-        {negocio.deliveryEnabled ? (negocio.deliveryFeeCents ? `Envío ${formatearPesos(negocio.deliveryFeeCents)}` : "Envío gratis") : "Retiro en el local"}
+        {negocio.deliveryEnabled ? textoEnvio(negocio) : "Retiro en el local"}
       </li>
       {negocio.minOrderCents > 0 && (
         <li className="flex items-center gap-2">

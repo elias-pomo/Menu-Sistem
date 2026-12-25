@@ -946,3 +946,101 @@ body:has([data-estilo="CARAMELO"]) {
     opacity: 0;
   }
 }
+
+/* ── Impresión ─────────────────────────────────────────────────────────────────────────────────
+   Con una .hoja-impresion montada (ticket de un pedido o cartel con QR) se imprime solo eso. */
+.hoja-impresion {
+  display: none;
+}
+.cartel-qr {
+  color: #000;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+}
+.cartel-qr svg {
+  display: block;
+  width: 100%;
+  margin: 0.5rem auto;
+}
+.cartel-nombre {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.cartel-llamado {
+  margin-top: 0.35rem;
+  font-size: 1.25rem;
+}
+.cartel-direccion {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+@media print {
+  body:has(> .hoja-impresion) {
+    background: #fff;
+  }
+  body:has(> .hoja-impresion) > :not(.hoja-impresion) {
+    display: none !important;
+  }
+  .hoja-impresion {
+    display: block;
+    color: #000;
+    background: #fff;
+  }
+  .hoja-impresion .cartel-qr {
+    padding-top: 12mm;
+  }
+  .hoja-impresion .cartel-qr svg {
+    width: 120mm;
+  }
+  .hoja-impresion .cartel-nombre {
+    font-size: 34pt;
+  }
+  .hoja-impresion .cartel-llamado {
+    font-size: 24pt;
+  }
+  .hoja-impresion .cartel-direccion {
+    font-size: 14pt;
+  }
+  /* 72 mm: lo que imprime una térmica de 80. En una de 58 se achica al ancho del papel. */
+  .ticket-pedido {
+    width: 72mm;
+    max-width: 100%;
+    font: 11pt/1.3 system-ui, sans-serif;
+  }
+  .ticket-pedido h1 {
+    font-size: 26pt;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .ticket-pedido ul,
+  .ticket-pedido dl {
+    margin: 2mm 0;
+    padding: 2mm 0;
+    border-block: 1px dashed #000;
+  }
+  .ticket-pedido ul + dl {
+    margin-top: -2mm;
+    border-top: 0;
+  }
+  .ticket-pedido li,
+  .ticket-pedido dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 3mm;
+    padding: 0.8mm 0;
+    break-inside: avoid;
+  }
+  .ticket-pedido li > span:first-child > * {
+    display: block;
+  }
+  .ticket-pedido .ticket-total {
+    font-size: 14pt;
+    font-weight: 800;
+  }
+  .ticket-pedido hr {
+    margin: 2mm 0;
+    border-top: 1px dashed #000;
+  }
+}

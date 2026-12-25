@@ -8,6 +8,8 @@ import { formatearPesos, sumarCentavos } from "@/lib/dinero";
 import type { NegocioPublico, TrabajoPublico } from "@/modulos/menu/tipos";
 import { EJEMPLO_MODELO, MARCAS, MAXIMO_TRABAJOS } from "@/modulos/reparaciones/equipos";
 import type { Ingreso, TipoEquipo } from "@/modulos/reparaciones/estados";
+import { buscarZona, rangoEnvio } from "@/modulos/pedidos/envio";
+import { CampoBarrio } from "./campo-barrio";
 import { BarraSuperior, BOTON_PRINCIPAL } from "./carrito-vista";
 import { guardarDatosCliente, leerDatosCliente, type DatosCliente } from "./datos-cliente";
 import { MarcoMenu } from "./marco";
@@ -62,7 +64,10 @@ function Formulario({ negocio, trabajos }: { negocio: NegocioPublico; trabajos: 
   });
   // Se recalcula con la lista vigente: si un precio cambió, el total ya sale con el nuevo.
   const seleccion = trabajos.filter((t) => elegidos.has(t.id));
-  const retiro = ingreso === "HOME_PICKUP" ? negocio.deliveryFeeCents : 0;
+  const zonas = negocio.deliveryZones;
+  const zona = buscarZona(zonas, { neighborhood: datos.neighborhood });
+  const retiro = ingreso === "HOME_PICKUP" ? (zonas.length ? (zona?.feeCents ?? 0) : negocio.deliveryFeeCents) : 0;
+  const tarifa = rangoEnvio(negocio);
   const total = sumarCentavos([...seleccion.map((t) => t.priceCents), retiro]);
 
   // Lleva al primer campo con error, que puede haber quedado fuera de la pantalla.
@@ -99,7 +104,7 @@ function Formulario({ negocio, trabajos }: { negocio: NegocioPublico; trabajos: 
           details: detalles || null,
           intake: ingreso,
           customer: { name: datos.name, phone: datos.phone },
-          address: ingreso === "HOME_PICKUP" ? { neighborhood: datos.neighborhood, street: datos.street, reference: datos.reference || null } : null,
+          address: ingreso === "HOME_PICKUP" ? { neighborhood: zonas.length ? (zona?.name ?? "") : datos.neighborhood, street: datos.street, reference: datos.reference || null } : null,
         }),
       });
       const cuerpo = await r.json().catch(() => null);
@@ -205,7 +210,7 @@ function Formulario({ negocio, trabajos }: { negocio: NegocioPublico; trabajos: 
                 setElegidos(new Set());
               }}
               nombre="No sé qué tiene"
-              detalle="Lo revisamos y te pasamos el precio antes de reparar."
+              detalle={`Lo revisamos y te pasamos el precio antes de reparar.${negocio.diagnosisFeeCents ? ` El diagnóstico cuesta ${formatearPesos(negocio.diagnosisFeeCents)} y, si hacés el arreglo, no lo pagás.` : ""}`}
               precio="A revisar"
             />
           </div>
@@ -242,7 +247,7 @@ function Formulario({ negocio, trabajos }: { negocio: NegocioPublico; trabajos: 
                 }}
                 opciones={[
                   { valor: "DROP_OFF", texto: "Lo llevo", detalle: "Al local", icono: Store },
-                  { valor: "HOME_PICKUP", texto: "Lo buscan", detalle: negocio.deliveryFeeCents ? `+ ${formatearPesos(negocio.deliveryFeeCents)}` : "Sin cargo", icono: Bike },
+                  { valor: "HOME_PICKUP", texto: "Lo buscan", detalle: tarifa.desde !== tarifa.hasta ? "Según tu barrio" : tarifa.desde ? `+ ${formatearPesos(tarifa.desde)}` : "Sin cargo", icono: Bike },
                 ]}
               />
             </div>
@@ -253,7 +258,25 @@ function Formulario({ negocio, trabajos }: { negocio: NegocioPublico; trabajos: 
             negocio.address && <p className="mt-3 text-[15px] text-tinta-suave">{negocio.address}</p>
           ) : (
             <div className="mt-4 flex flex-col gap-4">
-              <Campo etiqueta="Barrio" valor={datos.neighborhood} onCambio={cambiar("neighborhood")} {...conError("address.neighborhood")} maxLength={60} autoComplete="address-level3" />
+              {zonas.length > 0 ? (
+                <div>
+                  <CampoBarrio
+                    zonas={zonas}
+                    barrio={datos.neighborhood}
+                    onCambiar={(barrio) => {
+                      cambiar("neighborhood")(barrio);
+                      conError("address.neighborhood").onCorregir();
+                    }}
+                    whatsapp={negocio.whatsappE164}
+                    className={CAMPO}
+                    invalido={!!campos["address.neighborhood"]}
+                    idError="error-barrio"
+                  />
+                  <MensajeError id="error-barrio" texto={campos["address.neighborhood"]} />
+                </div>
+              ) : (
+                <Campo etiqueta="Barrio" valor={datos.neighborhood} onCambio={cambiar("neighborhood")} {...conError("address.neighborhood")} maxLength={60} autoComplete="address-level3" />
+              )}
               <Campo etiqueta="Dirección" valor={datos.street} onCambio={cambiar("street")} {...conError("address.street")} maxLength={80} autoComplete="address-line1" placeholder="Manzana 5, casa 12" />
               <Campo etiqueta="Referencia" opcional valor={datos.reference} onCambio={cambiar("reference")} {...conError("address.reference")} maxLength={120} placeholder="Portón negro, frente a la plaza" />
               <p className="text-[15px] text-tinta-suave">El local te escribe para acordar el día y el horario.</p>
@@ -268,7 +291,7 @@ function Formulario({ negocio, trabajos }: { negocio: NegocioPublico; trabajos: 
         </fieldset>
 
         <p className="text-[14px] leading-relaxed text-tinta-suave">
-          El presupuesto es estimado: si al revisar el equipo hace falta otro arreglo, {negocio.name} te consulta antes. Tus datos los recibe solo el local.
+          El presupuesto es estimado: si al revisar el equipo hace falta otro arreglo, {negocio.name} te consulta antes.{negocio.repairWarrantyDays > 0 && ` Las reparaciones tienen ${negocio.repairWarrantyDays} días de garantía desde la entrega.`} Tus datos los recibe solo el local.
         </p>
       </form>
 

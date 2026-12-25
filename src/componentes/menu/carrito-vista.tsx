@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { MenuPublico, ProductoPublico } from "@/modulos/menu/tipos";
-import { MAXIMO_POR_UNIDAD, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
-import { aceptarPreciosActuales, cambiarCantidad, evaluarCarrito, quitarItem, reemplazarItem, type ItemCarrito } from "./carrito";
+import { textoEnvio } from "@/modulos/pedidos/envio";
+import { precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
+import { aceptarPreciosActuales, cambiarCantidad, claveItem, evaluarCarrito, maximoParaItem, quitarItem, reemplazarItem, type ItemCarrito } from "./carrito";
 import { useApertura } from "./estado-apertura";
 import { HojaProducto } from "./hoja-producto";
 import { MarcoMenu } from "./marco";
 import { nombreDeLista } from "./textos";
 import { Miniatura } from "./miniatura";
+import { RepetirPedido } from "./repetir-pedido";
 import { useCarrito } from "./use-carrito";
 
 /** Barra superior de las pantallas del pedido: volver, título y nombre del local. */
@@ -45,6 +47,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
   const apertura = useApertura(negocio);
   const resumen = evaluarCarrito(menu, carrito);
   const preciosCambiaron = resumen.lineas.some((l) => l.estado === "ok" && l.precioCambio);
+  const faltaStock = resumen.lineas.some((l) => l.estado === "ok" && l.excede);
   const noDisponibles = resumen.lineas.filter((l) => l.estado === "no_disponible");
   const avanceMinimo = negocio.minOrderCents ? Math.min(1, resumen.subtotalCents / negocio.minOrderCents) : 1;
 
@@ -65,23 +68,25 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
             <Link href={`/${negocio.slug}`} className="presionable mt-6 inline-flex h-12 items-center rounded-full bg-acento px-6 font-semibold text-sobre-acento mantel:rounded-tarjeta">
               Ver {lista}
             </Link>
+            <RepetirPedido menu={menu} guardar={guardar} className="mt-8 w-full max-w-md" />
           </div>
         ) : (
           <>
-            {(preciosCambiaron || noDisponibles.length > 0) && (
+            {(preciosCambiaron || faltaStock || noDisponibles.length > 0) && (
               <div role="alert" className="mb-5 rounded-tarjeta border border-amber-500/40 bg-amber-500/10 px-4 py-3.5 text-[15px] text-tinta">
                 <p className="font-semibold">El {lista} cambió desde que armaste el pedido.</p>
                 <p className="mt-1 text-tinta-suave">
                   {noDisponibles.length > 0 && "Quitá los productos marcados para seguir. "}
+                  {faltaStock && "De algún producto queda menos de lo que pediste. "}
                   {preciosCambiaron && "Algunos precios cambiaron: ya ves los nuevos."}
                 </p>
-                {preciosCambiaron && (
+                {(preciosCambiaron || faltaStock) && (
                   <button
                     type="button"
                     onClick={() => guardar((c) => aceptarPreciosActuales(c, resumen.lineas, negocio.menuVersion))}
                     className="presionable mt-3 h-11 rounded-full bg-tinta px-4 font-semibold text-lienzo"
                   >
-                    Aceptar precios nuevos
+                    {faltaStock ? "Ajustar el pedido" : "Aceptar precios nuevos"}
                   </button>
                 )}
               </div>
@@ -109,6 +114,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                         {linea.estado === "ok" && linea.detalle && <p className="mt-0.5 text-[14px] leading-snug text-tinta-suave">{linea.detalle}</p>}
                         {item.note && <p className="mt-1 text-[14px] italic text-tinta-suave">“{item.note}”</p>}
                         {linea.estado === "no_disponible" && <p className="mt-1 text-[14px] font-medium text-red-700 oscuro:text-red-400">{linea.motivo}</p>}
+                        {linea.estado === "ok" && linea.excede && <p className="mt-1 text-[14px] font-medium text-red-700 oscuro:text-red-400">{linea.excede}</p>}
                         {linea.estado === "ok" && linea.precioCambio && (
                           <p className="mt-1 text-[14px] text-amber-700 oscuro:text-amber-400">
                             Antes {formatearPesos(precioDeLista(item.unitCents, unidad))}, ahora {formatearPesos(precioDeLista(linea.unitCents, unidad))} {porPeso ? "el kilo" : "c/u"}
@@ -124,7 +130,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                           <div className="flex items-center rounded-full border border-linea mantel:rounded-tarjeta caramelo:border-0 caramelo:bg-superficie caramelo:shadow-[0_4px_12px_-6px_rgb(96_52_140/0.45)]">
                             <button
                               type="button"
-                              onClick={() => guardar((c) => cambiarCantidad(c, item.key, item.quantity - 1, MAXIMO_POR_UNIDAD[unidad]))}
+                              onClick={() => guardar((c) => cambiarCantidad(c, item.key, Math.min(item.quantity - 1, linea.maximo)))}
                               aria-label={`Restar ${paso} de ${nombre}`}
                               className="presionable grid size-11 place-items-center rounded-full"
                             >
@@ -133,8 +139,8 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
                             <span className={`text-center font-semibold tabular-nums ${porPeso ? "w-16" : "w-6"}`}>{porPeso ? textoPeso(item.quantity) : item.quantity}</span>
                             <button
                               type="button"
-                              onClick={() => guardar((c) => cambiarCantidad(c, item.key, item.quantity + 1, MAXIMO_POR_UNIDAD[unidad]))}
-                              disabled={item.quantity >= MAXIMO_POR_UNIDAD[unidad]}
+                              onClick={() => guardar((c) => cambiarCantidad(c, item.key, item.quantity + 1, linea.maximo))}
+                              disabled={item.quantity >= linea.maximo}
                               aria-label={`Sumar ${paso} de ${nombre}`}
                               className="presionable grid size-11 place-items-center rounded-full disabled:text-tinta/25 caramelo:bg-acento caramelo:text-sobre-acento"
                             >
@@ -174,7 +180,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
               {negocio.deliveryEnabled && (
                 <div className="flex justify-between">
                   <dt className="text-tinta-suave">Envío (si elegís delivery)</dt>
-                  <dd className="tabular-nums">{negocio.deliveryFeeCents ? formatearPesos(negocio.deliveryFeeCents) : "Gratis"}</dd>
+                  <dd className="tabular-nums">{textoEnvio(negocio).replace("Envío ", "").replace(/^./, (l) => l.toUpperCase())}</dd>
                 </div>
               )}
             </dl>
@@ -249,7 +255,14 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
         producto={editando?.producto ?? null}
         inicial={editando?.item ?? null}
         onCerrar={() => setEditando(null)}
-        onConfirmar={(nuevo) => editando && guardar((c) => reemplazarItem(c, editando.item.key, nuevo, negocio.menuVersion, MAXIMO_POR_UNIDAD[editando.producto.saleUnit]))}
+        enCarrito={editando ? carrito.items.reduce((s, i) => (i.productId === editando.producto.id && i.key !== editando.item.key ? s + i.quantity : s), 0) : 0}
+        onConfirmar={(nuevo) =>
+          editando &&
+          guardar((c) => {
+            const sinEditado = quitarItem(c, editando.item.key);
+            return reemplazarItem(c, editando.item.key, nuevo, negocio.menuVersion, maximoParaItem(sinEditado, editando.producto, claveItem(nuevo.productId, nuevo.optionIds, nuevo.note)));
+          })
+        }
       />
     </MarcoMenu>
   );

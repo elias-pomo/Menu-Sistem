@@ -6,8 +6,11 @@ import { esUuid } from "@/lib/ids";
 import { registrarAuditoria } from "@/modulos/auditoria";
 import { puede, type Permiso } from "@/modulos/autenticacion/permisos";
 import type { UsuarioSesion } from "@/modulos/autenticacion";
-import { obtenerNegocio } from "@/modulos/negocio";
-import { estaActiva, FECHA_REPARACION, REPARACIONES_ACTIVAS, siguientePaso, type EstadoReparacion, type MotivoReparacion } from "./estados";
+import { fechaDeNegocio, obtenerNegocio } from "@/modulos/negocio";
+import { ESTADOS_POR_EMPEZAR } from "@/modulos/pedidos/estados";
+import { estaActiva, FECHA_REPARACION, quedoSinArreglo, REPARACIONES_ACTIVAS, siguientePaso, type EstadoReparacion, type MotivoReparacion } from "./estados";
+import type { PresupuestoNuevoDatos } from "./esquemas";
+import { guardarPresupuesto, leerItems, responderPresupuesto } from "./presupuesto";
 
 /** El Taller en el panel: mismas reglas que los pedidos (cursor, estado esperado e historial). */
 
@@ -36,6 +39,9 @@ function paraPanel(r: ReparacionCompleta) {
     address: r.addressStreet ? { street: r.addressStreet, neighborhood: r.addressNeighborhood, reference: r.addressReference } : null,
     items: r.items.map((i) => ({ id: i.id, name: i.name, priceCents: i.priceCents })),
     pickupFeeCents: r.pickupFeeCents,
+    diagnosisFeeCents: r.diagnosisFeeCents,
+    quote: r.quoteStatus && r.quotedAt ? { status: r.quoteStatus, items: leerItems(r.quoteItems), note: r.quoteNote, quotedAt: r.quotedAt.toISOString() } : null,
+    warrantyUntil: r.warrantyUntil?.toISOString().slice(0, 10) ?? null,
     totalCents: r.totalCents,
     cancelReason: r.cancelReason,
     cancelNote: r.cancelNote,
@@ -59,13 +65,17 @@ export async function listarReparaciones(sesion: UsuarioSesion, desde: Date | nu
     include: incluir,
     take: 300,
   });
-  const pedidosPendientes = await db.order.count({ where: { businessId, status: "PENDING" } });
+  const porEstado = await db.order.groupBy({ by: ["status"], where: { businessId, status: { in: [...ESTADOS_POR_EMPEZAR] } }, _count: { _all: true } });
   return {
     cursor: new Date(ahora.getTime() - 2_000).toISOString(),
     repairs: reparaciones.map(paraPanel),
     /** Para avisar en el Taller si entra un pedido de productos. */
-    pedidosPendientes,
+    pedidosPendientes: porEstado.find((g) => g.status === "PENDING")?._count._all ?? 0,
+    /** Incluye los confirmados: con confirmación automática un pedido nuevo nunca está pendiente. */
+    pedidosPorEmpezar: porEstado.reduce((s, g) => s + g._count._all, 0),
     negocio: { slug: negocio.slug, name: negocio.name, address: negocio.address },
+    /** Trabajos con precio, para armar un presupuesto sin escribir todo. */
+    trabajos: await db.repairService.findMany({ where: { businessId, isActive: true, archivedAt: null }, orderBy: { position: "asc" }, select: { name: true, priceCents: true } }),
   };
 }
 
@@ -79,11 +89,15 @@ async function cambiar(sesion: UsuarioSesion, id: string, expectedStatus: Estado
   const { businessId, userId } = sesion;
   const ahora = new Date();
   const fecha = FECHA_REPARACION[to];
+  const negocio = to === "DELIVERED" ? await obtenerNegocio(businessId) : null;
   const despues = await db.$transaction(async (tx) => {
     // El estado esperado va en el WHERE: si otro usuario ya lo cambió, no se pisa.
     const { count } = await tx.repair.updateMany({
-      where: { id, businessId, status: expectedStatus },
-      data: { status: to, ...(fecha && { [fecha]: ahora }), ...(cancelacion && { cancelReason: cancelacion.reason, cancelNote: cancelacion.note }) },
+      where: { id, businessId, status: expectedStatus, ...(!cancelacion && { OR: [{ quoteStatus: null }, { quoteStatus: { not: "PENDING" as const } }] }) },
+      data: { status: to, ...(fecha && { [fecha]: ahora }),
+        // La garantía queda fija al entregar: si el local cambia los días después, no toca esta.
+        ...(negocio && negocio.repairWarrantyDays > 0 && { warrantyUntil: new Date(`${fechaDeNegocio(new Date(ahora.getTime() + negocio.repairWarrantyDays * 86_400_000), negocio.timezone)}T00:00:00Z`) }),
+        ...(cancelacion && { cancelReason: cancelacion.reason, cancelNote: cancelacion.note }) },
     });
     if (!count) throw new AppError("STATUS_CONFLICT", "Otro usuario ya cambió esta reparación.");
     await tx.repairStatusHistory.create({ data: { businessId, repairId: id, fromStatus: expectedStatus, toStatus: to, userId, reason: cancelacion?.reason ?? null, createdAt: ahora } });
@@ -113,7 +127,25 @@ export async function avanzarReparacion(sesion: UsuarioSesion, id: string, expec
   if (r.status !== expectedStatus) throw conflicto();
   const to = siguientePaso(r.status);
   if (!to) throw new AppError("INVALID_TRANSITION", "Esta reparación ya terminó.");
+  if (r.quoteStatus === "PENDING") throw new AppError("INVALID_TRANSITION", "Falta que el cliente responda el presupuesto.");
+  if (quedoSinArreglo(r)) throw new AppError("INVALID_TRANSITION", "El cliente no aceptó el presupuesto: devolvele el equipo.");
   return cambiar(sesion, r.id, r.status, to);
+}
+
+/** Manda el presupuesto, o reemplaza el anterior. El cliente lo ve en el seguimiento. */
+export async function enviarPresupuesto(sesion: UsuarioSesion, id: string, datos: PresupuestoNuevoDatos) {
+  exigir(sesion, "pedidos.cambiarEstado");
+  const r = await buscar(sesion, id);
+  await db.$transaction((tx) => guardarPresupuesto(tx, { businessId: sesion.businessId, userId: sesion.userId }, r, datos, new Date()));
+  return paraPanel(await buscar(sesion, id));
+}
+
+/** Respuesta que el cliente dio por fuera del link (en el mostrador o por teléfono). */
+export async function marcarRespuesta(sesion: UsuarioSesion, id: string, datos: { approve: boolean; quotedAt: string }) {
+  exigir(sesion, "pedidos.cambiarEstado");
+  const r = await buscar(sesion, id);
+  await db.$transaction((tx) => responderPresupuesto(tx, sesion.businessId, r.id, datos, sesion.userId));
+  return paraPanel(await buscar(sesion, id));
 }
 
 export async function cancelarReparacion(sesion: UsuarioSesion, id: string, datos: { expectedStatus: EstadoReparacion; reason: MotivoReparacion; note: string | null }) {

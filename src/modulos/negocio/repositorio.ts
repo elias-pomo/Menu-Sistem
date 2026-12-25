@@ -6,7 +6,7 @@ import { esDeMuestra } from "./muestra";
 /** Resuelve el negocio de una ruta pública. Es el único lugar donde un slug se convierte en NegocioId. */
 export async function obtenerNegocioPorSlug(slug: string) {
   if (!/^[a-z0-9-]{3,40}$/.test(slug)) return null;
-  const negocio = await db.business.findUnique({ where: { slug }, include: { openingHours: true } });
+  const negocio = await db.business.findUnique({ where: { slug }, include: { openingHours: true, deliveryZones: { orderBy: { position: "asc" } } } });
   return negocio ? { ...negocio, id: negocioResuelto(negocio.id) } : null;
 }
 

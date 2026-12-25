@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReparacionPanel } from "@/modulos/reparaciones";
+import type { ItemPresupuesto } from "@/modulos/reparaciones/estados";
 import { sonarPedidoNuevo } from "./alerta-sonido";
 
 /** Reparaciones del panel con consulta periódica, igual que los pedidos pero sin tanto apuro. */
 const INTERVALO_MS = 10_000;
 
-type Respuesta = { cursor: string; repairs: ReparacionPanel[]; pedidosPendientes: number; negocio: { slug: string; name: string; address: string | null } };
+type Respuesta = { cursor: string; repairs: ReparacionPanel[]; pedidosPendientes: number; pedidosPorEmpezar: number; negocio: { slug: string; name: string; address: string | null }; trabajos: ItemPresupuesto[] };
 
 /** Una respuesta vieja que llega tarde nunca pisa un cambio más nuevo. */
 function combinar(anterior: Map<string, ReparacionPanel>, nuevas: ReparacionPanel[]) {
@@ -22,7 +23,8 @@ function combinar(anterior: Map<string, ReparacionPanel>, nuevas: ReparacionPane
 export function useTaller() {
   const [reparaciones, setReparaciones] = useState<Map<string, ReparacionPanel>>(new Map());
   const [negocio, setNegocio] = useState<Respuesta["negocio"] | null>(null);
-  const [pedidosPendientes, setPedidos] = useState(0);
+  const [trabajos, setTrabajos] = useState<ItemPresupuesto[]>([]);
+  const [pedidos, setPedidos] = useState({ pendientes: 0, porEmpezar: 0 });
   const [cargado, setCargado] = useState(false);
   const [sinConexion, setSinConexion] = useState(false);
   const cursor = useRef<string | null>(null);
@@ -42,11 +44,12 @@ export function useTaller() {
       cursor.current = datos.cursor;
       const nuevas = datos.repairs.some((x) => x.status === "REQUESTED" && !vistas.current.has(x.id));
       datos.repairs.forEach((x) => vistas.current.add(x.id));
-      if (!primera && (nuevas || datos.pedidosPendientes > pedidosAntes.current)) sonarPedidoNuevo();
-      pedidosAntes.current = datos.pedidosPendientes;
+      if (!primera && (nuevas || datos.pedidosPorEmpezar > pedidosAntes.current)) sonarPedidoNuevo();
+      pedidosAntes.current = datos.pedidosPorEmpezar;
       setReparaciones((a) => combinar(a, datos.repairs));
-      setPedidos(datos.pedidosPendientes);
+      setPedidos({ pendientes: datos.pedidosPendientes, porEmpezar: datos.pedidosPorEmpezar });
       setNegocio(datos.negocio);
+      setTrabajos(datos.trabajos);
       setCargado(true);
       setSinConexion(false);
     } catch {
@@ -77,5 +80,5 @@ export function useTaller() {
     };
   }, [consultar]);
 
-  return { reparaciones: [...reparaciones.values()], negocio, pedidosPendientes, cargado, sinConexion, actualizar, consultar };
+  return { reparaciones: [...reparaciones.values()], negocio, trabajos, pedidos, cargado, sinConexion, actualizar, consultar };
 }

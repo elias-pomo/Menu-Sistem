@@ -1,7 +1,8 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { db } from "@/lib/bd";
 import { MENSAJE_SUSPENDIDO } from "@/modulos/negocio/horarios";
+import { MAXIMO_POR_UNIDAD } from "@/modulos/pedidos/peso";
 import type { MenuPublico } from "./tipos";
 
 /**
@@ -11,6 +12,9 @@ import type { MenuPublico } from "./tipos";
  */
 
 export const etiquetaMenu = (slug: string) => `menu:${slug}`;
+
+/** El próximo que abra el menú lo ve actualizado. */
+export const invalidarMenu = (slug: string) => revalidateTag(etiquetaMenu(slug), { expire: 0 });
 
 export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | null> {
   "use cache";
@@ -22,6 +26,8 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
     where: { slug },
     include: {
       openingHours: { orderBy: [{ weekday: "asc" }, { opensMin: "asc" }] },
+      deliveryZones: { orderBy: { position: "asc" }, select: { id: true, name: true, feeCents: true } },
+      coupons: { where: { isActive: true, archivedAt: null }, take: 1, select: { id: true } },
       repairServices: {
         where: { isActive: true, archivedAt: null },
         orderBy: [{ position: "asc" }, { createdAt: "asc" }],
@@ -61,6 +67,7 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
       pauseMessage: negocio.suspendedAt ? MENSAJE_SUSPENDIDO : negocio.pauseMessage,
       deliveryEnabled: negocio.deliveryEnabled,
       deliveryFeeCents: negocio.deliveryFeeCents,
+      deliveryZones: negocio.deliveryEnabled ? negocio.deliveryZones : [],
       minOrderCents: negocio.minOrderCents,
       acceptCash: negocio.acceptCash,
       acceptTransfer: negocio.acceptTransfer,
@@ -68,6 +75,9 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
       showDescriptions: negocio.showDescriptions,
       menuStyle: negocio.menuStyle,
       menuVersion: negocio.menuVersion,
+      hasCoupons: negocio.coupons.length > 0,
+      diagnosisFeeCents: negocio.diagnosisFeeCents,
+      repairWarrantyDays: negocio.repairWarrantyDays,
       timezone: negocio.timezone,
       openingHours: negocio.openingHours.map(({ weekday, opensMin, closesMin }) => ({ weekday, opensMin, closesMin })),
     },
@@ -87,7 +97,8 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
           code: p.code,
           imageUrl: negocio.showPhotos ? p.imageUrl : null,
           tags: p.tags,
-          isSoldOut: p.isSoldOut,
+          isSoldOut: p.isSoldOut || p.stock === 0,
+          stock: p.stock === null ? null : Math.min(p.stock, MAXIMO_POR_UNIDAD[p.saleUnit]),
           groups: p.optionGroups.map(({ group }) => ({
             id: group.id,
             name: group.name,
