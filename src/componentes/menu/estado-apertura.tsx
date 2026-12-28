@@ -1,6 +1,7 @@
 "use client";
 
 import { cierreActual, estadoApertura, horaLocal, minutosAHora } from "@/modulos/negocio/horarios";
+import { esDeMuestra } from "@/modulos/negocio/muestra";
 import type { NegocioPublico } from "@/modulos/menu/tipos";
 import { useAhora } from "./use-ahora";
 
@@ -38,7 +39,7 @@ export function EstadoApertura({ negocio }: { negocio: NegocioPublico }) {
   if (!estado || !ahora) return <span className="inline-block h-5 w-40 rounded-full bg-realce" aria-hidden />;
 
   if (estado.abierto) {
-    const cierre = cierreActual(negocio.openingHours, ahora, negocio.timezone);
+    const cierre = esDeMuestra(negocio.slug) ? null : cierreActual(negocio.openingHours, ahora, negocio.timezone);
     return (
       <span className="inline-flex items-center gap-2">
         <span className="relative grid size-2 place-items-center" aria-hidden>
@@ -47,6 +48,7 @@ export function EstadoApertura({ negocio }: { negocio: NegocioPublico }) {
         </span>
         <span className="font-medium text-tinta">Abierto</span>
         {cierre !== null && <span className="text-tinta-suave">· cierra a las {minutosAHora(cierre)}</span>}
+        {esDeMuestra(negocio.slug) && <span className="text-tinta-suave">· pedí a cualquier hora</span>}
       </span>
     );
   }

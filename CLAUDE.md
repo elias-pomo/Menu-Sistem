@@ -105,6 +105,7 @@ identifica por su `slug` (`/{slug}`).
   ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe`, `demo-market`, `demo-ada` y `demo-celulares`; los tres últimos en `prisma/demo-market.ts` y `prisma/demo-celulares.ts`) con usuarios
   `dueno|encargado|personal@<slug>.test` (`DEMO_PASSWORD`) e historial de pedidos. Recorrido de prueba en `docs/demos.md`.
   Los scripts fuera de Next importan de `autenticacion/contrasenas` directo: el `index.ts` arrastra `next/navigation`.
+- Locales de muestra (`esDeMuestra`: `demo-*` y `hawkens-food`): nunca cierran por horario (`estadoApertura`, 28/12/2026); la pausa y la suspensión sí valen.
 - Minimarkets (dic. 2026): con más de 60 productos el menú público pasa solo a catálogo (`componentes/menu/catalogo.tsx`:
   góndolas, buscador en el navegador y contador por tarjeta; `MINIMO_CATALOGO` en `buscar.ts`). Pensado para ~500 productos:
   baja todo el menú y dibuja de a tandas. Venta por peso: `product.sale_unit = WEIGHT` guarda el precio y la cantidad en

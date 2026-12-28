@@ -98,6 +98,18 @@ describe.skipIf(!hayBase)("crear pedido (integración)", () => {
     }
   });
 
+  it("un local de muestra toma pedidos fuera de su horario", async (ctx) => {
+    // Las demos no están en el seed: se cargan con `npm run db:demos`.
+    const demo = await db.business.findUnique({ where: { slug: "demo-pizzeria" } });
+    if (!demo) return ctx.skip();
+    const producto = await db.product.findFirstOrThrow({ where: { businessId: demo.id, isActive: true, isSoldOut: false, archivedAt: null, optionGroups: { none: {} } } });
+    const lunes = new Date("2026-10-19T10:00:00-03:00"); // la pizzería no abre los lunes
+    const { pedido: creado } = await crearPedido({ slug: demo.slug, datos: pedido({ items: [{ productId: producto.id, quantity: 20 }] }), ip: null, ahora: lunes });
+    const { id } = await db.order.findUniqueOrThrow({ where: { publicToken: creado.token } });
+    await borrarPedidos([id]);
+    expect(creado.status).toBe("PENDING");
+  });
+
   it("producto agotado, de otro negocio o con precio cambiado: MENU_CHANGED con el detalle (RN-05, RN-06)", async () => {
     await expect(crear(pedido({ items: [{ productId: lasagnaAgotada.id, quantity: 1 }] }))).rejects.toMatchObject({
       code: "MENU_CHANGED",

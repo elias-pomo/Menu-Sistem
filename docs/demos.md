@@ -70,8 +70,8 @@ Hay seis locales ficticios para probar el sistema de punta a punta. Se cargan co
    - Con un solo gusto no te deja agregarla, y con 2 sí.
    - Un especial suma el adicional.
 2. **Pizzería, mínimo de compra:** con una sola muzzarella mediana en delivery, el carrito avisa cuánto falta para el mínimo. Sumá empanadas (por ejemplo, 6 de carne fritas) hasta pasarlo.
-3. **Pizzería, pasada la medianoche:** entrá el sábado a la 1:30 y tiene que estar abierta. El lunes a cualquier hora, cerrada.
-4. **Restó, entre turnos:** entrá un martes a las 17:00. Tiene que decir que abre a las 20:00 y el menú queda en lectura. El lunes a la noche, cerrado.
+3. **A cualquier hora:** las demos y Hawken's nunca cierran, para que cualquiera las pueda probar. El horario de la tabla se ve en Ajustes, pero no frena pedidos.
+4. **Pausa:** tocá "Pausar pedidos" en Pedidos. El menú queda en lectura con "Pedidos pausados", también en las demos.
 5. **Restó, plato con opciones:** pedí un bife de chorizo. Te tiene que pedir el punto y la guarnición; las papas españolas suman $ 1.500.
 6. **Café, facturas:** en la docena surtida, después de 3 variedades no te deja elegir más.
 7. **Café, torta entera:** en el cheesecake elegí "Torta entera" y mirá cómo cambia el precio.

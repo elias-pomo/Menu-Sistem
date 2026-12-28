@@ -41,18 +41,25 @@ describe("estadoApertura (RN-10)", () => {
   const abierto = local("2026-10-19", "12:00");
 
   it("pausado gana aunque esté en horario", () => {
-    expect(estadoApertura({ acceptingOrders: false, timezone: ZONA }, FRANJAS, abierto)).toEqual({ abierto: false, motivo: "PAUSADO" });
+    expect(estadoApertura({ slug: "la-esquina", acceptingOrders: false, timezone: ZONA }, FRANJAS, abierto)).toEqual({ abierto: false, motivo: "PAUSADO" });
   });
 
   it("en horario y sin pausa acepta pedidos", () => {
-    expect(estadoApertura({ acceptingOrders: true, timezone: ZONA }, FRANJAS, abierto)).toEqual({ abierto: true });
+    expect(estadoApertura({ slug: "la-esquina", acceptingOrders: true, timezone: ZONA }, FRANJAS, abierto)).toEqual({ abierto: true });
   });
 
   it("fuera de horario", () => {
-    expect(estadoApertura({ acceptingOrders: true, timezone: ZONA }, FRANJAS, local("2026-10-19", "17:00"))).toEqual({
+    expect(estadoApertura({ slug: "la-esquina", acceptingOrders: true, timezone: ZONA }, FRANJAS, local("2026-10-19", "17:00"))).toEqual({
       abierto: false,
       motivo: "FUERA_DE_HORARIO",
     });
+  });
+
+  it.each(["demo-pizzeria", "hawkens-food"])("%s es de muestra: nunca cierra, pero se puede pausar", (slug) => {
+    const cerrado = local("2026-10-19", "17:00");
+    expect(estadoApertura({ slug, acceptingOrders: true, timezone: ZONA }, FRANJAS, cerrado)).toEqual({ abierto: true });
+    expect(estadoApertura({ slug, acceptingOrders: true, timezone: ZONA }, [], cerrado)).toEqual({ abierto: true });
+    expect(estadoApertura({ slug, acceptingOrders: false, timezone: ZONA }, FRANJAS, cerrado)).toEqual({ abierto: false, motivo: "PAUSADO" });
   });
 });
 

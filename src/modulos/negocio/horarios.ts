@@ -1,4 +1,5 @@
 import { TZDate } from "@date-fns/tz";
+import { esDeMuestra } from "./muestra";
 
 /**
  * Horarios de atención (RN-10). Cada franja es un día de la semana con apertura y cierre en minutos
@@ -49,12 +50,14 @@ export function cierreActual(franjas: readonly Franja[], ahora: Date, zonaHorari
 /** Lo que ve el cliente cuando el local está suspendido desde la plataforma. */
 export const MENSAJE_SUSPENDIDO = "Por ahora no estamos tomando pedidos.";
 
+/** Los locales de muestra no tienen horario: cualquiera los puede probar a cualquier hora. La pausa sí vale. */
 export function estadoApertura(
-  negocio: { acceptingOrders: boolean; timezone: string },
+  negocio: { slug: string; acceptingOrders: boolean; timezone: string },
   franjas: readonly Franja[],
   ahora = new Date(),
 ): EstadoApertura {
   if (!negocio.acceptingOrders) return { abierto: false, motivo: "PAUSADO" };
+  if (esDeMuestra(negocio.slug)) return { abierto: true };
   return estaEnHorario(franjas, ahora, negocio.timezone) ? { abierto: true } : { abierto: false, motivo: "FUERA_DE_HORARIO" };
 }
 

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Menú público y carrito (Fase 4) sobre el piloto Hawken's Food de la base local (`npm run db:piloto`).
- * La hora se fija con el reloj de Playwright: el piloto abre todos los días de 19:00 a 00:00.
+ * La hora se fija con el reloj de Playwright: el piloto es de muestra y no cierra; el horario se prueba con La Esquina.
  */
 
 const SLUG = "/hawkens-food";
@@ -72,11 +72,19 @@ test("armar un pedido con opciones, editarlo en el carrito y que sobreviva a rec
 });
 
 test("fuera de horario el menú queda en lectura y dice cuándo abre", async ({ page }) => {
-  await abrirMenu(page, CERRADO);
+  await page.clock.setFixedTime(CERRADO);
+  await page.goto("/la-esquina");
   await expect(page.getByText("Cerrado")).toBeVisible();
-  await expect(page.getByText("Abre hoy a las 19:00")).toBeVisible();
+  await expect(page.getByText("Abre hoy a las 19:30")).toBeVisible();
+  await expect(page.locator("main h3").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^Agregar / })).toHaveCount(0);
-  await expect(page.getByText("Cheesse")).toBeVisible();
+});
+
+test("un local de muestra se puede probar a cualquier hora", async ({ page }) => {
+  await abrirMenu(page, CERRADO);
+  await expect(page.getByText("pedí a cualquier hora")).toBeVisible();
+  await page.getByRole("button", { name: "Agregar Hamburguesa Billy" }).click();
+  await expect(page.getByRole("link", { name: /Ver carrito/ })).toContainText("1 producto");
 });
 
 test("si el precio cambió desde que se armó el carrito, lo avisa y deja aceptar el nuevo", async ({ page }) => {
