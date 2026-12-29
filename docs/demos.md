@@ -1,6 +1,6 @@
 # Negocios demo: qué tienen y cómo probarlos
 
-Hay seis locales ficticios para probar el sistema de punta a punta. Se cargan con `npm run db:demos` (base local) y `npm run db:prod:demos` (producción).
+Hay siete locales ficticios para probar el sistema de punta a punta. Se cargan con `npm run db:demos` (base local) y `npm run db:prod:demos` (producción).
 
 | Local | Menú | Panel |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Hay seis locales ficticios para probar el sistema de punta a punta. Se cargan co
 | Market Don Julián | `/demo-market` | `dueno@demo-market.test` |
 | Supercito Ada | `/demo-ada` | `dueno@demo-ada.test` |
 | Niko Celu | `/demo-celulares` | `dueno@demo-celulares.test` |
+| Casa de comida Los primos | `/demo-rotiseria` | `dueno@demo-rotiseria.test` |
 
 **Usuarios.** Cada local tiene tres usuarios con la misma contraseña, `DEMO_PASSWORD`, que está en `.env` y en `.env.produccion`:
 
@@ -38,6 +39,8 @@ Hay seis locales ficticios para probar el sistema de punta a punta. Se cargan co
 **Market Don Julián** es un minimarket: 151 productos genéricos en 11 categorías, fiambrería y verdulería por peso, delivery de $ 1.500 con mínimo de $ 8.000, abierto de 8:00 a 22:00 (domingo, 9:00 a 13:00 y 18:00 a 22:00) y pedidos también por WhatsApp.
 
 **Supercito Ada** tiene el mismo catálogo con el estilo **Caramelo** (blanco, rosa y lila, con toldo). Las cuatro primeras categorías van como tarjeta con foto: se eligen con las flechas de Menú, y la foto se cambia con el botón de imagen de cada categoría. Fotos CC0: [pasta](https://stocksnap.io/photo/spaghetti-pasta-A06F9A9896), [soda](https://www.rawpixel.com/image/5922645/photo-image-background-public-domain-food), [salame](https://www.rawpixel.com/image/5925581/free-salami-image-public-domain-food-cc0-photo) y [confites](https://stocksnap.io/photo/m&ms-chocolate-7LZI1C9X75).
+
+**Casa de comida Los primos** es una casa de comidas de barrio, con el estilo **Vereda** (azul petróleo, sobrio, con fotos y un color por sección): 39 productos en 8 categorías (sándwiches de milanesa, lomitos, hamburguesas, milanesas al plato, pizzas, empanadas, papas y bebidas). Las milanesas se eligen de carne o pollo, los sándwiches tienen tamaño, agregados y cosas para sacar, las hamburguesas van simples, dobles o triples, y las pizzas por media o entera. Delivery de $ 1.500 con mínimo de $ 8.000, abre al mediodía y a la noche (lunes solo al mediodía, domingo solo a la noche) y toma pedidos también por WhatsApp. Agotado: Lomito al plato. Oculta: Empanada de mondongo. Opción no disponible: Palta.
 
 ## Recorrido de prueba
 

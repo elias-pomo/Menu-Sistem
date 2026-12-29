@@ -52,7 +52,7 @@ export function CarritoVista({ menu }: { menu: MenuPublico }) {
   const avanceMinimo = negocio.minOrderCents ? Math.min(1, resumen.subtotalCents / negocio.minOrderCents) : 1;
 
   return (
-    <MarcoMenu estilo={negocio.menuStyle} color={negocio.primaryColor} className="pb-44">
+    <MarcoMenu estilo={negocio.menuStyle} color={negocio.primaryColor} slug={negocio.slug} className="pb-44">
       <BarraSuperior volver={`/${negocio.slug}`} etiquetaVolver={`Volver al ${lista}`} titulo="Tu pedido" local={negocio.name} />
 
       <main className="mx-auto max-w-2xl px-5 pt-5">

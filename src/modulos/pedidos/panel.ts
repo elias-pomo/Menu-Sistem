@@ -27,6 +27,7 @@ export function pedidoParaPanel(p: PedidoConDetalle) {
     code: p.publicCode,
     // Para el link de seguimiento del mensaje de WhatsApp; solo lo ve el personal del local.
     publicToken: p.publicToken,
+    source: p.source,
     status: p.status,
     fulfillment: p.fulfillment,
     customerName: p.customerName,

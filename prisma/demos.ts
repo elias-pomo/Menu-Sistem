@@ -1,5 +1,5 @@
 /**
- * Seis negocios de demostración para probar el sistema de punta a punta, en local y en producción:
+ * Siete negocios de demostración para probar el sistema de punta a punta, en local y en producción:
  *
  * - Pizzería La Fugazza: de noche, con horarios que cruzan la medianoche, delivery con mínimo,
  *   tamaño obligatorio, media y media (2 gustos), adicionales y empanadas por unidad.
@@ -11,6 +11,7 @@
  *   también por WhatsApp.
  * - Supercito Ada (demo-market.ts): el mismo catálogo con el estilo Caramelo, para mostrarle a un cliente.
  * - Niko Celu (demo-celulares.ts): accesorios de celular con servicio técnico y reparaciones en curso.
+ * - Casa de comida Los primos (demo-rotiseria.ts): casa de comidas de barrio, con milanesas, lomitos, pizzas y empanadas.
  *
  * Cada uno trae dueño, encargado y personal (`dueno|encargado|personal@<slug>.test` con la contraseña
  * de DEMO_PASSWORD), unos 55 pedidos de los últimos 30 días dentro de su horario y algunos pedidos de
@@ -35,6 +36,7 @@ import { PASOS_POR_KILO } from "@/modulos/pedidos/peso";
 import { PASOS_REPARACION, type EstadoReparacion, type TipoEquipo } from "@/modulos/reparaciones/estados";
 import { CELULARES } from "./demo-celulares";
 import { ADA, MARKET } from "./demo-market";
+import { ROTISERIA } from "./demo-rotiseria";
 
 const pesos = (n: number) => n * 100;
 
@@ -51,7 +53,7 @@ export type Demo = {
   whatsappE164: string;
   whatsappOrders?: boolean;
   primaryColor: string;
-  menuStyle: "NOCTURNO" | "MANTEL" | "MOSTRADOR" | "CARAMELO" | "BANCO" | "HORNO" | "BARRA";
+  menuStyle: "NOCTURNO" | "MANTEL" | "MOSTRADOR" | "CARAMELO" | "BANCO" | "HORNO" | "BARRA" | "VEREDA";
   deliveryEnabled: boolean;
   deliveryFeeCents: number;
   minOrderCents: number;
@@ -412,7 +414,7 @@ const CAFE: Demo = {
   minutosEstimados: [10, 25],
 };
 
-const DEMOS = [PIZZERIA, RESTO, CAFE, MARKET, ADA, CELULARES];
+const DEMOS = [PIZZERIA, RESTO, CAFE, MARKET, ADA, CELULARES, ROTISERIA];
 
 // ─── Creación ────────────────────────────────────────────────────────────────
 

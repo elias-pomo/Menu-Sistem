@@ -24,9 +24,12 @@ const CAMPO = "h-11 rounded-tarjeta border border-linea bg-superficie px-3";
 
 function Tarjeta({ titulo, valor, detalle }: { titulo: string; valor: string | number; detalle?: string }) {
   return (
-    <div className="rounded-tarjeta border border-linea bg-superficie p-4">
+    <div className="@container rounded-tarjeta border border-linea bg-superficie p-4">
       <dt className="text-sm text-tinta-suave">{titulo}</dt>
-      <dd className="titulo mt-1.5 text-[1.6rem] tabular-nums">{valor}</dd>
+      {/* Un importe largo se achica lo justo para entrar en un renglón: --m-ancho es lo que ocupa cada cifra. */}
+      <dd className="titulo mt-1.5 whitespace-nowrap tabular-nums" style={{ fontSize: `min(1.6rem, calc(100cqi / ${String(valor).length} / var(--m-ancho)))` }}>
+        {valor}
+      </dd>
       {detalle && <dd className="mt-0.5 text-xs text-tinta-suave">{detalle}</dd>}
     </div>
   );

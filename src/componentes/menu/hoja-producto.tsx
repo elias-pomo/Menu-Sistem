@@ -8,6 +8,7 @@ import { productosParaCalculo, type GrupoPublico, type MenuPublico, type Product
 import { calcularPedido, LIMITES_PEDIDO } from "@/modulos/pedidos/calculo";
 import { ATAJOS_PESO, MAXIMO_POR_UNIDAD, PASOS_INICIALES, precioDeLista, textoPeso } from "@/modulos/pedidos/peso";
 import type { ItemCarrito } from "./carrito";
+import { crecerFoto } from "./movimiento";
 import { Quedan } from "./quedan";
 
 type Props = {
@@ -17,6 +18,8 @@ type Props = {
   inicial?: ItemCarrito | null;
   /** Lo que ya hay de este producto en otras líneas del carrito: cuenta para el stock. */
   enCarrito?: number;
+  /** De dónde sale la foto (la tarjeta que se tocó): crece hasta su lugar en la hoja. */
+  origen?: DOMRect | null;
   onCerrar: () => void;
   onConfirmar: (item: Omit<ItemCarrito, "key">) => void;
 };
@@ -30,7 +33,7 @@ const UMBRAL_VELOCIDAD = 0.5;
  * Hoja inferior para elegir opciones, cantidad y nota (RF-004, RF-005). Entra desde abajo, sale más
  * rápido de lo que entra y se cierra arrastrándola hacia abajo desde la manija o el título.
  */
-export function HojaProducto({ menu, producto, inicial, enCarrito = 0, onCerrar, onConfirmar }: Props) {
+export function HojaProducto({ menu, producto, inicial, enCarrito = 0, origen = null, onCerrar, onConfirmar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLFormElement>(null);
   const [cerrando, setCerrando] = useState(false);
@@ -42,9 +45,10 @@ export function HojaProducto({ menu, producto, inicial, enCarrito = 0, onCerrar,
     if (producto && !d.open) {
       setCerrando(false);
       d.showModal();
+      if (origen && panel.current) crecerFoto(d, panel.current, origen);
     }
     if (!producto && d.open) d.close();
-  }, [producto]);
+  }, [producto, origen]);
 
   /** Anima la salida y recién después cierra el diálogo (Escape, fondo, X o arrastre). */
   const cerrar = useCallback(() => {

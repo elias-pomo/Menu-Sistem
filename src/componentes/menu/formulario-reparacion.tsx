@@ -8,7 +8,7 @@ import { formatearPesos, sumarCentavos } from "@/lib/dinero";
 import type { NegocioPublico, TrabajoPublico } from "@/modulos/menu/tipos";
 import { EJEMPLO_MODELO, MARCAS, MAXIMO_TRABAJOS } from "@/modulos/reparaciones/equipos";
 import type { Ingreso, TipoEquipo } from "@/modulos/reparaciones/estados";
-import { buscarZona, rangoEnvio } from "@/modulos/pedidos/envio";
+import { barrioDeEntrega, buscarZona, rangoEnvio } from "@/modulos/pedidos/envio";
 import { CampoBarrio } from "./campo-barrio";
 import { BarraSuperior, BOTON_PRINCIPAL } from "./carrito-vista";
 import { guardarDatosCliente, leerDatosCliente, type DatosCliente } from "./datos-cliente";
@@ -25,7 +25,7 @@ type ErrorApi = { code: string; message: string; fields?: Record<string, string>
 export function FormularioReparacion({ negocio, trabajos }: { negocio: NegocioPublico; trabajos: TrabajoPublico[] }) {
   const hidratado = useHidratado();
   return (
-    <MarcoMenu estilo={negocio.menuStyle} color={negocio.primaryColor}>
+    <MarcoMenu estilo={negocio.menuStyle} color={negocio.primaryColor} slug={negocio.slug}>
       {hidratado ? <Formulario negocio={negocio} trabajos={trabajos} /> : <div className="mx-auto h-96 max-w-2xl" aria-busy="true" />}
     </MarcoMenu>
   );
@@ -104,7 +104,7 @@ function Formulario({ negocio, trabajos }: { negocio: NegocioPublico; trabajos: 
           details: detalles || null,
           intake: ingreso,
           customer: { name: datos.name, phone: datos.phone },
-          address: ingreso === "HOME_PICKUP" ? { neighborhood: zonas.length ? (zona?.name ?? "") : datos.neighborhood, street: datos.street, reference: datos.reference || null } : null,
+          address: ingreso === "HOME_PICKUP" ? { neighborhood: barrioDeEntrega(zonas, zona, datos.neighborhood), street: datos.street, reference: datos.reference || null } : null,
         }),
       });
       const cuerpo = await r.json().catch(() => null);

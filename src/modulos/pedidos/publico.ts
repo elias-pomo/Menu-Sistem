@@ -1,19 +1,15 @@
 import "server-only";
-import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/bd";
-import { formatearPesos } from "@/lib/dinero";
 import { AppError, noEncontrado } from "@/lib/errores";
 import { registrarEventos, superaLimite } from "@/lib/limite-uso";
-import { FORMATO_TOKEN_PUBLICO, generarCodigoCorto, generarTokenPublico } from "@/lib/tokens";
+import { FORMATO_TOKEN_PUBLICO } from "@/lib/tokens";
 import { usarCupon, validarCuponDelCliente } from "@/modulos/cupones";
 import { descuentoDe } from "@/modulos/cupones/calculo";
-import { cargarProductosParaPedido, descontarStock, invalidarMenu } from "@/modulos/menu";
-import { estadoApertura, fechaDeNegocio, MENSAJE_SUSPENDIDO, obtenerNegocioPorSlug, type NegocioId } from "@/modulos/negocio";
-import { calcularPedido, cantidadPorProducto } from "./calculo";
-import { buscarZona } from "./envio";
+import { estadoApertura, MENSAJE_SUSPENDIDO, obtenerNegocioPorSlug, type NegocioId } from "@/modulos/negocio";
+import { calcularConDatosFrescos, guardarPedido, pedidoPorSolicitud, validarPagoCon } from "./armado";
+import { barrioDeEntrega } from "./envio";
 import type { PedidoNuevoDatos } from "./esquemas";
 import { textoParaCliente } from "./estados";
-import { insertarPedido } from "./repositorio";
 
 /**
  * Creación y seguimiento públicos de pedidos (RF-008 a RF-017). El negocio sale del slug resuelto en
@@ -29,8 +25,6 @@ export const LIMITES_PEDIDOS = {
   /** T4: seguimientos con token inexistente por IP y por minuto (los aciertos no cuentan). */
   fallosSeguimientoPorIpPorMinuto: 30,
 };
-
-const INTENTOS_CODIGO = 5;
 
 export type PedidoCreado = {
   code: string;
@@ -62,10 +56,6 @@ const resumen = (p: {
   totalCents: p.totalCents,
   createdAt: p.createdAt.toISOString(),
 });
-
-async function pedidoPorSolicitud(businessId: NegocioId, clientRequestId: string) {
-  return db.order.findUnique({ where: { businessId_clientRequestId: { businessId, clientRequestId } } });
-}
 
 /**
  * Crear un pedido. Con dos envíos iguales a la vez, el segundo puede encontrar que el primero se llevó la
@@ -121,37 +111,7 @@ async function intentarCrear(params: {
     throw new AppError("RATE_LIMITED", "Ya tenés pedidos esperando que el local los confirme. Esperá a que respondan.");
   }
 
-  // Cálculo con datos frescos de la base (nunca de la caché del menú).
-  const productos = await cargarProductosParaPedido(
-    db,
-    businessId,
-    datos.items.map((i) => i.productId),
-  );
-  // Con envío por zona, el barrio y el costo salen de la lista del local, no de lo que mandó el navegador.
-  const zona = datos.address ? buscarZona(negocio.deliveryZones, { zoneId: datos.address.zoneId, neighborhood: datos.address.neighborhood }) : null;
-  if (datos.fulfillment === "DELIVERY" && negocio.deliveryEnabled && negocio.deliveryZones.length > 0 && !zona) {
-    throw new AppError("VALIDATION_ERROR", "Revisá la dirección.", { fields: { "address.neighborhood": "Elegí tu barrio de la lista." } });
-  }
-  const calculo = calcularPedido({ fulfillment: datos.fulfillment, paymentMethod: datos.payment.method, items: datos.items }, productos, {
-    ...negocio,
-    deliveryFeeCents: zona?.feeCents ?? negocio.deliveryFeeCents,
-  });
-  if (!calculo.ok) {
-    switch (calculo.code) {
-      case "VALIDATION_ERROR":
-        throw new AppError("VALIDATION_ERROR", "Revisá tu pedido.", { fields: calculo.fields });
-      case "MENU_CHANGED":
-        throw new AppError("MENU_CHANGED", "Algunos productos cambiaron. Revisá tu pedido.", { details: calculo.details });
-      case "DELIVERY_DISABLED":
-        throw new AppError("DELIVERY_DISABLED", "El local no está haciendo delivery. Podés elegir retiro.");
-      case "PAYMENT_METHOD_DISABLED":
-        throw new AppError("PAYMENT_METHOD_DISABLED", "Ese medio de pago no está disponible.");
-      case "MIN_ORDER_NOT_REACHED":
-        throw new AppError("MIN_ORDER_NOT_REACHED", `El pedido mínimo es ${formatearPesos(negocio.minOrderCents)}. Te faltan ${formatearPesos(calculo.missingCents)}.`, {
-          details: [{ missingCents: calculo.missingCents }],
-        });
-    }
-  }
+  const { calculo, zona, aDescontar } = await calcularConDatosFrescos(negocio, datos);
 
   const cupon = datos.couponCode
     ? await validarCuponDelCliente({ businessId, timezone: negocio.timezone, code: datos.couponCode, subtotalCents: calculo.subtotalCents, ahora, customerPhone: telefono, ip: params.ip })
@@ -159,60 +119,34 @@ async function intentarCrear(params: {
   const discountCents = cupon ? descuentoDe(cupon, calculo.subtotalCents) : 0;
   const totalCents = calculo.totalCents - discountCents;
 
-  const efectivo = datos.payment.method === "CASH";
-  const pagoCon = efectivo ? (datos.payment.changeFor ?? null) : null;
-  if (pagoCon !== null && pagoCon < totalCents) {
-    throw new AppError("VALIDATION_ERROR", "Revisá el pago.", { fields: { "payment.changeFor": `Tiene que ser al menos ${formatearPesos(totalCents)}.` } });
-  }
+  const cashChangeForCents = validarPagoCon(datos.payment, totalCents);
 
-  const businessDate = new Date(`${fechaDeNegocio(ahora, negocio.timezone)}T00:00:00Z`);
-  const status = negocio.autoConfirm ? "CONFIRMED" : "PENDING";
-
-  // Solo los productos con stock controlado; el resto no se toca.
-  const aDescontar = new Map([...cantidadPorProducto(calculo.lines)].filter(([id]) => (productos.get(id)?.stock ?? null) !== null));
-
-  for (let intento = 1; ; intento++) {
-    try {
-      const pedido = await db.$transaction(async (tx) => {
-        const conStockDescontado = await descontarStock(tx, businessId, aDescontar);
-        if (cupon) await usarCupon(tx, businessId, cupon, telefono);
-        return insertarPedido(tx, businessId, {
-          businessDate,
-          publicCode: generarCodigoCorto(),
-          publicToken: generarTokenPublico(),
-          clientRequestId: datos.clientRequestId,
-          status,
-          fulfillment: datos.fulfillment,
-          customerName: datos.customer.name,
-          customerPhone: telefono,
-          address: datos.fulfillment === "DELIVERY" && datos.address ? { ...datos.address, neighborhood: zona?.name ?? datos.address.neighborhood } : undefined,
-          note: datos.note,
-          paymentMethod: datos.payment.method,
-          cashChangeForCents: pagoCon,
-          lines: calculo.lines,
-          subtotalCents: calculo.subtotalCents,
-          deliveryFeeCents: calculo.deliveryFeeCents,
-          discountCents,
-          couponCode: cupon?.code ?? null,
-          couponId: cupon?.id ?? null,
-          totalCents,
-          conStockDescontado,
-          createdAt: ahora,
-        });
-      });
-      // El menú muestra lo que queda.
-      if (aDescontar.size) invalidarMenu(params.slug);
-      if (claveIp) await registrarEventos([claveIp], ahora);
-      return { pedido: resumen(pedido), repetido: false, businessId };
-    } catch (error) {
-      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
-      // Dos envíos iguales en paralelo: el otro ya lo creó.
-      const ganador = await pedidoPorSolicitud(businessId, datos.clientRequestId);
-      if (ganador) return { pedido: resumen(ganador), repetido: true, businessId };
-      // Código corto repetido en el día: se prueba con otro.
-      if (intento >= INTENTOS_CODIGO) throw error;
-    }
-  }
+  const { pedido, repetido } = await guardarPedido({
+    negocio,
+    ahora,
+    aDescontar,
+    antes: async (tx) => cupon && usarCupon(tx, businessId, cupon, telefono),
+    datos: {
+      clientRequestId: datos.clientRequestId,
+      status: negocio.autoConfirm ? "CONFIRMED" : "PENDING",
+      fulfillment: datos.fulfillment,
+      customerName: datos.customer.name,
+      customerPhone: telefono,
+      address: datos.fulfillment === "DELIVERY" && datos.address ? { ...datos.address, neighborhood: barrioDeEntrega(negocio.deliveryZones, zona, datos.address.neighborhood) } : undefined,
+      note: datos.note,
+      paymentMethod: datos.payment.method,
+      cashChangeForCents,
+      lines: calculo.lines,
+      subtotalCents: calculo.subtotalCents,
+      deliveryFeeCents: calculo.deliveryFeeCents,
+      discountCents,
+      couponCode: cupon?.code ?? null,
+      couponId: cupon?.id ?? null,
+      totalCents,
+    },
+  });
+  if (claveIp && !repetido) await registrarEventos([claveIp], ahora);
+  return { pedido: resumen(pedido), repetido, businessId };
 }
 
 /**

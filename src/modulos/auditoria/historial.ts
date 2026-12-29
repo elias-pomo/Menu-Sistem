@@ -34,6 +34,7 @@ const ETIQUETAS: Record<string, string> = {
   "option_group.updated": "Editó el grupo de opciones",
   "option_group.archived": "Archivó el grupo de opciones",
   "image.uploaded": "Subió una foto",
+  "order.created_by_staff": "Cargó el pedido",
   "order.marked_paid": "Marcó como cobrado el pedido",
   "order.unmarked_paid": "Desmarcó como cobrado el pedido",
   "order.cancelled": "Canceló el pedido",

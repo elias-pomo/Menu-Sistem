@@ -5,7 +5,7 @@ import { CuponNuevo } from "@/modulos/cupones/esquemas";
 import { EnvioYPagos } from "@/modulos/ajustes/esquemas";
 import { leerTabla, leerTextoSeparado } from "@/modulos/menu/planilla";
 import type { MenuPublico, ProductoPublico } from "@/modulos/menu/tipos";
-import { buscarZona, textoEnvio } from "@/modulos/pedidos/envio";
+import { barrioDeEntrega, buscarZona, textoEnvio } from "@/modulos/pedidos/envio";
 import { escribirStock, leerStock } from "@/modulos/pedidos/peso";
 
 /** Envío por barrio, cupones y stock: las cuentas que comparten el navegador y el servidor. */
@@ -22,6 +22,13 @@ describe("envío por barrio", () => {
     expect(buscarZona(zonas, { neighborhood: "" })).toBeNull();
     // Un id que ya no existe no cae en el nombre: el local pudo haber sacado la zona.
     expect(buscarZona(zonas, { zoneId: "z", neighborhood: "Centro" })).toBeNull();
+  });
+  it("con una sola zona, es la cobertura y vale el barrio que escribió el cliente", () => {
+    const una = [zonas[0]];
+    expect(buscarZona(una, { neighborhood: "El Palomar" })?.id).toBe("a");
+    expect(buscarZona(una, { zoneId: "z", neighborhood: "El Palomar" })).toBeNull();
+    expect(barrioDeEntrega(una, una[0], "El Palomar")).toBe("El Palomar");
+    expect(barrioDeEntrega(zonas, zonas[1], "centro")).toBe("Centro");
   });
   it("resume el costo según la lista", () => {
     const limpio = (t: string) => t.replace(/\s/g, " ");

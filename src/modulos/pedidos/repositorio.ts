@@ -5,6 +5,7 @@ import { esUuid } from "@/lib/ids";
 import type { NegocioId } from "@/modulos/negocio/alcance";
 import type { LineaCalculada } from "./calculo";
 import type { EstadoPedido } from "./estados";
+import type { OrigenPedido } from "./origen";
 
 /** Acceso a datos de pedidos. Toda función exige el negocio y lo pone en el WHERE. */
 
@@ -47,10 +48,12 @@ export type DatosPedidoNuevo = {
   publicCode: string;
   publicToken: string;
   clientRequestId: string;
+  source?: OrigenPedido;
   status: EstadoPedido;
   fulfillment: "PICKUP" | "DELIVERY";
   customerName: string;
-  customerPhone: string;
+  /** Solo puede faltar en los pedidos que carga el local. */
+  customerPhone: string | null;
   address?: { street: string; number?: string | null; neighborhood: string; unit?: string | null; reference?: string | null };
   note: string | null;
   paymentMethod: "CASH" | "TRANSFER";
@@ -66,6 +69,10 @@ export type DatosPedidoNuevo = {
   conStockDescontado?: ReadonlySet<string>;
   estimatedMinutes?: number | null;
   createdAt?: Date;
+  /** Quién lo cargó, si fue el personal. */
+  userId?: string | null;
+  /** Quién lo cobró, si ya entra cobrado. */
+  paidBy?: string | null;
 };
 
 /** Inserta un pedido con su copia histórica de ítems y opciones, y la primera fila del historial. */
@@ -78,6 +85,7 @@ export async function insertarPedido(tx: Tx, businessId: NegocioId, datos: Datos
       publicCode: datos.publicCode,
       publicToken: datos.publicToken,
       clientRequestId: datos.clientRequestId,
+      source: datos.source ?? "WEB",
       status: datos.status,
       fulfillment: datos.fulfillment,
       customerName: datos.customerName,
@@ -100,6 +108,7 @@ export async function insertarPedido(tx: Tx, businessId: NegocioId, datos: Datos
       estimatedMinutes: datos.estimatedMinutes ?? null,
       createdAt: creado,
       ...(datos.status === "CONFIRMED" && { confirmedAt: creado }),
+      ...(datos.paidBy && { paidAt: creado, paidBy: datos.paidBy }),
     },
   });
 
@@ -133,7 +142,7 @@ export async function insertarPedido(tx: Tx, businessId: NegocioId, datos: Datos
   }
 
   await tx.orderStatusHistory.create({
-    data: { businessId, orderId: pedido.id, fromStatus: null, toStatus: datos.status, userId: null, createdAt: creado },
+    data: { businessId, orderId: pedido.id, fromStatus: null, toStatus: datos.status, userId: datos.userId ?? null, createdAt: creado },
   });
   return pedido;
 }

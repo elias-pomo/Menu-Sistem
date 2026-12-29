@@ -216,11 +216,21 @@ describe.skipIf(!hayBase)("reparaciones", () => {
   });
 
   it("con envío por barrio, el retiro cobra el de la zona y rechaza los que no están", async () => {
-    await db.deliveryZone.create({ data: { businessId: negocio.id, name: "Villa Luján", feeCents: 320_000, position: 0 } });
+    await db.deliveryZone.createMany({
+      data: [
+        { businessId: negocio.id, name: "Villa Luján", feeCents: 320_000, position: 0 },
+        { businessId: negocio.id, name: "Centro", feeCents: 100_000, position: 1 },
+      ],
+    });
     try {
       const direccion = (neighborhood: string) => ({ intake: "HOME_PICKUP" as const, address: { street: "Mz 1", neighborhood, reference: null } });
       expect((await crear({ services: [], diagnosis: true, ...direccion("villa lujan") })).reparacion.totalCents).toBe(320_000);
       await expect(crear(direccion("Otro"))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+      // Con una sola zona es la cobertura: se cobra esa y queda el barrio que escribió el cliente.
+      await db.deliveryZone.deleteMany({ where: { businessId: negocio.id, name: "Centro" } });
+      const { reparacion } = await crear({ services: [], diagnosis: true, ...direccion("El Palomar") });
+      expect(reparacion.totalCents).toBe(320_000);
+      expect((await db.repair.findFirstOrThrow({ where: { publicToken: reparacion.token } })).addressNeighborhood).toBe("El Palomar");
     } finally {
       await db.deliveryZone.deleteMany({ where: { businessId: negocio.id } });
     }

@@ -297,10 +297,10 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
 
 /** Miniatura de cada estilo: fondo, tipografía y un renglón de la carta con el color del local. */
 function MuestraEstilo({ estilo, color }: { estilo: EstiloMenu; color: string }) {
-  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]", PLANCHA: "bg-[radial-gradient(circle_at_80%_120%,#6b2e1d,#1b1511_70%)] text-[#f7ecd9]", BANCO: "bg-[#1f6288] text-white [background-image:linear-gradient(#ffffff1f_1px,transparent_1px),linear-gradient(90deg,#ffffff1f_1px,transparent_1px)] [background-size:12px_12px]", HORNO: "bg-[#b92b1c] text-white", BARRA: "bg-[#dda35e] text-[#2b170d]" }[estilo];
+  const fondo = { NOCTURNO: "bg-[#14110f] text-[#f3ece4]", MANTEL: "bg-[#f7f1e6] text-[#2a211b]", MOSTRADOR: "bg-[#fbf3ea] text-[#3b2a20]", CARAMELO: "border border-[#eee1f2] bg-gradient-to-b from-[#fde7f1] to-white text-[#33204a]", PLANCHA: "bg-[radial-gradient(circle_at_80%_120%,#6b2e1d,#1b1511_70%)] text-[#f7ecd9]", BANCO: "bg-[#1f6288] text-white [background-image:linear-gradient(#ffffff1f_1px,transparent_1px),linear-gradient(90deg,#ffffff1f_1px,transparent_1px)] [background-size:12px_12px]", HORNO: "bg-[#b92b1c] text-white", BARRA: "bg-[#dda35e] text-[#2b170d]", VEREDA: "bg-[#1f4a5a] text-white" }[estilo];
   return (
     <span aria-hidden className={`flex h-20 flex-col justify-between rounded-tarjeta p-3 ${fondo}`}>
-      <span className={estilo === "PLANCHA" ? "font-[family-name:var(--fuente-bowlby)] text-[#ffb3c0] [text-shadow:0_0_8px_#ff5470]" : estilo === "HORNO" ? "font-[family-name:var(--fuente-alfa)]" : estilo === "BARRA" ? "font-[family-name:var(--fuente-caprasimo)] text-lg" : estilo === "NOCTURNO" ? "font-bold uppercase tracking-tight" : estilo === "MANTEL" ? "font-serif text-lg italic" : "font-semibold"}>
+      <span className={estilo === "PLANCHA" ? "font-[family-name:var(--fuente-bowlby)] text-[#ffb3c0] [text-shadow:0_0_8px_#ff5470]" : estilo === "HORNO" ? "font-[family-name:var(--fuente-alfa)]" : estilo === "BARRA" ? "font-[family-name:var(--fuente-caprasimo)] text-lg" : estilo === "VEREDA" ? "font-[family-name:var(--fuente-schibsted)] font-bold" : estilo === "NOCTURNO" ? "font-bold uppercase tracking-tight" : estilo === "MANTEL" ? "font-serif text-lg italic" : "font-semibold"}>
         {DESCRIPCION_ESTILO[estilo].nombre}
       </span>
       <span className="flex items-center gap-2 text-xs">
@@ -488,6 +488,7 @@ function SeccionEnvioYPagos({ ajustes }: { ajustes: AjustesEditables }) {
             ))}
           </div>
           {!porBarrio && ajustes.deliveryZones.length > 0 && <p className="text-sm text-amber-800">Al guardar se borra la lista de barrios.</p>}
+          {porBarrio && <p className="text-sm text-tinta-suave">Si cargás una sola zona, el cliente la ve como tu cobertura y escribe su barrio.</p>}
           {porBarrio && <Barrios zonas={zonas} onCambio={setZonas} error={s.error} />}
         </fieldset>
       )}

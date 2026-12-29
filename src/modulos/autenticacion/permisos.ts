@@ -14,6 +14,7 @@ export function tieneRolMinimo(rol: Rol, minimo: Rol): boolean {
 
 export const PERMISOS = {
   "pedidos.ver": "STAFF",
+  "pedidos.crear": "STAFF",
   "pedidos.cambiarEstado": "STAFF",
   "pedidos.cancelar": "STAFF",
   "pedidos.marcarCobrado": "STAFF",

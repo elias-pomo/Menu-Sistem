@@ -108,6 +108,7 @@ describe("permisos", () => {
   it("coincide con la tabla de la sección 5 del plan", () => {
     const esperado: Record<string, (typeof ROLES)[number][]> = {
       "pedidos.ver": ["STAFF", "MANAGER", "OWNER"],
+      "pedidos.crear": ["STAFF", "MANAGER", "OWNER"],
       "pedidos.cancelar": ["STAFF", "MANAGER", "OWNER"],
       "pedidos.marcarCobrado": ["STAFF", "MANAGER", "OWNER"],
       "productos.disponibilidad": ["STAFF", "MANAGER", "OWNER"],

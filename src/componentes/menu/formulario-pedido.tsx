@@ -9,7 +9,7 @@ import { formatearPesos, pesosACentavos } from "@/lib/dinero";
 import type { MenuPublico } from "@/modulos/menu/tipos";
 import { descuentoDe, type CuponAplicable } from "@/modulos/cupones/calculo";
 import type { CambioMenu } from "@/modulos/pedidos/calculo";
-import { buscarZona, textoEnvio } from "@/modulos/pedidos/envio";
+import { barrioDeEntrega, buscarZona, textoEnvio } from "@/modulos/pedidos/envio";
 import { textoCantidad } from "@/modulos/pedidos/peso";
 import { CampoBarrio } from "./campo-barrio";
 import { CampoCupon } from "./campo-cupon";
@@ -51,7 +51,7 @@ export function FormularioPedido({ menu }: { menu: MenuPublico }) {
   const hidratado = useHidratado();
   // El formulario se arma recién en el navegador: lee los datos recordados y el carrito guardado.
   return (
-    <MarcoMenu estilo={menu.business.menuStyle} color={menu.business.primaryColor}>
+    <MarcoMenu estilo={menu.business.menuStyle} color={menu.business.primaryColor} slug={menu.business.slug}>
       {hidratado ? <Formulario menu={menu} /> : <Cargando />}
     </MarcoMenu>
   );
@@ -114,7 +114,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
       customer: { name: datos.name, phone: datos.phone },
       address:
         entrega === "DELIVERY"
-          ? { zoneId: zona?.id ?? null, neighborhood: zona?.name ?? datos.neighborhood, street: datos.street, reference: datos.reference || null }
+          ? { zoneId: zona?.id ?? null, neighborhood: barrioDeEntrega(zonas, zona, datos.neighborhood), street: datos.street, reference: datos.reference || null }
           : null,
       payment: { method: pago, changeFor: efectivo && pagoCon ? pesosACentavos(pagoCon) : null },
       note: nota || null,

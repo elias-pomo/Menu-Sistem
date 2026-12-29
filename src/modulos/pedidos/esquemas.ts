@@ -4,6 +4,7 @@ import { normalizarCelularAR } from "@/lib/telefono";
 import { normalizarCodigo } from "@/modulos/cupones/calculo";
 import { LIMITES_PEDIDO } from "./calculo";
 import { MOTIVOS_CANCELACION, type MotivoCancelacion } from "./motivos";
+import { ORIGENES_MANUALES } from "./origen";
 
 /**
  * Pedido que manda el navegador (sección 15 del plan, RF-009 a RF-014). Archivo puro: lo usa el
@@ -37,6 +38,40 @@ export const ItemPedido = z
   })
   .strict();
 
+const Celular = z
+  .string({ error: "Ingresá tu celular." })
+  .max(30, "Revisá el número.")
+  .transform((v, ctx) => {
+    const e164 = normalizarCelularAR(v);
+    if (!e164) {
+      ctx.addIssue({ code: "custom", message: "Ingresá un celular válido, con código de área (ej.: 381 555 1234)." });
+      return z.NEVER;
+    }
+    return e164;
+  });
+
+const Direccion = z
+  .object({
+    /** Manzana y casa, o avenida y altura: todo en un campo. */
+    street: texto(80, "Ingresá la dirección.", "Hasta 80 caracteres."),
+    /** `number` y `unit`: solo de páginas abiertas antes del cambio. */
+    number: textoOpcional(10, "Hasta 10 caracteres."),
+    /** Barrio elegido de la lista del local, si tiene envío por zona. */
+    zoneId: z.uuid("Elegí tu barrio de la lista.").nullish(),
+    neighborhood: texto(60, "Ingresá el barrio.", "Hasta 60 caracteres."),
+    unit: textoOpcional(20, "Hasta 20 caracteres."),
+    reference: textoOpcional(120, "Hasta 120 caracteres."),
+  })
+  .strict();
+
+const Pago = z
+  .object({
+    method: z.enum(["CASH", "TRANSFER"], { error: "Elegí cómo vas a pagar." }),
+    /** "Pago con" en efectivo, en centavos. */
+    changeFor: z.number().int().min(0).max(MAX_CENTAVOS).nullish(),
+  })
+  .strict();
+
 export const PedidoNuevo = z
   .object({
     clientRequestId: z.uuid(),
@@ -45,40 +80,11 @@ export const PedidoNuevo = z
     customer: z
       .object({
         name: texto(80, "Ingresá tu nombre.", "El nombre puede tener hasta 80 caracteres."),
-        phone: z
-          .string({ error: "Ingresá tu celular." })
-          .max(30, "Revisá el número.")
-          .transform((v, ctx) => {
-            const e164 = normalizarCelularAR(v);
-            if (!e164) {
-              ctx.addIssue({ code: "custom", message: "Ingresá un celular válido, con código de área (ej.: 381 555 1234)." });
-              return z.NEVER;
-            }
-            return e164;
-          }),
+        phone: Celular,
       })
       .strict(),
-    address: z
-      .object({
-        /** Manzana y casa, o avenida y altura: todo en un campo. */
-        street: texto(80, "Ingresá la dirección.", "Hasta 80 caracteres."),
-        /** `number` y `unit`: solo de páginas abiertas antes del cambio. */
-        number: textoOpcional(10, "Hasta 10 caracteres."),
-        /** Barrio elegido de la lista del local, si tiene envío por zona. */
-        zoneId: z.uuid("Elegí tu barrio de la lista.").nullish(),
-        neighborhood: texto(60, "Ingresá el barrio.", "Hasta 60 caracteres."),
-        unit: textoOpcional(20, "Hasta 20 caracteres."),
-        reference: textoOpcional(120, "Hasta 120 caracteres."),
-      })
-      .strict()
-      .nullish(),
-    payment: z
-      .object({
-        method: z.enum(["CASH", "TRANSFER"], { error: "Elegí cómo vas a pagar." }),
-        /** "Pago con" en efectivo, en centavos. */
-        changeFor: z.number().int().min(0).max(MAX_CENTAVOS).nullish(),
-      })
-      .strict(),
+    address: Direccion.nullish(),
+    payment: Pago,
     note: textoOpcional(LIMITES_PEDIDO.maxOrderNote, `La nota puede tener hasta ${LIMITES_PEDIDO.maxOrderNote} caracteres.`),
     couponCode: z.string().max(40, "Revisá el cupón.").nullish().transform((v) => (v && normalizarCodigo(v)) || null),
     items: z.array(ItemPedido).min(1, "El pedido no tiene productos.").max(LIMITES_PEDIDO.maxItems),
@@ -91,6 +97,35 @@ export const PedidoNuevo = z
   });
 
 export type PedidoNuevoDatos = z.infer<typeof PedidoNuevo>;
+
+/** Pedido que carga el personal desde el panel. Nombre y celular son opcionales. */
+export const PedidoManual = z
+  .object({
+    clientRequestId: z.uuid(),
+    source: z.enum(ORIGENES_MANUALES, { error: "Elegí por dónde pidió." }),
+    fulfillment: z.enum(["PICKUP", "DELIVERY"], { error: "Elegí retiro o delivery." }),
+    customer: z
+      .object({
+        name: textoOpcional(80, "El nombre puede tener hasta 80 caracteres."),
+        phone: z.preprocess((v) => (typeof v === "string" && v.trim() ? v : null), Celular.nullable()),
+      })
+      .strict(),
+    address: Direccion.nullish(),
+    payment: Pago,
+    /** Ya lo cobró al tomarlo. */
+    paid: z.boolean().default(false),
+    estimatedMinutes: z.number().int().min(1).max(480).nullish(),
+    note: textoOpcional(LIMITES_PEDIDO.maxOrderNote, `La nota puede tener hasta ${LIMITES_PEDIDO.maxOrderNote} caracteres.`),
+    items: z.array(ItemPedido).min(1, "El pedido no tiene productos.").max(LIMITES_PEDIDO.maxItems),
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.fulfillment === "DELIVERY" && !p.address) {
+      ctx.addIssue({ code: "custom", path: ["address", "street"], message: "Ingresá la dirección de entrega." });
+    }
+  });
+
+export type PedidoManualDatos = z.infer<typeof PedidoManual>;
 
 export { MOTIVOS_CANCELACION, type MotivoCancelacion } from "./motivos";
 

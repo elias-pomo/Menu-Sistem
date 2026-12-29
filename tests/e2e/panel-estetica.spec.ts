@@ -19,6 +19,7 @@ for (const [slug, estilo, nombre] of [
   ["demo-pizzeria", "HORNO", "Pizzería La Fugazza"],
   ["demo-resto", "MANTEL", "Restó Los Arrayanes"],
   ["demo-cafe", "BARRA", "Café Alma"],
+  ["demo-rotiseria", "VEREDA", "Casa de comida Los primos"],
 ] as const) {
   test(`panel de ${slug} con el estilo ${estilo}, accesible y sin desborde`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });

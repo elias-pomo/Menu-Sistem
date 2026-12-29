@@ -1,12 +1,13 @@
 "use client";
 
-import { AlertTriangle, Bell, BellOff, Bike, Clock, Printer, Store, WifiOff, Wrench, X } from "lucide-react";
+import { AlertTriangle, Bell, BellOff, Bike, Clock, Plus, Printer, Store, WifiOff, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useHidratado } from "@/componentes/use-hidratado";
 import { formatearPesos } from "@/lib/dinero";
 import { lineaDireccion } from "@/modulos/pedidos/direccion";
 import { MOTIVOS_CANCELACION, type MotivoCancelacion } from "@/modulos/pedidos/motivos";
+import { ETIQUETA_ORIGEN } from "@/modulos/pedidos/origen";
 import { textoCantidad, unidadesDe } from "@/modulos/pedidos/peso";
 import { ETIQUETA_ACCION, ETIQUETA_ESTADO, siguienteEstado, type EstadoPedido } from "@/modulos/pedidos/estados";
 import type { PedidoPanel } from "@/modulos/pedidos";
@@ -16,6 +17,7 @@ import { BotonAvisos } from "./boton-avisos";
 import { BotonWhatsapp, type NegocioPanel } from "./boton-whatsapp";
 import { PausaPedidos } from "./pausa-pedidos";
 import { TicketPedido } from "./ticket-pedido";
+import { useImpresion } from "./use-impresion";
 import { usePedidos } from "./use-pedidos";
 
 const SECCIONES: { estado: EstadoPedido; titulo: string }[] = [
@@ -39,6 +41,7 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
   const [sonido, setSonido] = useState(false);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
+  const impresion = useImpresion(pedidos, config.negocio?.name ?? "");
   const [ahora, setAhora] = useState(() => Date.now());
 
   // Reloj para la antigüedad y los demorados.
@@ -77,11 +80,19 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
   const terminados = pedidos.filter((p) => p.status === "DELIVERED" || p.status === "CANCELLED").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const seleccionado = pedidos.find((p) => p.id === abierto) ?? null;
   const bloqueado = sinConexion || !hidratado;
+  // Lo que sale por la ventana de impresión: la comanda que toca o, si no, el pedido abierto.
+  const enPapel = impresion.ticket ?? seleccionado;
 
   return (
     <section>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto titulo text-[1.9rem]">Pedidos</h1>
+        <Link href="/admin/pedidos/nuevo" className="inline-flex h-11 items-center gap-2 rounded-full bg-acento px-4 text-sm font-semibold text-sobre-acento">
+          <Plus className="size-4" aria-hidden />
+          Nuevo pedido
+        </Link>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={async () => setSonido(await activarSonido())}
@@ -91,6 +102,13 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
           {sonido && sonidoActivo() ? "Sonido activado" : "Activar sonido"}
         </button>
         <BotonAvisos clavePublica={clavePush} />
+        <Link
+          href="/admin/ajustes/impresora"
+          className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ${impresion.automatica ? "bg-emerald-50 text-emerald-800" : "border border-linea bg-superficie"}`}
+        >
+          <Printer className="size-4" aria-hidden />
+          {impresion.automatica ? "Imprime al confirmar" : "Impresora"}
+        </Link>
         <PausaPedidos aceptando={config.acceptingOrders} onCambio={() => consultar()} />
       </div>
       {sinConexion && (
@@ -103,6 +121,24 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
         <p role="alert" className="mt-3 rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
           {aviso}
         </p>
+      )}
+
+      {impresion.error && (
+        <div role="alert" className="mt-3 rounded-tarjeta bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p>{impresion.error}</p>
+          {impresion.fallidos.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {impresion.fallidos.map((p) => (
+                <button key={p.id} type="button" onClick={() => impresion.imprimir(p)} className="h-11 rounded-full border border-red-200 px-4 font-semibold">
+                  Imprimir {p.code}
+                </button>
+              ))}
+              <button type="button" onClick={impresion.descartar} className="h-11 px-3 font-medium underline underline-offset-4">
+                Descartar
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
       {config.reparacionesNuevas > 0 && (
@@ -188,9 +224,11 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
           onCerrar={() => setAbierto(null)}
           onAvanzar={(minutos) => avanzar(seleccionado, minutos)}
           onAccion={accion}
+          onImprimir={() => impresion.imprimir(seleccionado)}
           negocio={config.negocio}
         />
       )}
+      {enPapel && <TicketPedido pedido={enPapel} local={config.negocio?.name ?? ""} />}
     </section>
   );
 }
@@ -249,7 +287,10 @@ function TarjetaPedido({
             <span className="block">hace {minutosDesde(p.createdAt, ahora)} min</span>
           </span>
         </div>
-        <p className="mt-1 font-medium">{p.customerName}</p>
+        <p className="mt-1 font-medium">
+          {p.customerName}
+          {p.source !== "WEB" && <span className="ml-2 rounded-full bg-realce px-2 py-0.5 text-xs font-semibold">{ETIQUETA_ORIGEN[p.source]}</span>}
+        </p>
         <p className="mt-0.5 flex items-center gap-1 text-sm text-tinta-suave">
           {p.fulfillment === "DELIVERY" ? <Bike className="size-4" aria-hidden /> : <Store className="size-4" aria-hidden />}
           {p.fulfillment === "DELIVERY" ? `Delivery${p.address?.neighborhood ? ` · ${p.address.neighborhood}` : ""}` : "Retiro"} · {unidades} {unidades === 1 ? "producto" : "productos"} ·{" "}
@@ -315,6 +356,7 @@ function DetallePedido({
   onCerrar,
   onAvanzar,
   onAccion,
+  onImprimir,
   negocio,
 }: {
   pedido: PedidoPanel;
@@ -322,6 +364,7 @@ function DetallePedido({
   onCerrar: () => void;
   onAvanzar: (minutos?: number) => Promise<void>;
   onAccion: (llamada: () => Promise<{ order: PedidoPanel }>) => Promise<void>;
+  onImprimir: () => void;
   negocio: NegocioPanel | null;
 }) {
   const [cancelando, setCancelando] = useState(false);
@@ -355,15 +398,15 @@ function DetallePedido({
               {p.code}
             </h2>
             <p className={`font-medium ${p.status === "CANCELLED" ? "text-red-700" : ""}`}>{ETIQUETA_ESTADO[p.status]}</p>
+            {p.source !== "WEB" && <p className="text-sm text-tinta-suave">Cargado por el local: {ETIQUETA_ORIGEN[p.source]}</p>}
           </div>
-          <button type="button" onClick={() => window.print()} className="inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 text-sm font-medium">
+          <button type="button" onClick={onImprimir} className="inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 text-sm font-medium">
             <Printer className="size-4" aria-hidden />
             Imprimir
           </button>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" className="grid size-11 place-items-center rounded-full hover:bg-realce">
             <X className="size-5" aria-hidden />
           </button>
-          <TicketPedido pedido={p} local={negocio?.name ?? ""} />
         </div>
 
         <section className="mt-4 rounded-tarjeta border border-linea bg-superficie p-4 text-sm">

@@ -36,6 +36,8 @@ export function BarraPanel({ negocio, slug, usuario, esEncargado, repara }: { ne
     // Un dispositivo compartido deja de recibir avisos de este usuario al salir.
     await desactivarAvisos();
     await llamarApi("POST", "/api/v1/admin/auth/logout", {}).catch(() => {});
+    // Un pedido a medio cargar tiene datos de un cliente.
+    localStorage.removeItem("panel:pedido-borrador");
     router.replace("/admin/ingresar");
     router.refresh();
   }

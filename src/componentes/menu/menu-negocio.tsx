@@ -1,9 +1,9 @@
 "use client";
 
-import { Bike, Check, Croissant, MapPin, Pizza, Plus, Sandwich, Smartphone, Store } from "lucide-react";
+import { Bike, Check, Croissant, MapPin, Pizza, Plus, Smartphone, Store } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { createElement, useEffect, useRef, useState } from "react";
+import { Children, createElement, useEffect, useRef, useState } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { EstiloMenu } from "@/modulos/menu/estilos";
 import type { CategoriaPublica, MenuPublico, NegocioPublico, ProductoPublico } from "@/modulos/menu/tipos";
@@ -22,16 +22,32 @@ import { EntradaTaller } from "./entrada-taller";
 import { HeroHorno } from "./horno";
 import { iconoProducto } from "./icono-producto";
 import { MarcoMenu } from "./marco";
+import { origenDe, saltarAlCarrito, useMontoContado } from "./movimiento";
 import { NavCategorias } from "./nav-categorias";
 import { HeroPlancha } from "./plancha";
+import { HojaMenu } from "./portada";
+import { portadaDe } from "./logo-cartel";
+import { Precarga } from "./precarga";
+import { FranjaVereda, HeroVereda, tonoVereda } from "./vereda";
 import { llegoAlStock, Quedan } from "./quedan";
 import { RepetirPedido } from "./repetir-pedido";
 import { nombreDeLista } from "./textos";
 import { useCarrito } from "./use-carrito";
 
+/** "Promos", "Promociones", "Combos y promos". */
+const esDePromos = (categoria: string) => /\bpromo/i.test(categoria);
+
 /** "Desde" si alguna opción suma al precio base. */
 function tieneAdicionales(producto: ProductoPublico) {
   return producto.groups.some((g) => g.kind === "CHOICE" && g.options.some((o) => o.priceDeltaCents > 0));
+}
+
+/** Los precios a la vista de una elección obligatoria y corta (simple, doble y triple; para 1, 2 o 3). */
+function variantes(producto: ProductoPublico) {
+  if (producto.saleUnit === "WEIGHT") return null;
+  const grupo = producto.groups.find((g) => g.kind === "CHOICE" && g.minSelect === 1 && g.maxSelect === 1 && g.options.some((o) => o.priceDeltaCents > 0));
+  const opciones = grupo?.options.filter((o) => o.isAvailable) ?? [];
+  return opciones.length >= 2 && opciones.length <= 3 ? opciones.map((o) => ({ id: o.id, name: o.name, cents: producto.priceCents + o.priceDeltaCents })) : null;
 }
 
 /**
@@ -53,6 +69,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
   const lista = nombreDeLista(menu);
   const [carrito, guardar] = useCarrito(negocio.slug);
   const [abierto, setAbierto] = useState<ProductoPublico | null>(null);
+  const [origen, setOrigen] = useState<DOMRect | null>(null);
   const [aviso, setAviso] = useState("");
   const [recien, setRecien] = useState<string | null>(null);
   const temporizador = useRef<number | undefined>(undefined);
@@ -60,7 +77,9 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
   // Mientras no se sabe la hora (servidor y primera hidratación), el menú se muestra en lectura.
   const aceptaPedidos = apertura?.abierto === true;
   const resumen = evaluarCarrito(menu, carrito);
+  const conPortada = estilo === "PLANCHA" && !!portadaDe(negocio.slug);
   const esCatalogo = menu.categories.reduce((s, c) => s + c.products.length, 0) > MINIMO_CATALOGO;
+  const subtotal = useMontoContado(resumen.subtotalCents);
   const cantidades = new Map<string, number>();
   for (const i of carrito.items) cantidades.set(i.productId, (cantidades.get(i.productId) ?? 0) + i.quantity);
 
@@ -84,10 +103,18 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
   /** Con opciones o por peso se abre la hoja; si no, un toque lo agrega. */
   const elegir = (producto: ProductoPublico) => (producto.groups.length || producto.saleUnit === "WEIGHT" ? setAbierto(producto) : agregarDirecto(producto));
 
-  return (
-    <MarcoMenu estilo={estilo} color={negocio.primaryColor} className="pb-32">
-      {estilo === "CARAMELO" ? <HeroCaramelo negocio={negocio} /> : estilo === "PLANCHA" ? <HeroPlancha negocio={negocio} /> : estilo === "BANCO" ? <HeroBanco negocio={negocio} repara={!!menu.repairs} /> : estilo === "HORNO" ? <HeroHorno negocio={negocio} /> : estilo === "BARRA" ? <HeroBarra negocio={negocio} /> : <Encabezado negocio={negocio} />}
+  /** En Plancha la foto acompaña el toque: crece hasta la hoja y, al agregar, salta al carrito. */
+  function tocar(producto: ProductoPublico, boton: Element) {
+    if (estilo === "PLANCHA") {
+      const desde = origenDe(boton);
+      setOrigen(desde);
+      if (!producto.groups.length && producto.saleUnit !== "WEIGHT") saltarAlCarrito(desde, boton.closest("li")?.querySelector("img") ?? null, negocio.primaryColor);
+    }
+    elegir(producto);
+  }
 
+  const contenido = (
+    <>
       {menu.repairs && <EntradaTaller slug={negocio.slug} trabajos={menu.repairs} sobreHero={estilo === "BANCO"} />}
 
       {apertura && !apertura.abierto && (
@@ -117,16 +144,17 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
             {menu.categories.length === 0 && <p className="py-16 text-center text-tinta-suave">El {lista} se está cargando. Volvé en un rato.</p>}
             {menu.categories.map((categoria, indice) => (
               <Seccion key={categoria.id} categoria={categoria} indice={indice} estilo={estilo}>
-                {categoria.products.map((producto) => (
+                {categoria.products.map((producto, i) => (
                   <TarjetaProducto
                     key={producto.id}
                     producto={producto}
                     categoria={categoria.name}
+                    primero={i === 0}
                     estilo={estilo}
                     aceptaPedidos={aceptaPedidos}
                     recien={recien === producto.id}
                     cantidad={cantidades.get(producto.id) ?? 0}
-                    onElegir={() => elegir(producto)}
+                    onElegir={(boton) => tocar(producto, boton)}
                   />
                 ))}
               </Seccion>
@@ -134,6 +162,15 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
           </main>
         </>
       )}
+    </>
+  );
+
+  return (
+    <MarcoMenu estilo={estilo} color={negocio.primaryColor} slug={negocio.slug} className={conPortada ? "" : "pb-32"}>
+      {estilo === "PLANCHA" && <Precarga slug={negocio.slug} />}
+      {estilo === "CARAMELO" ? <HeroCaramelo negocio={negocio} /> : estilo === "PLANCHA" ? <HeroPlancha negocio={negocio} /> : estilo === "BANCO" ? <HeroBanco negocio={negocio} repara={!!menu.repairs} /> : estilo === "HORNO" ? <HeroHorno negocio={negocio} /> : estilo === "BARRA" ? <HeroBarra negocio={negocio} /> : estilo === "VEREDA" ? <HeroVereda negocio={negocio} categorias={menu.categories} /> : <Encabezado negocio={negocio} />}
+
+      {conPortada ? <HojaMenu slug={negocio.slug}>{contenido}</HojaMenu> : contenido}
 
       <p className="sr-only" aria-live="polite">
         {aviso}
@@ -158,7 +195,7 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
                 {resumen.unidades} {resumen.unidades === 1 ? "producto" : "productos"}
               </span>
             </span>
-            <span className="text-[17px] font-semibold tabular-nums">{formatearPesos(resumen.subtotalCents)}</span>
+            <span className="text-[17px] font-semibold tabular-nums">{formatearPesos(subtotal)}</span>
           </Link>
         </div>
       )}
@@ -166,10 +203,13 @@ export function MenuNegocio({ menu }: { menu: MenuPublico }) {
       <HojaProducto
         menu={menu}
         producto={abierto}
+        origen={origen}
         enCarrito={abierto ? (cantidades.get(abierto.id) ?? 0) : 0}
         onCerrar={() => setAbierto(null)}
         onConfirmar={(item) => {
           if (!abierto) return;
+          const foto = estilo === "PLANCHA" ? document.querySelector<HTMLImageElement>("dialog[open] header img") : null;
+          if (foto) saltarAlCarrito(foto.getBoundingClientRect(), foto, negocio.primaryColor);
           guardar((c) => agregarItem(c, item, negocio.menuVersion, maximoParaItem(c, abierto, claveItem(item.productId, item.optionIds, item.note))));
           marcarAgregado(abierto);
         }}
@@ -244,14 +284,17 @@ function Seccion({ categoria, indice, estilo, children }: { categoria: Categoria
     BANCO: "grid grid-cols-2 gap-3 sm:grid-cols-3",
     HORNO: "flex flex-col gap-3",
     BARRA: "grid grid-cols-2 gap-3 sm:grid-cols-3",
+    VEREDA: "divide-y divide-linea overflow-hidden rounded-b-tarjeta border border-t-0 border-linea bg-superficie",
   }[estilo];
+  // Las promos de Plancha: la primera destacada y el resto en una fila que se desliza con el dedo.
+  const [destacada, ...otras] = estilo === "PLANCHA" && esDePromos(categoria.name) ? Children.toArray(children) : [];
 
   return (
     <section
       id={`cat-${categoria.id}`}
       aria-labelledby={`titulo-${categoria.id}`}
       // Las primeras secciones entran escalonadas; las de abajo ya están cuando se llega.
-      style={{ animationDelay: `${Math.min(indice, 4) * 60}ms` }}
+      style={{ animationDelay: `${Math.min(indice, 4) * 60}ms`, ...(estilo === "VEREDA" && tonoVereda(indice)) }}
       className="scroll-mt-20 pt-10 motion-safe:animate-[entrar-suave_520ms_var(--ease-salida)_both] first:pt-6"
     >
       {estilo === "MANTEL" ? (
@@ -262,6 +305,8 @@ function Seccion({ categoria, indice, estilo, children }: { categoria: Categoria
           </h2>
           <span aria-hidden className="h-px flex-1 bg-linea" />
         </div>
+      ) : estilo === "VEREDA" ? (
+        <FranjaVereda categoria={categoria} idTitulo={`titulo-${categoria.id}`} />
       ) : (
         <div className="mb-4 flex items-baseline gap-3">
           {estilo === "NOCTURNO" && (
@@ -275,7 +320,14 @@ function Seccion({ categoria, indice, estilo, children }: { categoria: Categoria
           <span className="ml-auto text-[13px] tabular-nums text-tinta-suave">{categoria.products.length}</span>
         </div>
       )}
-      <ul className={lista}>{children}</ul>
+      {destacada ? (
+        <>
+          <ul>{destacada}</ul>
+          {otras.length > 0 && <ul className="-mx-5 mt-3 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">{otras}</ul>}
+        </>
+      ) : (
+        <ul className={lista}>{children}</ul>
+      )}
     </section>
   );
 }
@@ -292,6 +344,7 @@ function Etiquetas({ tags, estilo }: { tags: string[]; estilo: EstiloMenu }) {
     BANCO: "rounded-[0.35rem] bg-realce px-2 py-0.5 text-[13px] font-semibold text-tinta",
     HORNO: "rounded-full bg-[#e3efdc] px-2 py-0.5 text-[13px] font-semibold text-[#27531f]",
     BARRA: "rounded-full bg-realce px-2 py-0.5 text-[13px] font-semibold text-tinta",
+    VEREDA: "rounded-[0.3rem] bg-realce px-2 py-0.5 text-[13px] font-medium text-tinta",
   }[estilo];
   return (
     <span className="flex flex-wrap gap-1.5">
@@ -307,6 +360,7 @@ function Etiquetas({ tags, estilo }: { tags: string[]; estilo: EstiloMenu }) {
 function TarjetaProducto({
   producto,
   categoria,
+  primero,
   estilo,
   aceptaPedidos,
   recien,
@@ -315,12 +369,13 @@ function TarjetaProducto({
 }: {
   producto: ProductoPublico;
   categoria: string;
+  primero: boolean;
   estilo: EstiloMenu;
   aceptaPedidos: boolean;
   recien: boolean;
   /** En el carrito, para no pasarse de lo que queda. */
   cantidad: number;
-  onElegir: () => void;
+  onElegir: (boton: Element) => void;
 }) {
   const pedible = aceptaPedidos && !producto.isSoldOut && !llegoAlStock(producto, cantidad);
   const quedan = <Quedan producto={producto} cantidad={cantidad} />;
@@ -356,7 +411,7 @@ function TarjetaProducto({
   const boton = pedible && (
     <button
       type="button"
-      onClick={onElegir}
+      onClick={(e) => onElegir(e.currentTarget)}
       aria-label={`Agregar ${producto.name}`}
       className={`relative grid size-11 shrink-0 place-items-center transition-colors after:absolute after:-inset-[999px] after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento ${
         estilo === "MANTEL" ? "rounded-full border border-linea bg-superficie text-tinta" : estilo === "NOCTURNO" || estilo === "PLANCHA" ? "rounded-[0.6rem] bg-acento text-sobre-acento" : "rounded-full bg-acento text-sobre-acento"
@@ -399,13 +454,96 @@ function TarjetaProducto({
     );
   }
 
-  if (estilo === "PLANCHA" || estilo === "HORNO") {
+  if (estilo === "PLANCHA") {
+    // Lo opcional no cambia el precio de la tarjeta: "desde" solo si lo que hay que elegir puede sumar.
+    const suma = producto.groups.some((g) => g.kind === "CHOICE" && g.minSelect > 0 && g.options.some((o) => o.priceDeltaCents > 0));
+    const importe = (
+      <span className={`tabular-nums ${producto.isSoldOut ? "text-tinta-suave line-through decoration-1" : "text-(--precio)"}`}>
+        {suma && <span className="text-[0.8em] text-tinta-suave">desde </span>}
+        {formatearPesos(precioDeLista(producto.priceCents, producto.saleUnit))}
+        {producto.saleUnit === "WEIGHT" && <span className="text-tinta-suave"> /kg</span>}
+      </span>
+    );
+    const promo = producto.imageUrl && esDePromos(categoria);
+
+    if (promo && primero) {
+      return (
+        <li className={`${tarjeta} rounded-tarjeta border border-linea bg-superficie sm:grid sm:grid-cols-[1.25fr_1fr] ${pedible ? "hover:border-tinta/25" : ""}`}>
+          <Image src={producto.imageUrl!} alt="" width={720} height={450} sizes="(min-width: 640px) 360px, 100vw" className="aspect-[16/10] w-full object-cover sm:aspect-auto sm:h-full sm:min-h-64" />
+          {/* En el celular el texto pisa la foto, que se funde con la tarjeta. */}
+          <div className="capa-promo capa-promo-grande relative -mt-20 flex flex-col gap-2 bg-gradient-to-t from-superficie from-55% to-transparent px-4 pb-4 pt-16 sm:mt-0 sm:justify-end sm:bg-none sm:p-5">
+            <h3 className="titulo text-[1.9rem]">{producto.name}</h3>
+            {producto.description && <p className="text-[16px] leading-snug text-tinta-suave">{producto.description}</p>}
+            <Etiquetas tags={producto.tags} estilo={estilo} />
+            {!producto.isSoldOut && quedan}
+            <div className="flex items-end justify-between gap-3 pt-1">
+              <span className="titulo text-[2.35rem] sm:text-[2rem]">{importe}</span>
+              {producto.isSoldOut ? agotado : boton}
+            </div>
+          </div>
+        </li>
+      );
+    }
+
+    if (promo) {
+      return (
+        <li className={`tarjeta-promo group/promo ${tarjeta} flex w-[74%] shrink-0 snap-start flex-col rounded-tarjeta border border-linea bg-superficie sm:w-auto sm:last:odd:col-span-2 ${pedible ? "hover:border-tinta/25" : ""}`}>
+          <span className="block overflow-hidden">
+            <Image src={producto.imageUrl!} alt="" width={560} height={315} sizes="(min-width: 640px) 330px, 75vw" className="foto-promo aspect-[16/9] w-full object-cover sm:group-last/promo:group-odd/promo:aspect-[5/2]" />
+          </span>
+          <div className="capa-promo relative flex flex-1 flex-col gap-1.5 p-4">
+            <h3 className="titulo text-[1.25rem]">{producto.name}</h3>
+            {producto.description && <p className="text-[15px] leading-snug text-tinta-suave">{producto.description}</p>}
+            <Etiquetas tags={producto.tags} estilo={estilo} />
+            {!producto.isSoldOut && quedan}
+            <div className="mt-auto flex items-end justify-between gap-3 pt-2">
+              <span className="titulo text-[1.6rem]">{importe}</span>
+              {producto.isSoldOut ? agotado : boton}
+            </div>
+          </div>
+        </li>
+      );
+    }
+
+    const precios = producto.isSoldOut ? null : variantes(producto);
+    return (
+      <li className={`${tarjeta} rounded-tarjeta border border-linea bg-superficie ${pedible ? "hover:border-tinta/25" : ""}`}>
+        <div className="flex items-stretch">
+          {producto.imageUrl && <Image src={producto.imageUrl} alt="" width={128} height={128} className="capa-foto min-h-32 w-28 shrink-0 object-cover sm:w-32" />}
+          <div className="flex min-w-0 flex-1 items-center gap-3 p-4">
+            <div className="min-w-0 flex-1">
+              <h3 className="titulo text-[1.2rem]">{producto.name}</h3>
+              {producto.description && <p className="mt-1 line-clamp-3 text-[14px] leading-snug text-tinta-suave">{producto.description}</p>}
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 empty:hidden">
+                {!precios && <span className="text-[18px] font-bold">{importe}</span>}
+                <Etiquetas tags={producto.tags} estilo={estilo} />
+                {producto.isSoldOut ? agotado : quedan}
+              </div>
+            </div>
+            {boton}
+          </div>
+        </div>
+        {precios && (
+          <dl className="capa-tarjeta grid auto-cols-fr grid-flow-col divide-x divide-linea border-t border-linea bg-realce/45">
+            {precios.map((v) => (
+              <div key={v.id} className="px-2 py-2 text-center">
+                <dt className="text-[13px] leading-tight text-tinta-suave">{v.name}</dt>
+                <dd className="text-[16px] font-bold tabular-nums text-(--precio)">{formatearPesos(v.cents)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </li>
+    );
+  }
+
+  if (estilo === "HORNO") {
     return (
       <li className={`${tarjeta} flex items-center gap-4 rounded-tarjeta border border-linea bg-superficie p-3 pr-4 ${pedible ? "hover:border-tinta/25" : ""}`}>
         {foto || (
-          // Sin foto, el dibujo de lo que es (hamburguesa, sándwich o pizza) en el color del local.
-          <span aria-hidden className="grid size-[4.5rem] shrink-0 place-items-center rounded-[0.6rem] bg-realce text-acento horno:rounded-full">
-            {createElement(iconoProducto(producto.name, categoria, estilo === "HORNO" ? Pizza : Sandwich), { className: "size-8", strokeWidth: 1.6 })}
+          // Sin foto, el dibujo de lo que es en el color del local.
+          <span aria-hidden className="grid size-[4.5rem] shrink-0 place-items-center rounded-full bg-realce text-acento">
+            {createElement(iconoProducto(producto.name, categoria, Pizza), { className: "size-8", strokeWidth: 1.6 })}
           </span>
         )}
         <div className="min-w-0 flex-1">
@@ -413,6 +551,24 @@ function TarjetaProducto({
           {producto.description && <p className="mt-1 line-clamp-2 text-[14px] leading-snug text-tinta-suave">{producto.description}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span className="text-[17px] font-bold">{precio}</span>
+            <Etiquetas tags={producto.tags} estilo={estilo} />
+            {producto.isSoldOut ? agotado : quedan}
+          </div>
+        </div>
+        {boton}
+      </li>
+    );
+  }
+
+  if (estilo === "VEREDA") {
+    return (
+      <li className={`${tarjeta} flex items-center gap-4 px-4 py-4 ${pedible ? "hover:bg-realce/60" : ""}`}>
+        {foto}
+        <div className="min-w-0 flex-1">
+          <h3 className="text-pretty text-[17px] font-semibold leading-snug text-tinta">{producto.name}</h3>
+          {producto.description && <p className="mt-0.5 text-[15px] leading-snug text-tinta-suave">{producto.description}</p>}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="text-[17px] font-semibold">{precio}</span>
             <Etiquetas tags={producto.tags} estilo={estilo} />
             {producto.isSoldOut ? agotado : quedan}
           </div>

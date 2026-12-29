@@ -38,8 +38,8 @@ async function vigilarCsp(page: Page): Promise<string[]> {
 
 async function revisarAccesibilidad(page: Page, pantalla: string, violacionesCsp: string[]) {
   const antes = violacionesCsp.length;
-  // Las entradas animadas (opacidad) falsean el contraste: se mide cuando terminaron (las infinitas no cuentan).
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+  // Las entradas animadas (opacidad) falsean el contraste: se mide cuando terminaron (no cuentan las que se repiten, que son decorado, ni las atadas al scroll).
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || !(a.timeline instanceof DocumentTimeline) || (a.effect?.getTiming().iterations ?? 1) > 1));
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const resumen = violations.map((v) => `${pantalla}: ${v.id} (${v.impact}) → ${v.nodes.slice(0, 3).map((n) => `${n.html} ${n.failureSummary ?? ""}`).join(" | ")}`);
   // axe se inyecta con eval: lo que la CSP bloquea mientras corre es de la herramienta, no de la app.
@@ -79,7 +79,7 @@ test("estilo Plancha (Hawken's): menú y hoja de producto sin violaciones de CSP
   expect(violaciones).toEqual([]);
 });
 
-for (const [slug, estilo, producto] of [["demo-pizzeria", "Horno", "Agregar Muzzarella"], ["demo-cafe", "Barra", "Agregar Desayuno Alma"]] as const) {
+for (const [slug, estilo, producto] of [["demo-pizzeria", "Horno", "Agregar Muzzarella"], ["demo-cafe", "Barra", "Agregar Desayuno Alma"], ["demo-rotiseria", "Vereda", "Agregar Sándwich de milanesa clásico"]] as const) {
   test(`estilo ${estilo}: menú y hoja de producto sin desborde ni violaciones de CSP o accesibilidad`, async ({ page }) => {
     const violaciones = await vigilarCsp(page);
     await page.setViewportSize({ width: 360, height: 780 });

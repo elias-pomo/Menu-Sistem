@@ -16,9 +16,17 @@ export const claveBarrio = (texto: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** Con una sola zona cargada no hay nada que elegir: es la cobertura del local y el cliente escribe su barrio. */
+export const zonaUnica = (zonas: readonly ZonaEnvio[]): ZonaEnvio | null => (zonas.length === 1 ? zonas[0] : null);
+
+/** El barrio que queda en el pedido: el de la lista o, con una sola zona, el que escribió el cliente. */
+export const barrioDeEntrega = (zonas: readonly ZonaEnvio[], zona: ZonaEnvio | null, escrito: string): string => (zona && !zonaUnica(zonas) ? zona.name : escrito);
+
 /** Por id o, si no vino (página abierta de antes), por el nombre del barrio. */
 export function buscarZona(zonas: readonly ZonaEnvio[], pedido: { zoneId?: string | null; neighborhood?: string | null }): ZonaEnvio | null {
   if (pedido.zoneId) return zonas.find((z) => z.id === pedido.zoneId) ?? null;
+  const unica = zonaUnica(zonas);
+  if (unica) return unica;
   const barrio = claveBarrio(pedido.neighborhood ?? "");
   return (barrio && zonas.find((z) => claveBarrio(z.name) === barrio)) || null;
 }

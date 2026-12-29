@@ -1,13 +1,14 @@
 import { formatearPesos } from "@/lib/dinero";
-import type { PedidoPanel } from "@/modulos/pedidos";
+import type { PedidoParaTicket } from "@/modulos/impresion/escpos";
 import { lineaDireccion } from "@/modulos/pedidos/direccion";
+import { ETIQUETA_ORIGEN } from "@/modulos/pedidos/origen";
 import { textoCantidad } from "@/modulos/pedidos/peso";
 import { HojaImpresion } from "./hoja-impresion";
 
 const fechaHora = (iso: string) => new Date(iso).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Argentina/Buenos_Aires" });
 
 /** Comanda para la cocina y el reparto: angosta, para impresora de tickets, y se lee igual en una hoja común. */
-export function TicketPedido({ pedido: p, local }: { pedido: PedidoPanel; local: string }) {
+export function TicketPedido({ pedido: p, local }: { pedido: PedidoParaTicket; local: string }) {
   return (
     <HojaImpresion>
       <article className="ticket-pedido">
@@ -15,6 +16,7 @@ export function TicketPedido({ pedido: p, local }: { pedido: PedidoPanel; local:
         <h1>{p.code}</h1>
         <p>
           {fechaHora(p.createdAt)} · <strong>{p.fulfillment === "DELIVERY" ? "DELIVERY" : "RETIRA EN EL LOCAL"}</strong>
+          {p.source !== "WEB" && ` · ${ETIQUETA_ORIGEN[p.source]}`}
         </p>
         <ul>
           {p.items.map((i) => (

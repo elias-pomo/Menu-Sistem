@@ -46,7 +46,8 @@ test("armar un pedido con opciones, editarlo en el carrito y que sobreviva a rec
 
   await barra.click();
   await expect(page).toHaveURL(`${SLUG}/carrito`);
-  await expect(page.getByText("Doble")).toBeVisible();
+  // Next conserva el menú oculto en la página, y sus tarjetas también dicen "Doble".
+  await expect(page.getByText("Doble").filter({ visible: true })).toHaveCount(1);
   await expect(page.getByText("Subtotal").locator("..")).toContainText(pesos("$ 22.000"));
 
   await page.getByRole("button", { name: "Sumar uno de Hamburguesa Billy" }).click();
@@ -60,7 +61,7 @@ test("armar un pedido con opciones, editarlo en el carrito y que sobreviva a rec
   await edicion.getByRole("button", { name: /Guardar/ }).click();
   // Mientras el diálogo se cierra, "Triple" todavía se ve adentro: se espera a que desaparezca.
   await expect(edicion).toBeHidden();
-  await expect(page.getByText("Triple")).toBeVisible();
+  await expect(page.getByText("Triple").filter({ visible: true })).toHaveCount(1);
   await expect(page.getByText("Subtotal").locator("..")).toContainText(pesos("$ 35.000"));
 
   await page.reload();
@@ -136,3 +137,64 @@ for (const ancho of ANCHOS) {
     }
   });
 }
+
+test("el logo se arma una sola vez, aterriza en el encabezado y se saltea con un toque", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/bauty-burger");
+  const precarga = page.locator(".precarga");
+  const titulo = page.getByRole("heading", { level: 1 });
+  await expect(precarga).toBeVisible();
+  await expect(precarga).toHaveAttribute("data-vuela", ""); // midió el encabezado: el logo vuela hasta ahí
+  await expect(precarga).toBeHidden({ timeout: 8000 });
+  await expect(titulo).toBeVisible();
+
+  await page.reload();
+  await expect(titulo).toBeVisible();
+  await expect(precarga).toBeHidden();
+
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(precarga).toBeVisible();
+  await precarga.click();
+  await expect(precarga).toBeHidden({ timeout: 1000 });
+  await expect(titulo).toBeVisible();
+
+  // Con menos movimiento no aparece nunca.
+  await page.evaluate(() => localStorage.clear());
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(titulo).toBeVisible();
+  await expect(precarga).toBeHidden();
+});
+
+test("un local sin portada propia abre directo, sin cartel", async ({ page }) => {
+  await page.goto("/hawkens-food");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(".precarga")).toHaveCount(0);
+});
+
+test("la portada a pantalla completa da paso al menú y no se repite al volver del carrito", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.clock.setFixedTime(new Date("2026-12-29T22:00:00-03:00"));
+  await page.addInitScript(() => localStorage.setItem("menu:precarga:bauty-burger", "1"));
+  await page.goto("/bauty-burger");
+  const alto = () => page.evaluate(() => Math.round(window.scrollY));
+  const pedir = page.getByRole("link", { name: "Hacé tu pedido" });
+  await expect(pedir).toBeInViewport();
+  await pedir.click();
+  await expect.poll(alto).toBe(740);
+  await expect(page.locator(".portada")).toHaveCSS("visibility", "hidden");
+
+  // Un gesto corto alcanza: se completa solo, para los dos lados.
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, -120);
+  await expect.poll(alto).toBe(0);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(alto).toBe(740);
+
+  await page.getByRole("button", { name: "Agregar Lata de Pepsi" }).click();
+  await page.getByRole("link", { name: /Ver carrito/ }).click();
+  await page.getByRole("link", { name: "Volver al menú" }).click();
+  await expect(page).toHaveURL(/bauty-burger$/);
+  await expect.poll(alto).toBeGreaterThanOrEqual(740);
+});

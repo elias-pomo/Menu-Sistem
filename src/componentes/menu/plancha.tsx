@@ -1,29 +1,60 @@
+"use client";
+
 import { Bike, MapPin, ShoppingBag, Store } from "lucide-react";
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { formatearPesos } from "@/lib/dinero";
 import type { NegocioPublico } from "@/modulos/menu/tipos";
 import { textoEnvio } from "@/modulos/pedidos/envio";
 import { EstadoApertura } from "./estado-apertura";
+import { portadaDe } from "./logo-cartel";
+import { HeroPortada } from "./portada";
 
 const capa = (i: number) => ({ "--i": i }) as CSSProperties;
 
+/** Cartel de neón propio de un local. */
+const CARTEL: Record<string, string> = { "hawkens-food": "a la plancha" };
+
+/** Chispas que suben de la plancha: posición (%), tamaño (px) y demora. */
+const BRASAS: [number, number, number][] = [
+  [-12, 4, 0],
+  [2, 3, 5],
+  [16, 5, 2],
+  [38, 3, 7],
+  [61, 4, 4],
+  [84, 5, 1],
+  [97, 3, 6],
+  [111, 4, 3],
+];
+
 /**
- * Encabezado del estilo Plancha: la hamburguesa se arma sobre la plancha, sale el humo y prende el
- * cartel de neón. Es el único momento animado de la página (globals.css, sección Plancha).
+ * Encabezado del estilo Plancha: la hamburguesa se arma sobre la plancha, con humo y brasas, y se abre apenas
+ * al bajar. Todo es CSS sobre transform y opacidad (globals.css, sección Plancha): el menú se puede tocar
+ * desde el primer momento.
  */
 export function HeroPlancha({ negocio }: { negocio: NegocioPublico }) {
-  const dato = "inline-flex h-9 items-center gap-2 rounded-[0.5rem] border border-linea bg-superficie/80 px-3";
+  const portada = portadaDe(negocio.slug);
+  if (portada) return <HeroPortada negocio={negocio} portada={portada} />;
   return (
     <header className="hero-plancha relative overflow-hidden">
       <div className="mx-auto grid max-w-2xl gap-3 px-5 pb-7 pt-[max(1.25rem,env(safe-area-inset-top))] sm:grid-cols-[1fr_16rem] sm:items-end sm:gap-8 sm:pb-9 sm:pt-12">
-        <div aria-hidden className="relative mx-auto w-[min(14rem,64vw)] sm:order-2 sm:w-full">
-          <p className="neon absolute left-1/2 top-0 z-10 -translate-x-1/2 -rotate-6 whitespace-nowrap text-[2.25rem] leading-none sm:text-[2.6rem]">a la plancha</p>
-          <Hamburguesa className="mt-7 block w-full" />
-          <div className="borde-plancha -mt-1.5" />
+        <div className="relative mx-auto w-[min(15.5rem,64vw)] sm:order-2 sm:w-full">
+          <div aria-hidden className={CARTEL[negocio.slug] && "mt-9 sm:mt-11"}>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="humo" style={capa(i)} />
+            ))}
+            <Hamburguesa />
+            {BRASAS.map(([x, tamano, demora], i) => (
+              <span key={x} className="brasa" style={{ left: `${x}%`, width: tamano, height: tamano, "--i": demora, "--lado": i % 2 ? 1 : -1 } as CSSProperties} />
+            ))}
+            <div className="borde-plancha mt-1" />
+          </div>
+          {CARTEL[negocio.slug] ? (
+            <p aria-hidden className="neon absolute left-1/2 top-0 z-10 -translate-x-1/2 -rotate-6 whitespace-nowrap text-[2.25rem] leading-none sm:text-[2.6rem]">{CARTEL[negocio.slug]}</p>
+          ) : null}
         </div>
 
-        <div className="sm:order-1">
+        <div className="relative z-10 sm:order-1">
           <div className="flex items-center gap-4">
             {negocio.logoUrl && (
               <Image
@@ -37,77 +68,85 @@ export function HeroPlancha({ negocio }: { negocio: NegocioPublico }) {
             )}
             <h1 className="titulo min-w-0 text-[clamp(2.25rem,10.5vw,4rem)]">{negocio.name}</h1>
           </div>
-          <p className="mt-3 text-[17px] leading-snug text-tinta-suave">
-            {negocio.deliveryEnabled ? "Hecho en el momento y te lo llevamos caliente." : "Hecho en el momento: pedí y pasá a buscarlo."}
-          </p>
-          <ul className="mt-5 flex flex-wrap gap-2 text-[14px] text-tinta">
-            <li className={dato}>
-              <EstadoApertura negocio={negocio} />
-            </li>
-            <li className={dato}>
-              {negocio.deliveryEnabled ? <Bike className="size-4 text-tinta-suave" aria-hidden /> : <Store className="size-4 text-tinta-suave" aria-hidden />}
-              {negocio.deliveryEnabled ? textoEnvio(negocio) : "Retiro en el local"}
-            </li>
-            {negocio.minOrderCents > 0 && (
-              <li className={dato}>
-                <ShoppingBag className="size-4 text-tinta-suave" aria-hidden />
-                Mínimo {formatearPesos(negocio.minOrderCents)}
-              </li>
-            )}
-            {negocio.address && (
-              <li className={`${dato} min-w-0 max-w-full`}>
-                <MapPin className="size-4 shrink-0 text-tinta-suave" aria-hidden />
-                <span className="truncate">{negocio.address}</span>
-              </li>
-            )}
-          </ul>
+          <Datos negocio={negocio} />
         </div>
       </div>
     </header>
   );
 }
 
-/** La hamburguesa del cartel, de abajo hacia arriba: cada capa cae en orden (--i). */
-function Hamburguesa({ className }: { className: string }) {
+/** Bajada y datos del local: abierto, envío, mínimo y dirección. */
+function Datos({ negocio }: { negocio: NegocioPublico }) {
+  const dato = "inline-flex h-9 items-center gap-2 rounded-[0.5rem] border border-linea bg-superficie/80 px-3";
   return (
-    <svg viewBox="0 0 240 212" className={className}>
-      <ellipse cx="120" cy="204" rx="94" ry="6" fill="#000" opacity="0.45" />
-      <g className="capa" style={capa(0)}>
-        <rect x="34" y="166" width="172" height="32" rx="15" fill="#b86a27" />
-        <rect x="40" y="166" width="160" height="9" rx="4.5" fill="#d9893a" />
-      </g>
-      <g className="capa" style={capa(1)}>
-        <rect x="26" y="140" width="188" height="31" rx="15.5" fill="#5b3020" />
-        <path d="M52 151h28M98 158h42M158 150h32M70 163h22M150 164h20" stroke="#3b1d13" strokeWidth="3" strokeLinecap="round" />
-      </g>
-      <g className="capa" style={capa(2)}>
-        <path d="M24 131h192l-12 13-15-4-13 9-17-7-28 3-19-5-24 5-17-4-14 7-13-6z" fill="#f6b21b" />
-        <rect className="queso-gota" style={capa(0)} x="66" y="140" width="11" height="22" rx="5.5" fill="#f6b21b" />
-        <rect className="queso-gota" style={capa(1)} x="150" y="140" width="10" height="15" rx="5" fill="#f6b21b" />
-        <rect className="queso-gota" style={capa(2)} x="190" y="139" width="8" height="11" rx="4" fill="#f6b21b" />
-      </g>
-      <g className="capa" style={capa(3)}>
-        <path d="M34 123q16-10 32 0t32 0 32 0 32 0 32 0 26 0" fill="none" stroke="#a63b28" strokeWidth="11" strokeLinecap="round" />
-        <path d="M34 123q16-10 32 0t32 0 32 0 32 0 32 0 26 0" fill="none" stroke="#e5876b" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
-      </g>
-      <g className="capa" style={capa(4)}>
-        <path d="M28 117C28 66 74 40 120 40s92 26 92 77z" fill="#de9038" />
-        <path d="M56 86c12-22 38-33 64-33" fill="none" stroke="#f3b86c" strokeWidth="6" strokeLinecap="round" opacity="0.75" />
-        {[
-          [88, 66, -20],
-          [118, 57, 5],
-          [148, 66, 25],
-          [102, 86, -10],
-          [136, 88, 15],
-          [168, 92, 35],
-          [72, 94, -35],
-        ].map(([x, y, r]) => (
-          <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="4.5" ry="2.4" transform={`rotate(${r} ${x} ${y})`} fill="#fbe8c4" />
-        ))}
-      </g>
-      {[96, 122, 148].map((x, i) => (
-        <path key={x} className="humo" style={capa(i)} d={`M${x} 32c-8-9 8-15 0-24`} fill="none" stroke="#f7ecd9" strokeWidth="3.5" strokeLinecap="round" opacity="0" />
+    <>
+      <p className="mt-3 text-[17px] leading-snug text-tinta-suave">
+        {negocio.deliveryEnabled ? "Hecho en el momento y te lo llevamos caliente." : "Hecho en el momento: pedí y pasá a buscarlo."}
+      </p>
+      <ul className="mt-5 flex flex-wrap gap-2 text-[14px] text-tinta">
+        <li className={dato}>
+          <EstadoApertura negocio={negocio} />
+        </li>
+        <li className={dato}>
+          {negocio.deliveryEnabled ? <Bike className="size-4 text-tinta-suave" aria-hidden /> : <Store className="size-4 text-tinta-suave" aria-hidden />}
+          {negocio.deliveryEnabled ? textoEnvio(negocio) : "Retiro en el local"}
+        </li>
+        {negocio.minOrderCents > 0 && (
+          <li className={dato}>
+            <ShoppingBag className="size-4 text-tinta-suave" aria-hidden />
+            Mínimo {formatearPesos(negocio.minOrderCents)}
+          </li>
+        )}
+        {negocio.address && (
+          <li className={`${dato} min-w-0 max-w-full`}>
+            <MapPin className="size-4 shrink-0 text-tinta-suave" aria-hidden />
+            <span className="truncate">{negocio.address}</span>
+          </li>
+        )}
+      </ul>
+    </>
+  );
+}
+
+/** De abajo hacia arriba. `y`: apoyo de cada foto, y `w`: su ancho, sobre un cuadro de 600 × 690. */
+const CAPAS = [
+  { foto: "pan", w: 527, h: 262, y: 0 },
+  { foto: "lechuga", w: 578, h: 308, y: 66 },
+  { foto: "medallon", w: 530, h: 264, y: 154 },
+  { foto: "cheddar", w: 521, h: 283, y: 158 },
+  { foto: "medallon2", w: 546, h: 256, y: 269 },
+  { foto: "cheddar2", w: 547, h: 281, y: 275 },
+  { foto: "tomate", w: 569, h: 182, y: 376 },
+  { foto: "tapa", w: 534, h: 282, y: 406 },
+];
+
+const VISTA = "plancha:vista";
+
+/**
+ * Hamburguesa de fotos recortadas (las de la landing, más livianas, en public/plancha). Cada capa tiene dos
+ * cajas: la de afuera se separa con el scroll y la de adentro cae al entrar. A quien ya la vio se le arma
+ * mucho más rápido.
+ */
+function Hamburguesa() {
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(VISTA)) {
+        caja.current?.getAnimations({ subtree: true }).forEach((a) => a instanceof CSSAnimation && a.animationName === "caer-capa" && a.updatePlaybackRate(5));
+      }
+      localStorage.setItem(VISTA, "1");
+    } catch {
+      // Sin almacenamiento (modo privado): se arma entera cada vez.
+    }
+  }, []);
+  return (
+    <div ref={caja} className="hamburguesa relative aspect-[600/690] w-full">
+      <span className="sombra-plancha absolute inset-x-[2%] -bottom-[3%] h-[11%]" />
+      {CAPAS.map((c, i) => (
+        <span key={c.foto} className="capa-scroll absolute left-1/2 -translate-x-1/2" style={{ "--i": i, bottom: `${(c.y / 690) * 100}%`, width: `${(c.w / 600) * 100}%` } as CSSProperties}>
+          <Image src={`/plancha/${c.foto}.webp`} alt="" width={c.w} height={c.h} unoptimized loading="eager" className="capa block h-auto w-full" />
+        </span>
       ))}
-    </svg>
+    </div>
   );
 }

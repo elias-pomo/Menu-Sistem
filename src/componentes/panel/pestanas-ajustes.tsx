@@ -10,6 +10,7 @@ export function PestanasAjustes({ esDueno, esEncargado }: { esDueno: boolean; es
     { href: "/admin/ajustes", nombre: "Local" },
     ...(esEncargado ? [{ href: "/admin/ajustes/cupones", nombre: "Cupones" }] : []),
     { href: "/admin/ajustes/cartel", nombre: "Cartel QR" },
+    { href: "/admin/ajustes/impresora", nombre: "Impresora" },
     ...(esDueno
       ? [
           { href: "/admin/ajustes/usuarios", nombre: "Usuarios" },

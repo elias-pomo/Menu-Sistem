@@ -6,7 +6,7 @@ import { AppError, noEncontrado } from "@/lib/errores";
 import { registrarEventos, superaLimite } from "@/lib/limite-uso";
 import { FORMATO_TOKEN_PUBLICO, generarCodigoCorto, generarTokenPublico } from "@/lib/tokens";
 import { fechaDeNegocio, MENSAJE_SUSPENDIDO, obtenerNegocioPorSlug, type NegocioId } from "@/modulos/negocio";
-import { buscarZona } from "@/modulos/pedidos/envio";
+import { barrioDeEntrega, buscarZona } from "@/modulos/pedidos/envio";
 import type { ReparacionNuevaDatos } from "./esquemas";
 import { puedePresupuestarse, quedoSinArreglo, textoReparacion } from "./estados";
 import { leerItems } from "./presupuesto";
@@ -101,7 +101,7 @@ export async function crearReparacion(params: { slug: string; datos: ReparacionN
             ...(aDomicilio &&
               datos.address && {
                 addressStreet: datos.address.street,
-                addressNeighborhood: zona?.name ?? datos.address.neighborhood,
+                addressNeighborhood: barrioDeEntrega(negocio.deliveryZones, zona, datos.address.neighborhood),
                 addressReference: datos.address.reference,
               }),
             subtotalCents,

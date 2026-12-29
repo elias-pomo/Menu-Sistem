@@ -74,7 +74,7 @@ identifica por su `slug` (`/{slug}`).
   del navegador con `page.clock` (el servidor usa la hora real: `pedido.spec.ts` abre la-esquina todo el día y después
   restaura sus horarios). Después de los e2e, PGlite a veces queda cortando conexiones ("Server has closed the
   connection"): `npx prisma dev stop menu-local` y volver a levantarla con `npm run db:dev`.
-- Estilos del menú público (`business.menu_style`: NOCTURNO, MANTEL, MOSTRADOR, CARAMELO, PLANCHA, BANCO, HORNO, BARRA; `modulos/menu/estilos.ts`, puro): se
+- Estilos del menú público (`business.menu_style`: NOCTURNO, MANTEL, MOSTRADOR, CARAMELO, PLANCHA, BANCO, HORNO, BARRA, VEREDA; `modulos/menu/estilos.ts`, puro): se
   eligen en Ajustes. Toda pantalla del cliente va dentro de `MarcoMenu` (`componentes/menu/marco.tsx`), que pone
   `data-estilo`, las fuentes (`fuentes.ts`, next/font sin precarga) y el color. En globals.css: tokens (`bg-lienzo`,
   `text-tinta`, `text-tinta-suave`, `border-linea`, `bg-acento`, `rounded-tarjeta`, `.titulo`) y variantes `nocturno:`,
@@ -85,15 +85,30 @@ identifica por su `slug` (`/{slug}`).
   funciones estables); sin foto lleva un ícono según nombre y categoría (`icono-producto.ts`). Barra del carrito en `barra-caramelo.tsx`; el carrito es un ticket
   (`.ticket`, `.perforado`, `.minimo` en globals.css). La foto sale de `category.image_url` (panel, Menú) o del primer producto con foto. Las listas aparecen con
   `use-aparicion.ts`, que oculta recién en el navegador: nunca poner `opacity: 0` en el HTML del servidor. Fotos CC0 en `public/demos/ada`.
-- Estilo Plancha (`componentes/menu/plancha.tsx`, dic. 2026, es el de Hawken's): oscuro, Bowlby One + Barlow, y Yellowtail solo para el
-  cartel de neón "a la plancha". Un solo momento animado: la hamburguesa SVG cae capa por capa (`.capa`, `--i`), gotea el cheddar, sale
-  humo y prende el neón (CSS en la sección Plancha de globals.css). Productos en lista con el ícono de `icono-producto.ts` si no hay foto;
-  el neón fuera del hero es solo la etiqueta. Los estilos oscuros comparten la variante `oscuro:` (avisos rojo/ámbar/verde aclarados).
+- Estilo Plancha (`componentes/menu/plancha.tsx`, es el de Hawken's y Bauty Burger): oscuro, Bowlby One + Barlow, precios en amarillo (`--precio`). Rehecho el 29/12/2026: la hamburguesa son las fotos recortadas de la
+  landing, más livianas (`public/plancha`), que caen capa por capa y se abren con el scroll (`animation-timeline`, sin JavaScript); humo y brasas se apagan solos y a quien ya la vio se le arma más rápido (`plancha:vista`).
+  El neón (Yellowtail) es solo de los locales de `CARTEL`. Productos sin foto, sin ícono; una elección obligatoria de 2 o 3 opciones muestra sus precios (`variantes`) y "desde" no cuenta los agregados opcionales.
+  `movimiento.ts`: la foto crece hasta la hoja, el producto salta al carrito y el total sube contando. Los estilos oscuros comparten la variante `oscuro:` (avisos rojo/ámbar/verde aclarados).
   Marca de Hawken's: mostaza `#f5b62b` y el halcón en `public/marcas/hawkens/logo.webp`; `logoUrl` acepta `/marcas/…` y `/demos/…`.
   `npm run db:piloto -- --marca` (o `db:prod:piloto -- --marca`) se la aplica a un Hawken's que ya existe.
+- Portada propia de un local en Plancha (`componentes/menu/portada.tsx`; datos por slug en `PORTADAS` de `logo-cartel.tsx`; hoy solo Bauty): pantalla completa con el logo en piezas (`logo-piezas.webp`, posiciones en `logos/bauty.ts`) y la foto separada en bandeja, hamburguesa y sándwich, que caen al entrar.
+  Queda pegada atrás (`sticky`) y el menú (`HojaMenu`, `#menu`) sube y la tapa, con el movimiento atado al scroll en CSS; un gesto a medias se completa solo hacia donde iba. Al volver del carrito en la misma visita se entra directo al menú.
+  Precarga (`precarga.tsx`, solo esos locales): la primera vez que un dispositivo abre el local (`menu:precarga:{slug}`), el logo se arma pieza por pieza y vuela hasta el encabezado. Un script en el HTML decide y mide; un toque la saltea y con animaciones reducidas no aparece. Los tiempos están en la sección Precarga de globals.css.
+  Fondo de mosaico por local: imagen repetible en `public/marcas/{local}` y una línea en `fondo-local.ts` (`MarcoMenu` con `slug`); hoy Bauty. Los locales con mosaico llevan tarjetas de vidrio (sección Vidrio de globals.css, `[data-mosaico]`); el `backdrop-filter` va solo en las promos y las barras, porque en cada tarjeta frena el scroll.
 - Estilos Horno (`componentes/menu/horno.tsx`, pizzerías: tomate, cuadrillé, Alfa Slab One; la pizza se arma y se separa una porción) y Barra
   (`barra.tsx`, cafeterías: dulce de leche y espresso, Caprasimo; el cortado se sirve por capas), dic. 2026. Un solo momento animado cada uno, en CSS (secciones
   Horno y Barra de globals.css). Un estilo nuevo es un valor del enum: migrar primero, desplegar el código y recién después asignarlo a un local.
+- Estilo Vereda (`componentes/menu/vereda.tsx`, 28/12/2026, casas de comida; demo `demo-rotiseria` "Casa de comida Los primos"): sobrio, azul petróleo, Schibsted Grotesk + Figtree,
+  sin animación propia. Cada sección es una franja con su color (`--tono`, `tonoVereda`) y la foto de la categoría; el encabezado usa la primera foto que haya. Migración `20261228170000_estilo_vereda`.
+- Bauty Burger (primer cliente, `/bauty-burger`, en producción desde el 29/12/2026): `prisma/bauty.ts` (`npm run db:bauty` o `db:prod:bauty`) lo crea con la carta y los datos que confirmó el cliente; si ya existe no lo toca. Titular y dueño salen de variables `BAUTY_*` del entorno, porque el repositorio es público.
+  Fotos y logo en `public/marcas/bauty`. En Plancha, una categoría que se llame "Promos" muestra sus
+  productos con foto en grande (`esDePromos` en `menu-negocio.tsx`): el primero destacado y el resto en fila deslizable en el celular.
+- Pedidos cargados por el local (29/12/2026; migración `20261229150000_origen_del_pedido`): botón "Nuevo pedido" → `/admin/pedidos/nuevo` (`componentes/panel/nuevo-pedido.tsx`, usa el carrito y la hoja del menú) y `POST /admin/orders`
+  (`pedidos/manual.ts`, STAFF). Entra CONFIRMED con `order.source` (`pedidos/origen.ts`), sin exigir celular, horario, pausa ni mínimo; suspendido no deja. Lo común con el pedido del cliente (cálculo fresco y guardado) está en `pedidos/armado.ts`.
+  El borrador queda 2 h en el dispositivo (`panel:pedido-borrador`; se borra al salir).
+- Impresión de comandas (29/12/2026): Ajustes → Impresora, configuración por dispositivo (`componentes/panel/impresora.ts`). "Directa" manda ESC/POS (`modulos/impresion/escpos.ts`, puro, sin acentos a propósito) con Web Serial a una térmica Bluetooth vinculada:
+  Chrome en Android (138 o más) y en la compu; en iPhone, ventana de impresión. `use-impresion.ts` imprime lo confirmado que todavía no salió en ese dispositivo (`panel:impresos`), con el panel abierto en Pedidos. Falta probarla con una impresora real.
+- Métricas: el importe se achica para entrar en su tarjeta con `--m-ancho` (ancho medio de una cifra, en em); un estilo con letra ancha tiene que definirlo.
 - Dirección de entrega: el cliente completa Barrio, Dirección (`street`: manzana y casa, o avenida y altura) y Referencia. `number` y
   `unit` solo quedan por pedidos viejos; para mostrarla, `lineaDireccion` (`pedidos/direccion.ts`, puro).
 - Estética del panel: `MarcoPanel` (`componentes/panel/marco-panel.tsx`) aplica al panel el estilo, las fuentes y el color del local, los
@@ -101,8 +116,8 @@ identifica por su `slug` (`/{slug}`).
   `bg-acento`, `rounded-tarjeta`, `.titulo`), nunca `stone-*` ni `bg-white`; `red`, `emerald` y `amber` se dan vuelta solos en Nocturno
   (globals.css). El acento puede ser muy claro: no usarlo como color de texto. El ingreso recuerda el último local en `localStorage`
   (`panel:aspecto`). Prueba: `tests/e2e/panel-estetica.spec.ts`.
-- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos, `-- --marca` para ponerles nombre, estilo y color sin tocar pedidos) carga 6 locales
-  ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe`, `demo-market`, `demo-ada` y `demo-celulares`; los tres últimos en `prisma/demo-market.ts` y `prisma/demo-celulares.ts`) con usuarios
+- Demos: `prisma/demos.ts` (`npm run db:demos` / `db:prod:demos`, `-- --reset` para recrearlos, `-- --marca` para ponerles nombre, estilo y color sin tocar pedidos) carga 7 locales
+  ficticios (`demo-pizzeria`, `demo-resto`, `demo-cafe`, `demo-market`, `demo-ada`, `demo-celulares` y `demo-rotiseria`; los cuatro últimos en `prisma/demo-market.ts`, `prisma/demo-celulares.ts` y `prisma/demo-rotiseria.ts`) con usuarios
   `dueno|encargado|personal@<slug>.test` (`DEMO_PASSWORD`) e historial de pedidos. Recorrido de prueba en `docs/demos.md`.
   Los scripts fuera de Next importan de `autenticacion/contrasenas` directo: el `index.ts` arrastra `next/navigation`.
 - Locales de muestra (`esDeMuestra`: `demo-*` y `hawkens-food`): nunca cierran por horario (`estadoApertura`, 28/12/2026); la pausa y la suspensión sí valen.
@@ -133,7 +148,7 @@ identifica por su `slug` (`/{slug}`).
   domicilio usa el envío del local (`deliveryEnabled`, `deliveryFeeCents`). `MenuPublico.repairs` es null si el local no repara; con servicio técnico se dice
   "catálogo" en vez de "menú" (`nombreDeLista`). Estilo Banco (`componentes/menu/banco.tsx`) y demo `demo-celulares`. Faltan: métricas del taller.
 - Mejoras de venta (24/12/2026; migración `20261224220000_zonas_stock_cupones_presupuestos`): envío por barrio (`delivery_zone`,
-  `pedidos/envio.ts`; sin barrios vale el costo único), stock opcional (`product.stock`, null = no se controla; `menu/stock.ts` descuenta con SQL atómico y condicionado, y devuelve al
+  `pedidos/envio.ts`; sin barrios vale el costo único; con una sola zona, esa es la cobertura y el cliente escribe su barrio), stock opcional (`product.stock`, null = no se controla; `menu/stock.ts` descuenta con SQL atómico y condicionado, y devuelve al
   cancelar; por peso, en pasos de 50 g), cupones (`modulos/cupones`; descuentan del subtotal, el mínimo se compara antes y cancelar libera el uso), ticket y cartel QR (`hoja-impresion.tsx`: se imprime solo
   eso, reglas `@media print` al final de globals.css), "Repetir tu último pedido" (sale del dispositivo) y productos a la vista en la tarjeta. Taller: `reparaciones/presupuesto.ts` (con presupuesto pendiente no
   avanza; el cliente responde desde el seguimiento con `quotedAt` para no aceptar uno viejo), `diagnosis_fee_cents` y garantía fijada al entregar. Prueba: `tests/e2e/ventas.spec.ts`.

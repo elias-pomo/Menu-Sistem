@@ -10,7 +10,7 @@ import { ContrasenaTemporal } from "./contrasena-temporal";
 import { claseBoton, claseCampo } from "./piezas";
 
 const ESTILOS = [
-  { id: "MOSTRADOR", nombre: "Mostrador", para: "Cafeterías, panaderías, rotiserías" },
+  { id: "MOSTRADOR", nombre: "Mostrador", para: "Cafeterías y panaderías" },
   { id: "NOCTURNO", nombre: "Nocturno", para: "Pizzerías, hamburgueserías, bares" },
   { id: "MANTEL", nombre: "Mantel", para: "Restaurantes" },
   { id: "CARAMELO", nombre: "Caramelo", para: "Almacenes y minimarkets" },
@@ -18,6 +18,7 @@ const ESTILOS = [
   { id: "BANCO", nombre: "Banco", para: "Celulares, accesorios y servicio técnico" },
   { id: "HORNO", nombre: "Horno", para: "Pizzerías" },
   { id: "BARRA", nombre: "Barra", para: "Cafeterías y panaderías" },
+  { id: "VEREDA", nombre: "Vereda", para: "Casas de comida y rotiserías" },
 ] as const;
 
 const COLORES = ["#c2410c", "#b91c1c", "#15803d", "#1d4ed8", "#7c3aed", "#0f766e", "#c9aaf5", "#ca8a04"];

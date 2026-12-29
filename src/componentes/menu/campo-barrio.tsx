@@ -1,5 +1,5 @@
 import { formatearPesos } from "@/lib/dinero";
-import { buscarZona, type ZonaEnvio } from "@/modulos/pedidos/envio";
+import { buscarZona, zonaUnica, type ZonaEnvio } from "@/modulos/pedidos/envio";
 
 /** Barrio de la entrega: lista con el costo de cada uno si el local cobra por zona; si no, texto libre. */
 export function CampoBarrio({
@@ -20,11 +20,13 @@ export function CampoBarrio({
   idError: string;
 }) {
   const accesible = { "aria-invalid": invalido || undefined, "aria-describedby": invalido ? idError : undefined };
-  if (zonas.length === 0) {
+  const cobertura = zonaUnica(zonas);
+  if (zonas.length === 0 || cobertura) {
     return (
       <label className="block">
         <span className="text-[14px] font-medium text-tinta">Barrio</span>
         <input value={barrio} onChange={(e) => onCambiar(e.target.value)} autoComplete="address-level3" maxLength={60} className={className} {...accesible} />
+        {cobertura && <span className="mt-1.5 block text-[14px] text-tinta-suave">Hacemos envíos en {cobertura.name}.</span>}
       </label>
     );
   }

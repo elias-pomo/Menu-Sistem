@@ -115,8 +115,25 @@ const TEMAS: TemaGuia[] = [
               <b>Rechazar o Cancelar:</b> está abajo de todo y pide un motivo. Tu cliente lo ve cancelado en su seguimiento.
             </li>
             <li>
-              <b>Imprimir:</b> saca un ticket con los productos, la dirección y el total. Está pensado para una impresora de tickets de 80 mm conectada a ese dispositivo y también sale en una hoja común. No es un comprobante fiscal.
+              <b>Imprimir:</b> saca un ticket con los productos, la dirección y el total. No es un comprobante fiscal.
             </li>
+          </ul>
+          <h3>Cargar un pedido vos</h3>
+          <p>
+            Si alguien te pide por WhatsApp, por teléfono o en el mostrador, tocá <b>Nuevo pedido</b>. Elegís los productos, completás lo que sepas del cliente y entra ya confirmado, con su comanda. Descuenta stock y suma en tus ventas como cualquier otro. Si cargás el celular, después podés mandarle el seguimiento por WhatsApp.
+          </p>
+          <h3>Imprimir la comanda sola</h3>
+          <p>
+            En Ajustes, <b>Impresora</b>, elegís la impresora de comandas y activás que imprima al confirmar cada pedido.
+          </p>
+          <ul>
+            <li>
+              <b>En Android o en la compu con Chrome,</b> imprime directo por Bluetooth, sin preguntar. Sirve con impresoras de 58 y 80 mm compatibles con ESC/POS. Primero vinculala desde los ajustes de Bluetooth.
+            </li>
+            <li>
+              <b>En iPhone</b> no se puede imprimir directo: se abre la ventana de impresión y confirmás cada vez.
+            </li>
+            <li>El panel tiene que estar abierto en Pedidos. Activalo en un solo dispositivo, para que la comanda no salga repetida.</li>
           </ul>
           <Ojo>Si se corta internet, el panel te muestra lo último que tenía y bloquea los botones hasta que vuelve la conexión.</Ojo>
         </ConCaptura>
