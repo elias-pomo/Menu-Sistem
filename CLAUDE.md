@@ -100,7 +100,7 @@ identifica por su `slug` (`/{slug}`).
   Horno y Barra de globals.css). Un estilo nuevo es un valor del enum: migrar primero, desplegar el código y recién después asignarlo a un local.
 - Estilo Vereda (`componentes/menu/vereda.tsx`, 28/12/2026, casas de comida; demo `demo-rotiseria` "Casa de comida Los primos"): sobrio, azul petróleo, Schibsted Grotesk + Figtree,
   sin animación propia. Cada sección es una franja con su color (`--tono`, `tonoVereda`) y la foto de la categoría; el encabezado usa la primera foto que haya. Migración `20261228170000_estilo_vereda`.
-- Bauty Burger (primer cliente, `/bauty-burger`, en producción desde el 29/12/2026): `prisma/bauty.ts` (`npm run db:bauty` o `db:prod:bauty`) lo crea con la carta y los datos que confirmó el cliente; si ya existe no lo toca. Titular y dueño salen de variables `BAUTY_*` del entorno, porque el repositorio es público.
+- Bauty Burger (primer cliente, `/bauty-burger`, en producción desde el 29/12/2026): `prisma/bauty.ts` (`npm run db:bauty` o `db:prod:bauty`) lo crea con la carta y los datos que confirmó el cliente; si ya existe no lo toca. Titular y dueño salen de variables `BAUTY_*` del entorno, porque el repositorio es público. Con `-- --fotos` solo pone las fotos de los productos, sin pisar las que subió el local.
   Fotos y logo en `public/marcas/bauty`. En Plancha, una categoría que se llame "Promos" muestra sus
   productos con foto en grande (`esDePromos` en `menu-negocio.tsx`): el primero destacado y el resto en fila deslizable en el celular.
 - Pedidos cargados por el local (29/12/2026; migración `20261229150000_origen_del_pedido`): botón "Nuevo pedido" → `/admin/pedidos/nuevo` (`componentes/panel/nuevo-pedido.tsx`, usa el carrito y la hoja del menú) y `POST /admin/orders`
@@ -164,7 +164,7 @@ identifica por su `slug` (`/{slug}`).
   si cambia una pantalla o un texto del panel, rehacerlas y revisar el manual. `ayuda` es un slug reservado. Prueba: `tests/e2e/ayuda.spec.ts`.
 - Buscadores y medición (dic. 2026, `componentes/sitio`): `metadatosDelSitio` arma título, dirección principal y vista previa de landing, manual y rubros. Las páginas
   `/menu-digital/{rubro}` salen de `rubros.ts` (solo funciones que existen) y se enlazan desde el pie. Sitemap con los locales reales; los ficticios (`esDeMuestra`) llevan
-  `noindex`. Imágenes al compartir: `node scripts/imagenes-compartir.cjs`; la de cada local la arma `[slug]/opengraph-image.tsx`. Google Analytics (`medicion.tsx`,
+  `noindex`. Imágenes al compartir: `node scripts/imagenes-compartir.cjs`; la de cada local la arma `[slug]/opengraph-image.tsx`, salvo los de `COMPARTIR` en `[slug]/page.tsx` (Bauty: `node scripts/imagen-compartir-bauty.cjs`). Google Analytics (`medicion.tsx`,
   `NEXT_PUBLIC_GA_ID`) solo en esas páginas y en el dominio real, con los eventos `generate_lead` y `ver_demo`; la CSP lo bloquea en los menús y el panel. Prueba: `buscadores.spec.ts`.
 - Operación (Fase 9, en curso): guía en `docs/operacion.md`. Workflows `copia-semanal.yml` (lunes: `pg_dump` 18 de la rama
   production con el rol `copias`, solo lectura; restaura en un Postgres vacío, compara conteos y guarda la copia cifrada con

@@ -44,6 +44,13 @@ test("los menús: vista previa propia, y los de muestra fuera de los buscadores"
   const r = await request.get(imagen.pathname + imagen.search);
   expect(r.status()).toBe(200);
   expect(r.headers()["content-type"]).toBe("image/png");
+
+  // Bauty comparte su propia imagen; WhatsApp descarta las pesadas.
+  await page.goto("/bauty-burger");
+  const propia = new URL((await page.locator('meta[property="og:image"]').first().getAttribute("content"))!);
+  const b = await request.get(propia.pathname + propia.search);
+  expect(b.headers()["content-type"]).toBe("image/jpeg");
+  expect((await b.body()).length).toBeLessThan(300_000);
 });
 
 test("Google Analytics solo se permite en las páginas del sitio", async ({ request }) => {

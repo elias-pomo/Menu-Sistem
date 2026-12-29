@@ -4,6 +4,7 @@
  *
  *   npm run db:bauty                 (local, sin usuario si no hay datos del dueño)
  *   npm run db:prod:bauty            (producción)
+ *   npm run db:bauty -- --fotos      (solo pone las fotos de esta lista; no pisa las que subió el local)
  *
  * El repositorio es público: el titular de la cuenta y los datos del dueño salen del entorno (BAUTY_TITULAR,
  * BAUTY_DUENO_NOMBRE, BAUTY_DUENO_EMAIL, BAUTY_DUENO_CLAVE), nunca de este archivo.
@@ -57,13 +58,13 @@ const CATEGORIAS: { nombre: string; productos: Producto[] }[] = [
   {
     nombre: "Burgers",
     productos: [
-      burger("Clásica Bauty", "lechuga, tomate, aderezos, huevo, jamón y queso"),
-      burger("Grand Bauty", "lechuga, tomate, salsa Bauty, cebolla, cheddar y panceta ahumada"),
-      burger("Mega Bauty", "cheddar y panceta ahumada", "burger"),
-      burger("Bauty XL", "cheddar, provoleta, cebolla crispy, mayonesa casera y huevo"),
+      burger("Clásica Bauty", "lechuga, tomate, aderezos, huevo, jamón y queso", "burger-clasica"),
+      burger("Grand Bauty", "lechuga, tomate, salsa Bauty, cebolla, cheddar y panceta ahumada", "burger-grand"),
+      burger("Mega Bauty", "cheddar y panceta ahumada", "burger-mega"),
+      burger("Bauty XL", "cheddar, provoleta, cebolla crispy, mayonesa casera y huevo", "burger-xl"),
       burger("Americana", "cheddar, ketchup, mostaza, cebolla caramelizada y huevo"),
-      burger("Bauty Blue", "queso roquefort, tomate cherry, cebolla morada y mayonesa de ajo o de apio", undefined, ["tamano", "mayonesa", "extrasBurger"]),
-      burger("Big Bauty", "cheddar, cebolla picada, pepinillos, lechuga y salsa Bauty"),
+      burger("Bauty Blue", "queso roquefort, tomate cherry, cebolla morada y mayonesa de ajo o de apio", "burger-blue", ["tamano", "mayonesa", "extrasBurger"]),
+      burger("Big Bauty", "cheddar, cebolla picada, pepinillos, lechuga y salsa Bauty", "burger-big"),
     ],
   },
   {
@@ -75,7 +76,7 @@ const CATEGORIAS: { nombre: string; productos: Producto[] }[] = [
       { n: "Lomito especial", p: 13_000, d: ESPECIAL, g: ["extras"] },
       { n: "Suprema común", p: 8_500, d: COMUN, g: ["extras"] },
       { n: "Suprema especial", p: 10_000, d: ESPECIAL, g: ["extras"] },
-      { n: "Milanesa Bauty", p: 13_000, d: "Cheddar, panceta, huevo, cebolla caramelizada, verduras, aderezos y papas.", g: ["extras"] },
+      { n: "Milanesa Bauty", p: 13_000, d: "Cheddar, panceta, huevo, cebolla caramelizada, verduras, aderezos y papas.", g: ["extras"], f: "milanesa-bauty" },
       { n: "Mila XXL", p: 15_000, d: "Triple capa de milanesa, especial: jamón, queso, huevo y papas.", g: ["extras"] },
       { n: "Milanesa de 40 cm especial", p: 22_000, d: ESPECIAL, g: ["extras"] },
       { n: "Sándwich de molida de 45 cm especial", p: 16_000, d: ESPECIAL, g: ["extras"], f: "sandwich-molida" },
@@ -106,7 +107,7 @@ const CATEGORIAS: { nombre: string; productos: Producto[] }[] = [
     productos: [
       { n: "Bandeja común", p: 7_000, g: ["extras"] },
       { n: "Bandeja gratinadas", p: 8_500, d: "Queso a elección.", g: ["extras"] },
-      { n: "Papas Bauty", p: 10_000, d: "Cheddar, panceta, cebolla verde y salsa barbacoa.", g: ["extras"] },
+      { n: "Papas Bauty", p: 10_000, d: "Cheddar, panceta, cebolla verde y salsa barbacoa.", g: ["extras"], f: "papas-bauty" },
     ],
   },
   {
@@ -138,8 +139,24 @@ async function borrar(businessId: string) {
   ]);
 }
 
+/** Por nombre de producto, y solo donde no hay foto o la que hay es de este script. */
+async function ponerFotos(businessId: string) {
+  let cambiadas = 0;
+  for (const { n, f } of CATEGORIAS.flatMap((c) => c.productos)) {
+    if (!f) continue;
+    const { count } = await db.product.updateMany({
+      where: { businessId, name: n, imageUrl: { startsWith: "/marcas/bauty/", not: foto(f) } },
+      data: { imageUrl: foto(f) },
+    });
+    const { count: sinFoto } = await db.product.updateMany({ where: { businessId, name: n, imageUrl: null }, data: { imageUrl: foto(f) } });
+    cambiadas += count + sinFoto;
+  }
+  console.log(`${SLUG}: ${cambiadas} fotos puestas.`);
+}
+
 async function main() {
   const existente = await db.business.findUnique({ where: { slug: SLUG } });
+  if (existente && process.argv.includes("--fotos")) return ponerFotos(existente.id);
   if (existente && !process.argv.includes("--reset")) return console.log(`${SLUG} ya existe: no se modifica.`);
   if (existente) await borrar(existente.id);
 

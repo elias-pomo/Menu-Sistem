@@ -208,7 +208,7 @@ function Contenido({
       <header {...arrastre} className="relative shrink-0 touch-none select-none px-5 pt-3">
         <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-tinta/20 sm:hidden" />
         {producto.imageUrl && (
-          <Image src={producto.imageUrl} alt="" width={720} height={400} className="pointer-events-none mb-4 aspect-[9/5] w-full rounded-tarjeta object-cover" />
+          <Image src={producto.imageUrl} alt="" width={720} height={540} className="pointer-events-none mb-4 aspect-[9/5] w-full plancha:aspect-[4/3] rounded-tarjeta object-cover" />
         )}
         <div className="flex items-start gap-3 pb-4">
           <div className="min-w-0 flex-1">
