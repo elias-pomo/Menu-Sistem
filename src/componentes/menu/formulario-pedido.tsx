@@ -14,7 +14,7 @@ import { textoCantidad } from "@/modulos/pedidos/peso";
 import { CampoBarrio } from "./campo-barrio";
 import { CampoCupon } from "./campo-cupon";
 import { cambiarCantidad, evaluarCarrito, quitarItem, type Carrito } from "./carrito";
-import { guardarContactoDelPedido, guardarDatosCliente, guardarItemsDelPedido, leerDatosCliente, type DatosCliente } from "./datos-cliente";
+import { guardarContactoDelPedido, guardarDatosCliente, guardarItemsDelPedido, leerDatosCliente, pedirAbrirWhatsapp, type DatosCliente } from "./datos-cliente";
 import { useApertura } from "./estado-apertura";
 import { BarraSuperior, BOTON_PRINCIPAL } from "./carrito-vista";
 import { MarcoMenu } from "./marco";
@@ -134,6 +134,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
           changeForCents: cuerpo.payment.changeFor,
         });
         guardarItemsDelPedido(negocio.slug, carritoAEnviar.items);
+        if (negocio.whatsappOrders) pedirAbrirWhatsapp(datosRespuesta.order.token);
         guardar(() => ({ menuVersion: negocio.menuVersion, items: [] }));
         router.replace(`/${negocio.slug}/pedido/${datosRespuesta.order.token}`);
         return;
@@ -394,6 +395,9 @@ function Formulario({ menu }: { menu: MenuPublico }) {
             <span>{enviando ? "Enviando…" : "Confirmar pedido"}</span>
             <span className="tabular-nums">{formatearPesos(total)}</span>
           </button>
+          {negocio.whatsappOrders && !cerrado && !resumen.hayProblemas && (
+            <p className="mt-2 text-center text-[14px] text-tinta-suave">Se abre WhatsApp con tu pedido escrito: solo tocá enviar.</p>
+          )}
           {cerrado && <p className="mt-2 text-center text-[14px] text-tinta-suave">Ahora no estamos tomando pedidos.</p>}
           {!cerrado && resumen.hayProblemas && <p className="mt-2 text-center text-[14px] text-tinta-suave">Revisá tu carrito: algo cambió en el {lista}.</p>}
         </div>

@@ -106,6 +106,8 @@ export type PedidoParaLocal = {
   deliveryFeeCents: number;
   discountCents?: number;
   couponCode?: string | null;
+  /** Alias del local, si paga por transferencia: queda a mano en el chat. */
+  alias?: string | null;
   totalCents: number;
 };
 
@@ -132,7 +134,7 @@ export function mensajeParaLocal(p: PedidoParaLocal, contacto: ContactoPedido, u
     p.fulfillment === "DELIVERY" && direccion
       ? `*Entrega:* ${enLinea(direccion.neighborhood ?? "")}, ${enLinea(lineaDireccion(direccion))}${direccion.reference ? ` (${enLinea(direccion.reference)})` : ""}`
       : "*Retira en el local*",
-    `*Pago:* ${p.paymentMethod === "TRANSFER" ? "Transferencia" : `Efectivo${contacto.changeForCents ? `, paga con ${formatearPesos(contacto.changeForCents)}` : ""}`}`,
+    `*Pago:* ${p.paymentMethod === "TRANSFER" ? `Transferencia${p.alias ? ` al alias ${p.alias}` : ""}` : `Efectivo${contacto.changeForCents ? `, paga con ${formatearPesos(contacto.changeForCents)}` : ""}`}`,
     ...(contacto.note.trim() ? [`*Aclaración:* ${enLinea(contacto.note)}`] : []),
     "",
     `Seguimiento: ${urlSeguimiento}`,

@@ -78,6 +78,7 @@ describe("pedido por WhatsApp al local", () => {
     const t = mensajeParaLocal({ ...pedido, fulfillment: "PICKUP", paymentMethod: "TRANSFER", deliveryFeeCents: 0 }, { ...contacto, address: null, note: "Paso a las 20" }, url);
     expect(t).toContain("*Retira en el local*\n*Pago:* Transferencia\n*Aclaración:* Paso a las 20");
     expect(t).not.toContain("Envío");
+    expect(mensajeParaLocal({ ...pedido, paymentMethod: "TRANSFER", alias: "ana.market" }, contacto, url)).toContain("*Pago:* Transferencia al alias ana.market\n");
   });
 
   it("con un carrito enorme el texto se acorta, pero el total y la dirección quedan", () => {

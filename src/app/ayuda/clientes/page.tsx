@@ -63,8 +63,8 @@ const TEMAS: TemaGuia[] = [
         <p>El local te confirma en cuánto va a estar listo y vas viendo cada paso hasta que lo recibís.</p>
         <h3>Si pagás por transferencia</h3>
         <p>En el seguimiento están el alias y el total. Copiá el alias, transferí desde tu banco o billetera y listo: el local verifica el pago cuando le llega.</p>
-        <h3>Si te pide enviarlo por WhatsApp</h3>
-        <p>Algunos locales también lo reciben por ahí. Tocá el botón y mandá el mensaje, que ya está escrito. Tu pedido entró igual, aunque no lo envíes.</p>
+        <h3>Si se abre WhatsApp</h3>
+        <p>Algunos locales también lo reciben por ahí. El mensaje ya está escrito: solo tocá enviar. Si no se abrió, tocá el botón del seguimiento. Tu pedido entró igual, aunque no lo envíes.</p>
       </ConCaptura>
     ),
   },

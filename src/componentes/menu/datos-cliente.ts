@@ -77,6 +77,28 @@ export function contactoDe(texto: string | null, token: string): ContactoPedido 
   }
 }
 
+const CLAVE_ABRIR = "abrir-whatsapp";
+
+/** Recién confirmado: el seguimiento tiene que abrir WhatsApp solo, una única vez. */
+export function pedirAbrirWhatsapp(token: string) {
+  try {
+    window.sessionStorage.setItem(CLAVE_ABRIR, token);
+  } catch {
+    // Sin sessionStorage queda el botón.
+  }
+}
+
+/** Consume el pedido de apertura: al volver o recargar no se abre de nuevo. */
+export function tomarAbrirWhatsapp(token: string): boolean {
+  try {
+    if (window.sessionStorage.getItem(CLAVE_ABRIR) !== token) return false;
+    window.sessionStorage.removeItem(CLAVE_ABRIR);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const claveItems = (slug: string) => `ultimo-pedido:${slug}`;
 
 /** Lo que pidió la última vez en este local, para "Repetir tu último pedido". */

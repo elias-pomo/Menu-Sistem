@@ -218,7 +218,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
       <Interruptor
         checked={whatsappOrders}
         onChange={setWhatsappOrders}
-        detalle="Al confirmar, el cliente ve un botón que abre tu chat con el pedido ya escrito. Lo tiene que enviar él; a este panel te llega igual."
+        detalle="Al confirmar, al cliente se le abre tu chat con el pedido ya escrito y solo toca enviar. A este panel te llega igual, aunque no lo envíe."
       >
         Recibir los pedidos también por WhatsApp
       </Interruptor>

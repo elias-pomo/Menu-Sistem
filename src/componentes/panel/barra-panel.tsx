@@ -2,9 +2,8 @@
 
 import { BarChart3, ClipboardList, ExternalLink, LogOut, Settings, Tags, UtensilsCrossed, Wrench } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { llamarApi } from "./api";
-import { desactivarAvisos } from "./avisos-push";
+import { usePathname } from "next/navigation";
+import { useSalir } from "./salir";
 
 const SECCIONES = [
   { href: "/admin", nombre: "Pedidos", icono: ClipboardList, exacta: true, soloEncargado: false },
@@ -24,23 +23,14 @@ const INACTIVO = "text-tinta-suave md:hover:bg-realce";
 /**
  * Barra inferior en celular y lateral en pantallas anchas (sección 9 del plan). En el celular entran
  * 5 botones: el encargado y el dueño ven Métricas y "Ver menú" queda en Ajustes y en la barra lateral.
+ * Salir también va a Ajustes, para no tocarlo sin querer.
  */
 export function BarraPanel({ negocio, slug, usuario, esEncargado, repara }: { negocio: string; slug: string; usuario: string; esEncargado: boolean; repara: boolean }) {
   const ruta = usePathname();
-  const router = useRouter();
+  const salir = useSalir();
   const secciones = SECCIONES.filter((s) => (esEncargado || !s.soloEncargado) && (repara || !s.soloTaller)).map((s) =>
     repara && s.href === "/admin/menu" ? { ...s, nombre: "Productos", icono: Tags } : s,
   );
-
-  async function salir() {
-    // Un dispositivo compartido deja de recibir avisos de este usuario al salir.
-    await desactivarAvisos();
-    await llamarApi("POST", "/api/v1/admin/auth/logout", {}).catch(() => {});
-    // Un pedido a medio cargar tiene datos de un cliente.
-    localStorage.removeItem("panel:pedido-borrador");
-    router.replace("/admin/ingresar");
-    router.refresh();
-  }
 
   return (
     <>
@@ -82,7 +72,7 @@ export function BarraPanel({ negocio, slug, usuario, esEncargado, repara }: { ne
               {repara ? "Ver tienda" : "Ver menú"}
             </a>
           </li>
-          <li className="flex-1 md:flex-none">
+          <li className="hidden md:block">
             <button type="button" onClick={salir} className={`${ITEM} ${INACTIVO}`}>
               <span className="grid h-8 place-items-center md:h-auto">
                 <LogOut className="size-5" aria-hidden />

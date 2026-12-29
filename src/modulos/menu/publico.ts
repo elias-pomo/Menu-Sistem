@@ -62,6 +62,7 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
       logoUrl: negocio.logoUrl,
       primaryColor: negocio.primaryColor,
       whatsappE164: negocio.whatsappE164,
+      whatsappOrders: negocio.whatsappOrders && !!negocio.whatsappE164,
       // Suspendido desde la plataforma: se ve como una pausa, sin decir por qué.
       acceptingOrders: negocio.acceptingOrders && !negocio.suspendedAt,
       pauseMessage: negocio.suspendedAt ? MENSAJE_SUSPENDIDO : negocio.pauseMessage,

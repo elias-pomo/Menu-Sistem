@@ -66,7 +66,7 @@ async function entrar(browser: Browser, email: string, clave: string): Promise<P
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill(clave);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/(?!ingresar)/);
+  await page.waitForURL(/\/admin$/);
   return page;
 }
 

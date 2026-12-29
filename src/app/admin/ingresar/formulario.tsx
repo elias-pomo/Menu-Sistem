@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { activarSonido } from "@/componentes/panel/alerta-sonido";
 import { ErrorApi, llamarApi } from "@/componentes/panel/api";
 import { useHidratado } from "@/componentes/use-hidratado";
 
@@ -19,11 +20,13 @@ export function FormularioIngreso() {
       onSubmit={async (e) => {
         e.preventDefault();
         const datos = new FormData(e.currentTarget);
+        // Este toque ya habilita el sonido de los pedidos: después el navegador no lo deja solo.
+        void activarSonido();
         setEnviando(true);
         setError("");
         try {
           await llamarApi("POST", "/api/v1/admin/auth/login", { email: datos.get("email"), password: datos.get("password") });
-          router.replace("/admin/menu");
+          router.replace("/admin");
           router.refresh();
         } catch (err) {
           setError(err instanceof ErrorApi ? err.message : "Ocurrió un error.");

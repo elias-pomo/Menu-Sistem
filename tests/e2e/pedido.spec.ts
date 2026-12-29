@@ -44,7 +44,7 @@ async function panel(browser: Browser): Promise<Page> {
   await page.getByLabel("Email").fill("staff@la-esquina.test");
   await page.getByLabel("Contraseña").fill(CLAVE);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/menu$/);
+  await page.waitForURL(/\/admin$/);
   await page.goto("/admin");
   return page;
 }
@@ -149,6 +149,9 @@ test("con confirmación automática, el pedido nuevo también avisa en el panel"
   await sql(`UPDATE business SET auto_confirm = true WHERE id = ${ESQUINA}`);
   try {
     const local = await panel(browser);
+    // Sin la repetición: otros pedidos sin confirmar del local también harían sonar el panel.
+    await local.evaluate(() => localStorage.setItem("panel:sonido", JSON.stringify({ tipo: "campana", repetir: false })));
+    await local.reload();
     // La vibración sale junto con el sonido: se cuenta en vez de escucharlo.
     await local.evaluate(() => {
       const w = window as unknown as { avisos: number };

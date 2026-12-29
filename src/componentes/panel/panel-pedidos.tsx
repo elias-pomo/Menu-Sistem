@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Bell, BellOff, Bike, Clock, Plus, Printer, Store, WifiOff, Wrench, X } from "lucide-react";
+import { AlertTriangle, Banknote, Bike, Clock, Landmark, MapPin, Plus, Printer, Store, WifiOff, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useHidratado } from "@/componentes/use-hidratado";
@@ -8,25 +8,31 @@ import { formatearPesos } from "@/lib/dinero";
 import { lineaDireccion } from "@/modulos/pedidos/direccion";
 import { MOTIVOS_CANCELACION, type MotivoCancelacion } from "@/modulos/pedidos/motivos";
 import { ETIQUETA_ORIGEN } from "@/modulos/pedidos/origen";
-import { textoCantidad, unidadesDe } from "@/modulos/pedidos/peso";
+import { textoCantidad } from "@/modulos/pedidos/peso";
 import { ETIQUETA_ACCION, ETIQUETA_ESTADO, siguienteEstado, type EstadoPedido } from "@/modulos/pedidos/estados";
 import type { PedidoPanel } from "@/modulos/pedidos";
-import { activarSonido, sonidoActivo } from "./alerta-sonido";
+import { sonarPedidoNuevo, useConfigSonido } from "./alerta-sonido";
 import { ErrorApi, llamarApi } from "./api";
 import { BotonAvisos } from "./boton-avisos";
+import { BotonSonido } from "./boton-sonido";
 import { BotonWhatsapp, type NegocioPanel } from "./boton-whatsapp";
 import { PausaPedidos } from "./pausa-pedidos";
+import { REPETIR_CADA_MS } from "./sonidos";
 import { TicketPedido } from "./ticket-pedido";
 import { useImpresion } from "./use-impresion";
 import { usePedidos } from "./use-pedidos";
 
-const SECCIONES: { estado: EstadoPedido; titulo: string }[] = [
-  { estado: "PENDING", titulo: "Nuevos" },
-  { estado: "CONFIRMED", titulo: "Confirmados" },
-  { estado: "PREPARING", titulo: "En preparación" },
-  { estado: "READY", titulo: "Listos" },
-  { estado: "ON_THE_WAY", titulo: "En camino" },
+/** En la compu, cada columna queda fija en su lugar; en el celular van una abajo de la otra. */
+const COLUMNAS: { estado: EstadoPedido; titulo: string }[][] = [
+  [{ estado: "PENDING", titulo: "Nuevos" }],
+  [{ estado: "CONFIRMED", titulo: "Confirmados" }],
+  [{ estado: "PREPARING", titulo: "En preparación" }],
+  [
+    { estado: "READY", titulo: "Listos" },
+    { estado: "ON_THE_WAY", titulo: "En camino" },
+  ],
 ];
+const EN_CURSO = COLUMNAS.flat().map((s) => s.estado);
 const MINUTOS = [15, 30, 45, 60];
 /** Productos que se ven en la tarjeta sin abrir el pedido. */
 const MAX_EN_TARJETA = 8;
@@ -34,11 +40,13 @@ const MAX_EN_TARJETA = 8;
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
 const minutosDesde = (iso: string, ahora: number) => Math.max(0, Math.floor((ahora - new Date(iso).getTime()) / 60_000));
 
+const textoPago = (p: PedidoPanel) =>
+  p.paymentMethod === "CASH" ? `Efectivo${p.cashChangeForCents ? ` · paga con ${formatearPesos(p.cashChangeForCents)}` : ""}` : "Transferencia";
+
 /** Pantalla de pedidos del panel (RF-022 a RF-029, sección 10 del plan). */
 export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
   const { pedidos, resumen, config, ultimaActualizacion, sinConexion, actualizarPedido, consultar } = usePedidos();
   const hidratado = useHidratado();
-  const [sonido, setSonido] = useState(false);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
   const impresion = useImpresion(pedidos, config.negocio?.name ?? "");
@@ -54,6 +62,16 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
   useEffect(() => {
     document.title = pendientes ? `(${pendientes}) Pedidos · Panel` : "Pedidos · Panel";
   }, [pendientes]);
+
+  // Vuelve a sonar hasta que se confirme. Con un pedido nuevo abierto se calla: ya lo están atendiendo.
+  const { tipo, repetir } = useConfigSonido();
+  const atendiendo = pedidos.some((p) => p.id === abierto && p.status === "PENDING");
+  const insistir = repetir && tipo !== "ninguno" && pendientes > 0 && !atendiendo;
+  useEffect(() => {
+    if (!insistir) return;
+    const t = window.setInterval(sonarPedidoNuevo, REPETIR_CADA_MS);
+    return () => window.clearInterval(t);
+  }, [insistir]);
 
   async function accion(llamada: () => Promise<{ order: PedidoPanel }>) {
     setAviso("");
@@ -76,7 +94,7 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
     ).catch(() => {});
   };
 
-  const activos = pedidos.filter((p) => SECCIONES.some((s) => s.estado === p.status));
+  const activos = pedidos.filter((p) => EN_CURSO.includes(p.status));
   const terminados = pedidos.filter((p) => p.status === "DELIVERED" || p.status === "CANCELLED").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const seleccionado = pedidos.find((p) => p.id === abierto) ?? null;
   const bloqueado = sinConexion || !hidratado;
@@ -93,21 +111,14 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
         </Link>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={async () => setSonido(await activarSonido())}
-          className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ${sonido && sonidoActivo() ? "bg-emerald-50 text-emerald-800" : "bg-amber-100 text-amber-900"}`}
-        >
-          {sonido && sonidoActivo() ? <Bell className="size-4" aria-hidden /> : <BellOff className="size-4" aria-hidden />}
-          {sonido && sonidoActivo() ? "Sonido activado" : "Activar sonido"}
-        </button>
-        <BotonAvisos clavePublica={clavePush} />
+        <BotonSonido />
+        <BotonAvisos clavePublica={clavePush} soloSiFalta />
         <Link
           href="/admin/ajustes/impresora"
-          className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ${impresion.automatica ? "bg-emerald-50 text-emerald-800" : "border border-linea bg-superficie"}`}
+          className={`inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-sm font-medium sm:px-4 ${impresion.automatica ? "bg-emerald-50 text-emerald-800" : "border border-linea bg-superficie max-sm:hidden"}`}
         >
           <Printer className="size-4" aria-hidden />
-          {impresion.automatica ? "Imprime al confirmar" : "Impresora"}
+          <span className="max-sm:sr-only">{impresion.automatica ? "Imprime al confirmar" : "Impresora"}</span>
         </Link>
         <PausaPedidos aceptando={config.acceptingOrders} onCambio={() => consultar()} />
       </div>
@@ -148,55 +159,66 @@ export function PanelPedidos({ clavePush }: { clavePush: string | null }) {
         </Link>
       )}
 
-      {/* Las ventas se llevan el lugar que necesiten: con letra ancha y siete cifras no entran en un cuarto. */}
-      {resumen && (
-        <dl className="mt-4 grid grid-cols-[repeat(3,minmax(0,1fr))_minmax(max-content,1.2fr)] gap-2 text-center">
-          {(
-            [
-              ["Hoy", resumen.recibidos],
-              ["Entregados", resumen.entregados],
-              ["Cancelados", resumen.cancelados],
-              ["Ventas", formatearPesos(resumen.ventasCents)],
-            ] as const
-          ).map(([titulo, valor]) => (
-            <div key={titulo} className="resumen-dia rounded-tarjeta border border-linea bg-superficie px-1 py-3">
-              <dt className="text-xs text-tinta-suave">{titulo}</dt>
-              <dd className="titulo mt-1 whitespace-nowrap text-[1.15rem] tabular-nums horno:text-[0.95rem]">{valor}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <div className="flex flex-col">
+        {/* En el celular va después de los pedidos: lo primero es atenderlos.
+            Las ventas se llevan el lugar que necesiten: con letra ancha y siete cifras no entran en un cuarto. */}
+        {resumen && (
+          <dl className="mt-6 grid grid-cols-[repeat(3,minmax(0,1fr))_minmax(max-content,1.2fr)] gap-2 text-center max-md:order-1 md:mt-4">
+            {(
+              [
+                ["Hoy", resumen.recibidos],
+                ["Entregados", resumen.entregados],
+                ["Cancelados", resumen.cancelados],
+                ["Ventas", formatearPesos(resumen.ventasCents)],
+              ] as const
+            ).map(([titulo, valor]) => (
+              <div key={titulo} className="resumen-dia rounded-tarjeta border border-linea bg-superficie px-1 py-3">
+                <dt className="text-xs text-tinta-suave">{titulo}</dt>
+                <dd className="titulo mt-1 whitespace-nowrap text-[1.15rem] tabular-nums horno:text-[0.95rem]">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
-      {ultimaActualizacion && activos.length === 0 && <p className="mt-8 text-center text-tinta-suave">Todavía no hay pedidos activos.</p>}
+        {ultimaActualizacion && activos.length === 0 && <p className="mt-8 text-center text-tinta-suave">Todavía no hay pedidos activos.</p>}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
-        {SECCIONES.map(({ estado, titulo }) => {
-          const lista = activos.filter((p) => p.status === estado).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-          if (!lista.length) return null;
-          return (
-            <section key={estado} aria-labelledby={`seccion-${estado}`}>
-              <h2 id={`seccion-${estado}`} className="titulo mb-2.5 flex items-center gap-2 text-[1.25rem]">
-                {titulo}
-                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-realce px-1.5 font-cuerpo text-sm font-semibold tabular-nums tracking-normal">{lista.length}</span>
-              </h2>
-              <ul className="flex flex-col gap-3">
-                {lista.map((p) => (
-                  <li key={p.id}>
-                    <TarjetaPedido
-                      pedido={p}
-                      ahora={ahora}
-                      alertaMin={config.pendingAlertMinutes}
-                      bloqueado={bloqueado}
-                      onAvanzar={(minutos) => avanzar(p, minutos)}
-                      onAbrir={() => setAbierto(p.id)}
-                      negocio={config.negocio}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+        {activos.length > 0 && (
+          <div className="mt-5 grid items-start gap-5 lg:grid-cols-2 xl:grid-cols-4">
+            {COLUMNAS.map((columna) => {
+              const secciones = columna
+                .map((s) => ({ ...s, lista: activos.filter((p) => p.status === s.estado).sort((a, b) => a.createdAt.localeCompare(b.createdAt)) }))
+                .filter((s, i) => s.lista.length > 0 || (i === 0 && !activos.some((p) => columna.some((c) => c.estado === p.status))));
+              return (
+                <div key={columna[0].estado} className={`flex min-w-0 flex-col gap-5 ${secciones[0].lista.length ? "" : "max-lg:hidden"}`}>
+                  {secciones.map(({ estado, titulo, lista }) => (
+                    <section key={estado} aria-labelledby={`seccion-${estado}`}>
+                      <h2 id={`seccion-${estado}`} className="titulo mb-2.5 flex items-center gap-2 text-[1.25rem]">
+                        {titulo}
+                        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-realce px-1.5 font-cuerpo text-sm font-semibold tabular-nums tracking-normal">{lista.length}</span>
+                      </h2>
+                      {lista.length === 0 && <p className="rounded-tarjeta border border-dashed border-linea px-4 py-6 text-center text-sm text-tinta-suave">Ninguno por ahora</p>}
+                      <ul className="flex flex-col gap-3">
+                        {lista.map((p) => (
+                          <li key={p.id}>
+                            <TarjetaPedido
+                              pedido={p}
+                              ahora={ahora}
+                              alertaMin={config.pendingAlertMinutes}
+                              bloqueado={bloqueado}
+                              onAvanzar={(minutos) => avanzar(p, minutos)}
+                              onAbrir={() => setAbierto(p.id)}
+                              negocio={config.negocio}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {terminados.length > 0 && (
@@ -246,6 +268,18 @@ function Demora({ pedido, ahora, alertaMin }: { pedido: PedidoPanel; ahora: numb
   );
 }
 
+function Minutos({ bloqueado, onElegir }: { bloqueado: boolean; onElegir: (minutos: number) => void }) {
+  return (
+    <div className="mt-2 grid grid-cols-4 gap-2">
+      {MINUTOS.map((m) => (
+        <button key={m} type="button" disabled={bloqueado} onClick={() => onElegir(m)} className="h-11 rounded-tarjeta border border-linea bg-superficie font-semibold disabled:opacity-40">
+          {m}′
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function TarjetaPedido({
   pedido: p,
   ahora,
@@ -266,7 +300,6 @@ function TarjetaPedido({
   const [eligiendo, setEligiendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const destino = siguienteEstado(p.status, p.fulfillment);
-  const unidades = p.items.reduce((s, i) => s + unidadesDe(i.quantity, i.saleUnit), 0);
   const notas = [p.note, ...p.items.map((i) => i.note && `${i.name}: ${i.note}`)].filter(Boolean);
 
   const ejecutar = async (minutos?: number) => {
@@ -293,8 +326,19 @@ function TarjetaPedido({
         </p>
         <p className="mt-0.5 flex items-center gap-1 text-sm text-tinta-suave">
           {p.fulfillment === "DELIVERY" ? <Bike className="size-4" aria-hidden /> : <Store className="size-4" aria-hidden />}
-          {p.fulfillment === "DELIVERY" ? `Delivery${p.address?.neighborhood ? ` · ${p.address.neighborhood}` : ""}` : "Retiro"} · {unidades} {unidades === 1 ? "producto" : "productos"} ·{" "}
-          <span className="font-semibold text-tinta">{formatearPesos(p.totalCents)}</span>
+          {p.fulfillment === "DELIVERY" ? `Delivery${p.address?.neighborhood ? ` · ${p.address.neighborhood}` : ""}` : "Retiro"}
+        </p>
+        {p.fulfillment === "DELIVERY" && p.address && (
+          <p className="mt-0.5 flex items-start gap-1 text-sm">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-tinta-suave" aria-hidden />
+            <span className="min-w-0 break-words">{lineaDireccion(p.address)}</span>
+          </p>
+        )}
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
+          {p.paymentMethod === "CASH" ? <Banknote className="size-4 text-tinta-suave" aria-hidden /> : <Landmark className="size-4 text-tinta-suave" aria-hidden />}
+          {textoPago(p)}
+          {p.paidAt && <span className="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Cobrado</span>}
+          <span className="ml-auto text-base font-semibold tabular-nums">{formatearPesos(p.totalCents)}</span>
         </p>
         <ul className="mt-2 border-t border-linea pt-2 text-[15px] leading-snug">
           {p.items.slice(0, MAX_EN_TARJETA).map((i) => (
@@ -320,13 +364,7 @@ function TarjetaPedido({
         (eligiendo ? (
           <div className="mt-3">
             <p className="text-sm font-medium">¿En cuánto está listo?</p>
-            <div className="mt-2 grid grid-cols-4 gap-2">
-              {MINUTOS.map((m) => (
-                <button key={m} type="button" disabled={bloqueado || enviando} onClick={() => ejecutar(m)} className="h-11 rounded-tarjeta border border-linea font-semibold disabled:opacity-40">
-                  {m}′
-                </button>
-              ))}
-            </div>
+            <Minutos bloqueado={bloqueado || enviando} onElegir={ejecutar} />
             <button type="button" onClick={() => setEligiendo(false)} className="mt-2 h-11 w-full text-sm text-tinta-suave">
               Volver
             </button>
@@ -368,6 +406,7 @@ function DetallePedido({
   negocio: NegocioPanel | null;
 }) {
   const [cancelando, setCancelando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   // Avisos de WhatsApp ya abiertos para este pedido: vienen del detalle, no del polling.
   const [whatsapp, setWhatsapp] = useState<{ at: string; status: string }[]>([]);
   useEffect(() => {
@@ -467,8 +506,7 @@ function DetallePedido({
             <div className="flex justify-between">
               <dt className="text-tinta-suave">Pago</dt>
               <dd>
-                {p.paymentMethod === "CASH" ? "Efectivo" : "Transferencia"}
-                {p.cashChangeForCents ? ` · paga con ${formatearPesos(p.cashChangeForCents)}` : ""}
+                {textoPago(p)}
               </dd>
             </div>
           </dl>
@@ -510,6 +548,19 @@ function DetallePedido({
 
         {!terminado && (
           <div className="mt-auto flex flex-col gap-2 pt-5">
+            {p.status === "PENDING" && !cancelando && (
+              <div className="mb-1">
+                <p className="font-semibold">Confirmar: ¿en cuánto está listo?</p>
+                <Minutos
+                  bloqueado={bloqueado || confirmando}
+                  onElegir={async (m) => {
+                    setConfirmando(true);
+                    await onAvanzar(m);
+                    setConfirmando(false);
+                  }}
+                />
+              </div>
+            )}
             {p.status !== "PENDING" && siguienteEstado(p.status, p.fulfillment) && (
               <button type="button" disabled={bloqueado} onClick={() => onAvanzar()} className="h-12 rounded-full bg-acento font-semibold text-sobre-acento disabled:opacity-40">
                 {ETIQUETA_ACCION[siguienteEstado(p.status, p.fulfillment)!]}

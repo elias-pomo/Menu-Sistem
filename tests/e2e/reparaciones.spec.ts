@@ -90,7 +90,7 @@ test("pedir una reparación, recibirla en el Taller y ver el avance", async ({ p
   await panel.getByLabel("Email").fill("dueno@demo-celulares.test");
   await panel.getByLabel("Contraseña").fill(CLAVE);
   await panel.getByRole("button", { name: "Ingresar" }).click();
-  await panel.waitForURL(/\/admin\/(?!ingresar)/);
+  await panel.waitForURL(/\/admin$/);
   await panel.goto("/admin");
   await panel.getByRole("link", { name: /reparaciones nuevas? en el Taller|reparación nueva en el Taller/ }).click();
   const tarjeta = panel.getByRole("article").filter({ hasText: FALLA });

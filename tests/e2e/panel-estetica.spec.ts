@@ -27,7 +27,7 @@ for (const [slug, estilo, nombre] of [
     await page.getByLabel("Email").fill(`dueno@${slug}.test`);
     await page.getByLabel("Contraseña").fill(CLAVE);
     await page.getByRole("button", { name: "Ingresar" }).click();
-    await page.waitForURL(/\/admin\/menu$/);
+    await page.waitForURL(/\/admin$/);
 
     // Next deja oculta la pantalla anterior (Activity): se mira solo lo visible.
     const revisar = async (pantalla: string) => {
@@ -38,7 +38,7 @@ for (const [slug, estilo, nombre] of [
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(violations.map((v) => `${v.id}: ${v.nodes[0].html} ${v.nodes[0].failureSummary}`), pantalla).toEqual([]);
     };
-    for (const ruta of ["/admin", "/admin/menu", "/admin/menu/productos/nuevo", "/admin/metricas", "/admin/ajustes", "/admin/ajustes/usuarios"]) {
+    for (const ruta of ["/admin", "/admin/menu", "/admin/menu/productos/nuevo", "/admin/metricas", "/admin/ajustes", "/admin/ajustes/avisos", "/admin/ajustes/usuarios"]) {
       await page.goto(ruta);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await revisar(ruta);

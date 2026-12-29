@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AnchoPanel } from "@/componentes/panel/ancho-panel";
 import { BarraPanel } from "@/componentes/panel/barra-panel";
 import { MarcoPanel } from "@/componentes/panel/marco-panel";
 import { sesionDePagina, tieneRolMinimo } from "@/modulos/autenticacion";
@@ -22,7 +23,7 @@ async function Marco({ children }: { children: React.ReactNode }) {
   return (
     <MarcoPanel aspecto={{ estilo: negocio?.menuStyle ?? "MOSTRADOR", color: negocio?.primaryColor ?? "#c2410c", nombre: negocio?.name ?? "" }} className="pb-24 md:pb-0 md:pl-60">
       <BarraPanel negocio={negocio?.name ?? ""} slug={negocio?.slug ?? ""} usuario={sesion.name} esEncargado={tieneRolMinimo(sesion.role, "MANAGER")} repara={negocio?.repairsEnabled ?? false} />
-      <div className="mx-auto max-w-3xl px-4 py-5 md:py-8">
+      <AnchoPanel>
         {negocio?.suspendedAt && (
           <p role="status" className="mb-5 rounded-tarjeta border border-red-200 bg-red-50 px-4 py-3 text-red-800">
             <strong className="font-semibold">El local está suspendido.</strong> El menú se sigue viendo, pero no toma pedidos nuevos. Podés atender los que ya
@@ -30,7 +31,7 @@ async function Marco({ children }: { children: React.ReactNode }) {
           </p>
         )}
         {children}
-      </div>
+      </AnchoPanel>
     </MarcoPanel>
   );
 }

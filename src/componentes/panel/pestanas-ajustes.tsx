@@ -9,6 +9,7 @@ export function PestanasAjustes({ esDueno, esEncargado }: { esDueno: boolean; es
   const pestanas = [
     { href: "/admin/ajustes", nombre: "Local" },
     ...(esEncargado ? [{ href: "/admin/ajustes/cupones", nombre: "Cupones" }] : []),
+    { href: "/admin/ajustes/avisos", nombre: "Sonido y avisos" },
     { href: "/admin/ajustes/cartel", nombre: "Cartel QR" },
     { href: "/admin/ajustes/impresora", nombre: "Impresora" },
     ...(esDueno

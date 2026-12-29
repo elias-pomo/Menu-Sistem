@@ -79,7 +79,7 @@ test("cargar un pedido de WhatsApp desde el celular e imprimirlo solo, una únic
   await page.getByLabel("Email").fill("staff@la-esquina.test");
   await page.getByLabel("Contraseña").fill(CLAVE);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/(?!ingresar)|\/admin$/);
+  await page.waitForURL(/\/admin$/);
 
   // La impresora de este celular.
   await page.goto("/admin/ajustes/impresora");

@@ -1,6 +1,7 @@
 "use client";
 
 import { BellRing, Smartphone } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ErrorApi, llamarApi } from "./api";
 import { activarAvisos, desactivarAvisos, estadoAvisos, type EstadoAvisos } from "./avisos-push";
@@ -16,9 +17,10 @@ const ETIQUETA: Record<EstadoAvisos, string> = {
 
 /**
  * Avisos push con el panel cerrado o el celular bloqueado. Es un respaldo del sonido y del polling:
- * sin clave configurada en el servidor no se muestra.
+ * sin clave configurada en el servidor no se muestra. Con `soloSiFalta` (en Pedidos) desaparece al
+ * activarlos; probarlos o apagarlos queda en Ajustes.
  */
-export function BotonAvisos({ clavePublica }: { clavePublica: string | null }) {
+export function BotonAvisos({ clavePublica, soloSiFalta = false }: { clavePublica: string | null; soloSiFalta?: boolean }) {
   const [estado, setEstado] = useState<EstadoAvisos>("cargando");
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -36,6 +38,15 @@ export function BotonAvisos({ clavePublica }: { clavePublica: string | null }) {
   }, [clavePublica]);
 
   if (!clavePublica || estado === "no-soportado") return null;
+  if (soloSiFalta && (estado === "instalar-en-iphone" || estado === "bloqueado")) {
+    return (
+      <Link href="/admin/ajustes/avisos" className="inline-flex h-11 items-center gap-2 rounded-full bg-amber-100 px-4 text-sm font-medium text-amber-900">
+        <BellRing className="size-4" aria-hidden />
+        {estado === "bloqueado" ? "Avisos bloqueados" : "Activar avisos"}
+      </Link>
+    );
+  }
+  if (soloSiFalta && estado === "cargando") return null;
   if (estado === "instalar-en-iphone") {
     return (
       <p className="flex w-full items-start gap-2 rounded-tarjeta bg-realce px-4 py-3 text-sm text-tinta">
@@ -82,17 +93,19 @@ export function BotonAvisos({ clavePublica }: { clavePublica: string | null }) {
   const activo = estado === "activo";
   return (
     <>
-      <button
-        type="button"
-        onClick={alternar}
-        disabled={ocupado || estado === "cargando" || estado === "bloqueado"}
-        aria-pressed={activo}
-        className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium disabled:opacity-60 ${activo ? "bg-emerald-50 text-emerald-800" : "bg-amber-100 text-amber-900"}`}
-      >
-        <BellRing className="size-4" aria-hidden />
-        {ocupado ? "Un momento…" : ETIQUETA[estado]}
-      </button>
-      {activo && (
+      {!(soloSiFalta && activo) && (
+        <button
+          type="button"
+          onClick={alternar}
+          disabled={ocupado || estado === "cargando" || estado === "bloqueado"}
+          aria-pressed={activo}
+          className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium disabled:opacity-60 ${activo ? "bg-emerald-50 text-emerald-800" : "bg-amber-100 text-amber-900"}`}
+        >
+          <BellRing className="size-4" aria-hidden />
+          {ocupado ? "Un momento…" : ETIQUETA[estado]}
+        </button>
+      )}
+      {activo && !soloSiFalta && (
         <button type="button" onClick={probar} disabled={ocupado} className="inline-flex h-11 items-center rounded-full bg-realce px-4 text-sm font-medium text-tinta disabled:opacity-60">
           Probar aviso
         </button>

@@ -64,6 +64,8 @@ export type NegocioPublico = {
   logoUrl: string | null;
   primaryColor: string;
   whatsappE164: string | null;
+  /** Al confirmar se abre WhatsApp con el pedido escrito para el local. */
+  whatsappOrders: boolean;
   acceptingOrders: boolean;
   pauseMessage: string | null;
   deliveryEnabled: boolean;

@@ -17,7 +17,7 @@ type ProductoFila = { id: string; name: string; code: string | null; priceCents:
 type CategoriaFila = { id: string; name: string; imageUrl: string | null; isActive: boolean; products: ProductoFila[] };
 
 /** Con más productos que esto aparece el buscador, y las categorías arrancan plegadas. */
-const MUCHOS = 40;
+const MUCHOS = 20;
 const MAX_RESULTADOS = 50;
 /** Productos que se nombran en el aviso de reposición. */
 const MAX_AVISO = 8;
@@ -120,7 +120,7 @@ export function AdminMenu({ titulo, categorias, grupos, puedeEditar }: { titulo:
             value={consulta}
             onChange={(e) => setConsulta(e.target.value)}
             aria-label="Buscar productos"
-            placeholder={`Buscar entre ${total} productos, por nombre o código`}
+            placeholder={`Buscar entre ${total} productos`}
             autoComplete="off"
             className="h-12 w-full rounded-full border border-linea bg-superficie pl-12 pr-4"
           />
@@ -153,10 +153,10 @@ export function AdminMenu({ titulo, categorias, grupos, puedeEditar }: { titulo:
       <div className={`mt-4 flex flex-col ${muchos ? "gap-3" : "gap-5"}`} hidden={buscando}>
         {categorias.map((categoria, ci) => (
           <article key={categoria.id} className="rounded-tarjeta border border-linea bg-superficie">
-            <header className="flex flex-wrap items-center gap-1 border-b border-linea px-4 py-2">
-              <h2 className={`titulo mr-auto py-2 text-[1.2rem] max-sm:basis-full max-sm:pb-0 ${categoria.isActive ? "" : "text-tinta-suave line-through"}`}>
+            <header className={`flex flex-wrap items-center gap-1 px-4 py-2 ${muchos && !abiertas.has(categoria.id) ? "" : "border-b border-linea"}`}>
+              <h2 className={`titulo mr-auto py-2 text-[1.2rem] max-sm:basis-full ${muchos && !abiertas.has(categoria.id) ? "" : "max-sm:pb-0"} ${categoria.isActive ? "" : "text-tinta-suave line-through"}`}>
                 {muchos ? (
-                  <button type="button" onClick={() => alternarCategoria(categoria.id)} aria-expanded={abiertas.has(categoria.id)} className="flex min-h-11 items-center gap-2 text-left">
+                  <button type="button" onClick={() => alternarCategoria(categoria.id)} aria-expanded={abiertas.has(categoria.id)} className="flex min-h-11 w-full items-center gap-2 text-left">
                     <ChevronDown className={`size-5 shrink-0 transition-transform duration-200 ${abiertas.has(categoria.id) ? "" : "-rotate-90"}`} aria-hidden />
                     {categoria.name}
                     <span className="font-cuerpo text-sm font-normal normal-case tracking-normal text-tinta-suave">({categoria.products.length})</span>
@@ -165,7 +165,7 @@ export function AdminMenu({ titulo, categorias, grupos, puedeEditar }: { titulo:
                   categoria.name
                 )}
               </h2>
-              {puedeEditar && (
+              {puedeEditar && (!muchos || abiertas.has(categoria.id)) && (
                 <>
                   <BotonIcono etiqueta={`Subir ${categoria.name}`} disabled={ci === 0} onClick={() => accion(() => llamarApi("POST", "/api/v1/admin/categories/reorder", { ids: mover(categorias.map((c) => c.id), ci, -1) }))}>
                     <ArrowUp className="size-4" />
@@ -209,7 +209,7 @@ export function AdminMenu({ titulo, categorias, grupos, puedeEditar }: { titulo:
               )}
             </header>
 
-            {conFoto === categoria.id && (
+            {conFoto === categoria.id && (!muchos || abiertas.has(categoria.id)) && (
               <div className="flex flex-col gap-2 border-b border-linea px-4 py-4">
                 <SubirFoto url={categoria.imageUrl} onCambio={(imageUrl) => accion(() => llamarApi("PATCH", `/api/v1/admin/categories/${categoria.id}`, { imageUrl }))} />
                 <p className="text-sm text-tinta-suave">Se ve en la portada del menú. Sin foto propia, se usa la del primer producto que tenga.</p>

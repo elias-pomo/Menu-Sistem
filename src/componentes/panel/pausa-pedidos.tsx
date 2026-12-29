@@ -47,7 +47,9 @@ export function PausaPedidos({ aceptando, onCambio }: { aceptando: boolean; onCa
     return (
       <button type="button" onClick={() => setEligiendo(true)} className="inline-flex h-11 items-center gap-2 rounded-full bg-realce px-4 text-sm font-medium text-tinta">
         <Pause className="size-4" aria-hidden />
-        Pausar pedidos
+        <span>
+          Pausar<span className="max-sm:sr-only"> pedidos</span>
+        </span>
       </button>
     );
   }

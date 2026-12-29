@@ -124,11 +124,17 @@ test("el cliente busca, arma el carrito con peso y manda el pedido por WhatsApp"
   await page.getByLabel("Dirección").fill("Manzana 5, casa 12");
   await page.getByLabel("Barrio").fill("Centro");
   await page.getByLabel(/¿Con cuánto pagás\?/).fill("20.000");
-  await page.getByRole("button", { name: /Confirmar pedido/ }).click();
-  await expect(page).toHaveURL(/\/demo-market\/pedido\/[A-Za-z0-9_-]{22}$/);
+  await expect(page.getByText("Se abre WhatsApp con tu pedido escrito")).toBeVisible();
+  await page.context().route("https://wa.me/**", (r) => r.fulfill({ status: 200, body: "ok" }));
 
-  const enlace = page.getByRole("link", { name: "Enviar pedido por WhatsApp" });
+  // Al confirmar, WhatsApp se abre solo con el mismo mensaje que queda en el botón.
+  const [sola] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("button", { name: /Confirmar pedido/ }).click()]);
+  await expect(page).toHaveURL(/\/demo-market\/pedido\/[A-Za-z0-9_-]{22}$/);
+  await sola.waitForURL(/^https:\/\/wa\.me\//);
+  const enlace = page.getByRole("link", { name: "Abrir WhatsApp de nuevo" });
   const destino = new URL((await enlace.getAttribute("href"))!);
+  expect(sola.url()).toBe(destino.href);
+  await sola.close();
   expect(destino.origin + destino.pathname).toBe("https://wa.me/5493815550104");
   const texto = destino.searchParams.get("text")!.replace(/ /g, " ");
   expect(texto).toContain("• 2× Lavandina 1 L: $ 3.000");
@@ -138,10 +144,13 @@ test("el cliente busca, arma el carrito con peso y manda el pedido por WhatsApp"
   expect(texto).toContain("*Pago:* Efectivo, paga con $ 20.000");
   await accesible(page, "seguimiento con WhatsApp");
 
-  await page.context().route("https://wa.me/**", (r) => r.fulfill({ status: 200, body: "ok" }));
-  const [pestana] = await Promise.all([page.context().waitForEvent("page"), enlace.click()]);
+  // Al recargar no se abre otra vez: queda el botón.
+  await page.reload();
+  const boton = page.getByRole("link", { name: "Enviar pedido por WhatsApp" });
+  await expect(boton).toBeVisible();
+  expect(page.context().pages()).toHaveLength(1);
+  const [pestana] = await Promise.all([page.context().waitForEvent("page"), boton.click()]);
   await pestana.close();
-  await expect(page.getByRole("link", { name: "Abrir WhatsApp de nuevo" })).toBeVisible();
 
   // Desde otro dispositivo, el link de seguimiento no ofrece el mensaje ni muestra la dirección.
   const otro = await (await page.context().browser()!.newContext()).newPage();
@@ -182,7 +191,8 @@ test("el encargado importa un Excel, revisa y después actualiza precios", async
   await page.getByLabel("Email").fill("manager@la-esquina.test");
   await page.getByLabel("Contraseña").fill(SEED);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/menu$/);
+  await page.waitForURL(/\/admin$/);
+  await page.goto("/admin/menu");
   await page.getByRole("link", { name: "Importar" }).click();
 
   const subir = (filas: (string | number)[][]) => page.getByLabel("Planilla de productos").setInputFiles({ name: "lista.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: xlsx(filas) });
@@ -219,7 +229,8 @@ test("el panel del market tiene buscador y categorías plegadas", async ({ page 
   await page.getByLabel("Email").fill("personal@demo-market.test");
   await page.getByLabel("Contraseña").fill(DEMO);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/menu$/);
+  await page.waitForURL(/\/admin$/);
+  await page.goto("/admin/menu");
   await expect(page.getByRole("button", { name: /Limpieza/ })).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("checkbox", { name: "Agotado" })).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Buscar productos" }).fill("jamon cocido");

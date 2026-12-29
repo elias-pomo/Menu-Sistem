@@ -26,7 +26,7 @@ async function ingresar(page: Page, rol: "manager" | "staff") {
   await page.getByLabel("Email").fill(`${rol}@la-esquina.test`);
   await page.getByLabel("Contraseña").fill(CLAVE);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/menu$/);
+  await page.waitForURL(/\/admin$/);
 }
 
 test("el encargado ve las métricas del mes y coinciden con la base", async ({ page }) => {

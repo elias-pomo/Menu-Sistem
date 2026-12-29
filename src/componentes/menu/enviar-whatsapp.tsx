@@ -1,16 +1,17 @@
 "use client";
 
 import { Check, MessageCircle } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { enlaceWhatsApp, mensajeParaLocal } from "@/modulos/whatsapp/mensajes";
 import type { Seguimiento } from "@/modulos/pedidos";
-import { contactoDe, leerUltimoPedido } from "./datos-cliente";
+import { contactoDe, leerUltimoPedido, tomarAbrirWhatsapp } from "./datos-cliente";
 
 const sinCambios = () => () => {};
 
 /**
- * Pedido por WhatsApp al local: abre el chat con el carrito, la dirección y el pago ya escritos. El
- * pedido ya está en el panel; esto es una copia, y no se puede saber si el cliente tocó "enviar".
+ * Pedido por WhatsApp al local: abre el chat con el carrito, la dirección y el pago ya escritos. Recién
+ * confirmado se abre solo; el botón queda para repetirlo o por si el navegador no lo dejó. El pedido ya
+ * está en el panel: esto es una copia, y no se puede saber si el cliente tocó "enviar".
  */
 export function EnviarWhatsapp({ pedido, slug, token }: { pedido: Seguimiento; slug: string; token: string }) {
   const [abierto, setAbierto] = useState(false);
@@ -18,9 +19,26 @@ export function EnviarWhatsapp({ pedido, slug, token }: { pedido: Seguimiento; s
   const contacto = contactoDe(guardado, token);
   const numero = pedido.negocio.whatsappE164;
   // Desde otro dispositivo no están los datos de contacto: no se ofrece un mensaje a medias.
-  if (!contacto || !numero) return null;
+  const enlace =
+    contacto && numero
+      ? enlaceWhatsApp(numero, mensajeParaLocal({ ...pedido, alias: pedido.negocio.transferencia?.alias }, contacto, `${window.location.origin}/${slug}/pedido/${token}`))
+      : null;
 
-  const texto = mensajeParaLocal(pedido, contacto, `${window.location.origin}/${slug}/pedido/${token}`);
+  useEffect(() => {
+    if (!enlace || !tomarAbrirWhatsapp(token)) return;
+    // En el celular se navega acá mismo: pasa a la app y al volver está el seguimiento. Una pestaña
+    // nueva la bloquearían, porque el toque fue antes de guardar el pedido.
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      window.location.assign(enlace);
+    } else {
+      const pestana = window.open(enlace, "_blank");
+      if (!pestana) return;
+      pestana.opener = null;
+    }
+    queueMicrotask(() => setAbierto(true));
+  }, [enlace, token]);
+
+  if (!enlace) return null;
 
   return (
     <section className="mt-4 rounded-[1.75rem] border border-linea bg-superficie p-6 text-center mantel:rounded-xl" aria-labelledby="enviar-whatsapp">
@@ -33,7 +51,7 @@ export function EnviarWhatsapp({ pedido, slug, token }: { pedido: Seguimiento; s
           : "El local ya recibió tu pedido. Envialo también por WhatsApp: el mensaje ya está escrito con tu carrito, la entrega y el pago."}
       </p>
       <a
-        href={enlaceWhatsApp(numero, texto)}
+        href={enlace}
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => setAbierto(true)}

@@ -51,7 +51,7 @@ async function ingresar(page: Page, email: string, clave = CLAVE) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill(clave);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/menu$/);
+  await page.waitForURL(/\/admin$/);
 }
 
 async function nuevaPagina(browser: Browser) {

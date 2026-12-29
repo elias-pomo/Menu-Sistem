@@ -34,12 +34,13 @@ test("con sesión, la pantalla de pedidos (/admin) queda controlada por el servi
   await page.getByLabel("Email").fill("staff@la-esquina.test");
   await page.getByLabel("Contraseña").fill(clave);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/menu$/);
+  await page.waitForURL(/\/admin$/);
   await page.goto("/admin");
   // El panel registra el service worker al cargar; después de recargar, la página tiene que estar controlada.
   await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration("/admin"))?.active)), { timeout: 10_000 }).toBe(true);
   await page.reload();
   expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   // Chromium sin interfaz deja el permiso de notificaciones en "denegado": se ve el botón, en el estado que sea.
+  await page.goto("/admin/ajustes/avisos");
   await expect(page.getByRole("button", { name: /avisos/i }).first()).toBeVisible();
 });

@@ -1,7 +1,7 @@
 /**
  * Saca las capturas del manual (`/ayuda`) de las demos de la base LOCAL. Uso, con `npm run start` andando:
  *   npm run db:demos -- --reset && node scripts/capturas-ayuda.cjs [carpeta de salida]
- * Hace un pedido en demo-cafe, así que correrlo con el café abierto (lun a sáb de 7:30 a 20:30).
+ * Hace un pedido en demo-cafe (los locales de muestra no cierran).
  */
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("dotenv/config");
@@ -86,7 +86,7 @@ const ANCHO = 390;
     await p.goto(`${BASE}/admin`);
     const nuevo = p.getByRole("article", { name: `Pedido ${codigo}` });
     await nuevo.waitFor();
-    await guardar(p, "avisos", { alto: 330 });
+    await guardar(p, "avisos", { alto: 480 });
     await p.getByRole("button", { name: "Pausar pedidos" }).click();
     await guardar(p, "pausa", { alto: 420 });
     await p.getByRole("button", { name: "Cancelar", exact: true }).first().click();
@@ -102,6 +102,8 @@ const ANCHO = 390;
   });
   await paso("menu", async () => {
     await p.goto(`${BASE}/admin/menu`);
+    await p.locator("button[aria-expanded]").first().click();
+    await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await guardar(p, "menu", { alto: 690 });
     await p.goto(`${BASE}/admin/menu/productos/nuevo`);
     await p.getByLabel("Nombre").fill("Tostado de jamón y queso");

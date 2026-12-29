@@ -106,6 +106,9 @@ identifica por su `slug` (`/{slug}`).
 - Pedidos cargados por el local (29/12/2026; migración `20261229150000_origen_del_pedido`): botón "Nuevo pedido" → `/admin/pedidos/nuevo` (`componentes/panel/nuevo-pedido.tsx`, usa el carrito y la hoja del menú) y `POST /admin/orders`
   (`pedidos/manual.ts`, STAFF). Entra CONFIRMED con `order.source` (`pedidos/origen.ts`), sin exigir celular, horario, pausa ni mínimo; suspendido no deja. Lo común con el pedido del cliente (cálculo fresco y guardado) está en `pedidos/armado.ts`.
   El borrador queda 2 h en el dispositivo (`panel:pedido-borrador`; se borra al salir).
+- Panel (29/12/2026): se entra a Pedidos. En la compu, columnas fijas (`COLUMNAS` en `panel-pedidos.tsx`, `ancho-panel.tsx` da el ancho); en el celular, los totales del día van después de los pedidos y Salir está en Ajustes (`salir.tsx`).
+  Sonido por dispositivo en Ajustes, "Sonido y avisos" (`panel:sonido`): notas en `sonidos.ts` (puro) y Web Audio en `alerta-sonido.ts`. Se activa con cualquier toque y se repite cada 10 s mientras haya un pedido PENDING sin abrir. El push no
+  puede llevar sonido propio desde la web: en Android se cambia en el celular (guía en `/ayuda#avisos`, sin probar en un equipo real). Menú con más de 20 productos: buscador y categorías plegadas. Prueba: `panel-pedidos.spec.ts`.
 - Impresión de comandas (29/12/2026): Ajustes → Impresora, configuración por dispositivo (`componentes/panel/impresora.ts`). "Directa" manda ESC/POS (`modulos/impresion/escpos.ts`, puro, sin acentos a propósito) con Web Serial a una térmica Bluetooth vinculada:
   Chrome en Android (138 o más) y en la compu; en iPhone, ventana de impresión. `use-impresion.ts` imprime lo confirmado que todavía no salió en ese dispositivo (`panel:impresos`), con el panel abierto en Pedidos. Falta probarla con una impresora real.
 - Métricas: el importe se achica para entrar en su tarjeta con `--m-ancho` (ancho medio de una cifra, en em); un estilo con letra ancha tiene que definirlo.
@@ -129,7 +132,7 @@ identifica por su `slug` (`/{slug}`).
 - Importar productos (`/admin/menu/importar`, MANAGER): el navegador lee .xlsx (fflate), CSV o texto pegado
   (`modulos/menu/planilla.ts`, puro) y `POST /admin/products/import` revisa (`soloRevisar`) o guarda. Reconoce por
   `product.code` (único por negocio, índice parcial) o por nombre; no toca lo que no viene en la lista.
-- Pedido por WhatsApp al local (`business.whatsapp_orders`, en Ajustes): el seguimiento ofrece enviarlo con `mensajeParaLocal`.
+- Pedido por WhatsApp al local (`business.whatsapp_orders`, en Ajustes): el seguimiento ofrece enviarlo con `mensajeParaLocal`. Al confirmar se abre solo, una vez (`pedirAbrirWhatsapp`, en `sessionStorage`): en el celular navega la misma pestaña y en la compu abre otra; el botón queda para repetirlo.
   La dirección y el teléfono salen del dispositivo del cliente (`guardarContactoDelPedido`), nunca del seguimiento público.
 - Plataforma (Fase 10, dic. 2026): `/plataforma` para administrar todos los locales (`modulos/plataforma`, API en
   `/api/v1/platform`). Usuarios y sesiones propios (`platform_admin`, `platform_session`, cookie `__Host-plataforma`

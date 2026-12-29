@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff, Bike, ClipboardList, MessageCircle, Smartphone, Store, Tablet, Tags, WifiOff } from "lucide-react";
+import { Bike, ClipboardList, MessageCircle, Smartphone, Store, Tablet, Tags, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatearPesos } from "@/lib/dinero";
@@ -9,8 +9,8 @@ import { nombreEquipo } from "@/modulos/reparaciones/equipos";
 import { ACCION_REPARACION, ETIQUETA_REPARACION, MOTIVOS_REPARACION, puedePresupuestarse, quedoSinArreglo, REPARACIONES_ACTIVAS, siguientePaso, type EstadoReparacion, type ItemPresupuesto, type MotivoReparacion } from "@/modulos/reparaciones/estados";
 import { mensajeReparacion } from "@/modulos/reparaciones/mensajes";
 import { enlaceWhatsApp } from "@/modulos/whatsapp";
-import { activarSonido, sonidoActivo } from "./alerta-sonido";
 import { ErrorApi, llamarApi } from "./api";
+import { BotonSonido } from "./boton-sonido";
 import { FormularioPresupuesto, PresupuestoEnviado } from "./presupuesto-taller";
 import { useTaller } from "./use-taller";
 
@@ -24,7 +24,6 @@ const avisoPedidos = (n: number, que: string) => (n === 1 ? `Hay 1 pedido ${que}
 /** El Taller: las reparaciones por estado, de la que hay que recibir a la que hay que entregar. */
 export function PanelTaller() {
   const { reparaciones, negocio, trabajos, pedidos, cargado, sinConexion, actualizar, consultar } = useTaller();
-  const [sonido, setSonido] = useState(false);
   const [aviso, setAviso] = useState("");
   const nuevas = reparaciones.filter((r) => r.status === "REQUESTED").length;
 
@@ -46,20 +45,12 @@ export function PanelTaller() {
   }
 
   const terminadas = reparaciones.filter((r) => !REPARACIONES_ACTIVAS.includes(r.status)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const conSonido = sonido && sonidoActivo();
 
   return (
     <section>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="titulo mr-auto text-[1.9rem]">Taller</h1>
-        <button
-          type="button"
-          onClick={async () => setSonido(await activarSonido())}
-          className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ${conSonido ? "bg-emerald-50 text-emerald-800" : "bg-amber-100 text-amber-900"}`}
-        >
-          {conSonido ? <Bell className="size-4" aria-hidden /> : <BellOff className="size-4" aria-hidden />}
-          {conSonido ? "Sonido activado" : "Activar sonido"}
-        </button>
+        <BotonSonido />
         <Link href="/admin/reparaciones/trabajos" className="inline-flex h-11 items-center gap-2 rounded-full border border-linea bg-superficie px-4 text-sm font-medium">
           <Tags className="size-4" aria-hidden />
           Trabajos y precios

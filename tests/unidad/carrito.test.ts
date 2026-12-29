@@ -21,7 +21,7 @@ const MENU: MenuPublico = {
     logoUrl: null,
     primaryColor: "#c2410c",
     menuStyle: "MANTEL",
-    whatsappE164: null,
+    whatsappE164: null, whatsappOrders: false,
     acceptingOrders: true,
     pauseMessage: null,
     deliveryEnabled: true,

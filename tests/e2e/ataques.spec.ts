@@ -33,7 +33,7 @@ async function ingresar(page: Page, email: string): Promise<APIRequestContext> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill(CLAVE);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/menu$/);
+  await page.waitForURL(/\/admin$/);
   return page.request;
 }
 

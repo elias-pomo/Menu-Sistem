@@ -53,15 +53,18 @@ const TEMAS: TemaGuia[] = [
     id: "avisos",
     titulo: "Enterarte de cada pedido",
     contenido: (
-      <ConCaptura foto="avisos" alto={330} alt="Pantalla de Pedidos con los botones Activar sonido, Activar avisos y Pausar pedidos">
+      <ConCaptura foto="avisos" alto={480} alt="Pantalla de Pedidos con los botones Activar sonido, Activar avisos y Pausar, y un pedido nuevo">
         <p>Los pedidos aparecen solos en la pantalla Pedidos, sin recargar. Hay dos formas de que te avise, y conviene usar las dos.</p>
         <h3>Sonido, con el panel abierto</h3>
         <p>
-          Tocá <b>Activar sonido</b>. Hay que tocarlo cada vez que abrís el panel, porque el navegador no deja sonar una página hasta que la tocás.
+          Cada vez que abrís el panel, tocá la pantalla una vez: el navegador no deja sonar una página hasta que la tocás. Mientras falte, vas a ver el botón <b>Activar sonido</b>.
+        </p>
+        <p>
+          El sonido se repite cada 10 segundos hasta que confirmes el pedido o lo abras. En Ajustes, <b>Sonido y avisos</b>, elegís cuál suena (campana de cocina, timbre, alarma o pitidos), lo escuchás antes y podés sacar la repetición.
         </p>
         <h3>Avisos, con el celular guardado</h3>
         <p>
-          Tocá <b>Activar avisos</b> y aceptá el permiso. Con <b>Probar aviso</b> te llega uno de muestra.
+          Tocá <b>Activar avisos</b> y aceptá el permiso: te llega uno de muestra. En Ajustes, <b>Sonido y avisos</b>, podés mandarte otro o apagarlos.
         </p>
         <h3>Instalar el panel en el celular</h3>
         <ul>
@@ -72,6 +75,17 @@ const TEMAS: TemaGuia[] = [
             <b>iPhone:</b> tocá Compartir y después “Agregar a inicio”. Abrí el panel desde ese ícono y activá los avisos ahí: en iPhone solo funcionan con el panel instalado.
           </li>
         </ul>
+        <h3>Ponerle otro sonido a los avisos</h3>
+        <p>
+          Los avisos usan el sonido de notificación del celular. En Android, con el panel instalado, podés darle uno propio para distinguirlo de WhatsApp y del resto:
+        </p>
+        <ol className="ay-pasos">
+          <li>Mantené apretado el ícono del panel y tocá “Información de la app” (o la “i”).</li>
+          <li>Entrá en “Notificaciones”.</li>
+          <li>Tocá el nombre de la categoría de avisos, no la llave que la prende y la apaga.</li>
+          <li>Tocá “Sonido” y elegí el que quieras.</li>
+        </ol>
+        <p>Los nombres cambian un poco según la marca del celular. En iPhone no se puede: siempre suena el del sistema.</p>
         <Ojo>Los avisos se activan en cada celular por separado. Si el local usa dos, hacelo en los dos.</Ojo>
       </ConCaptura>
     ),
@@ -82,7 +96,7 @@ const TEMAS: TemaGuia[] = [
     contenido: (
       <>
         <ConCaptura foto="confirmar" alto={350} alt="Tarjeta de un pedido nuevo con la pregunta ¿En cuánto está listo? y los minutos para elegir">
-          <p>Cada pedido es una tarjeta con lo que hay que preparar y un botón que lo lleva al paso siguiente. Tu cliente ve cada cambio en su celular.</p>
+          <p>Cada pedido es una tarjeta con lo que hay que preparar, a dónde va, cómo paga y un botón que lo lleva al paso siguiente. Tu cliente ve cada cambio en su celular.</p>
           <ol className="ay-pasos">
             <li>
               <b>Confirmar.</b> Elegí en cuántos minutos va a estar listo.
@@ -106,7 +120,7 @@ const TEMAS: TemaGuia[] = [
         </ConCaptura>
         <ConCaptura foto="detalle" alt="Detalle de un pedido con los datos del cliente, los productos, el total y la casilla Cobrado">
           <h3>Ver el detalle, cobrar o cancelar</h3>
-          <p>Tocá la tarjeta para ver las opciones elegidas, las aclaraciones, la dirección y cómo paga.</p>
+          <p>Tocá la tarjeta para ver el pedido completo, con el celular del cliente, las aclaraciones y el historial. También lo podés confirmar desde ahí.</p>
           <ul>
             <li>
               <b>Cobrado:</b> marcalo cuando recibís la plata. En las transferencias, primero fijate que haya llegado.
@@ -152,7 +166,7 @@ const TEMAS: TemaGuia[] = [
           El mensaje no sale solo: <b>tenés que tocar enviar</b>. Si el pago es por transferencia, al confirmar incluye tu alias y el total.
         </p>
         <h3>Recibir también los pedidos por WhatsApp</h3>
-        <p>En Ajustes, Datos del local, activá “Recibir los pedidos también por WhatsApp”. Después de confirmar, tu cliente ve un botón para mandarte el pedido escrito. Aunque no lo toque, en el panel te llega igual.</p>
+        <p>En Ajustes, Datos del local, activá “Recibir los pedidos también por WhatsApp”. Cuando tu cliente confirma, se le abre WhatsApp con el pedido escrito y solo tiene que tocar enviar. Aunque no lo envíe, en el panel te llega igual.</p>
       </ConCaptura>
     ),
   },
@@ -164,7 +178,7 @@ const TEMAS: TemaGuia[] = [
         <p>Si la cocina no da más o te quedaste sin internet firme, frená los pedidos nuevos sin cerrar el local.</p>
         <ol className="ay-pasos">
           <li>
-            En Pedidos, tocá <b>Pausar pedidos</b>.
+            En Pedidos, tocá <b>Pausar</b>.
           </li>
           <li>Si querés, escribí un mensaje. Lo ven quienes entren al menú.</li>
           <li>
@@ -184,7 +198,7 @@ const TEMAS: TemaGuia[] = [
     contenido: (
       <>
         <ConCaptura foto="menu" alto={690} alt="Pantalla Menú del panel con las categorías, los productos y la casilla Agotado">
-          <p>Lo que cambiás en Menú queda publicado al momento.</p>
+          <p>Lo que cambiás en Menú queda publicado al momento. Tocá una categoría para ver sus productos, o buscá por nombre.</p>
           <h3>Agotado u oculto</h3>
           <ul>
             <li>

@@ -138,13 +138,15 @@ test("panel: ingreso, pedidos, menú, ajustes y métricas sin violaciones de CSP
   await page.getByLabel("Email").fill("owner@la-esquina.test");
   await page.getByLabel("Contraseña").fill(CLAVE);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/menu$/);
+  await page.waitForURL(/\/admin$/);
+  await page.goto("/admin/menu");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await revisarAccesibilidad(page, "menú del panel", violaciones);
 
   for (const [ruta, pantalla] of [
     ["/admin", "pedidos"],
     ["/admin/ajustes", "ajustes"],
+    ["/admin/ajustes/avisos", "sonido y avisos"],
     ["/admin/ajustes/usuarios", "usuarios"],
     ["/admin/ajustes/historial", "historial"],
     ["/admin/metricas", "métricas"],

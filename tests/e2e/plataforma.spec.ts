@@ -54,7 +54,7 @@ test("una sesión del panel de un local no entra a la plataforma", async ({ page
   await page.getByLabel("Email").fill("dueno@demo-ada.test");
   await page.getByLabel("Contraseña").fill(CLAVE);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL(/\/admin\/menu$/);
+  await page.waitForURL(/\/admin$/);
   expect((await page.request.get("/api/v1/platform/businesses")).status()).toBe(401);
   await page.goto("/plataforma");
   await expect(page).toHaveURL(/\/plataforma\/ingresar$/);
