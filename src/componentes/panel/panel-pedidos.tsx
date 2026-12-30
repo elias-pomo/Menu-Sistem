@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useHidratado } from "@/componentes/use-hidratado";
 import { formatearPesos } from "@/lib/dinero";
+import { enlaceMapa } from "@/lib/ubicacion";
 import { lineaDireccion } from "@/modulos/pedidos/direccion";
 import { MOTIVOS_CANCELACION, type MotivoCancelacion } from "@/modulos/pedidos/motivos";
 import { ETIQUETA_ORIGEN } from "@/modulos/pedidos/origen";
 import { textoCantidad } from "@/modulos/pedidos/peso";
 import { ETIQUETA_ACCION, ETIQUETA_ESTADO, siguienteEstado, type EstadoPedido } from "@/modulos/pedidos/estados";
+import { enlaceCompartirWhatsApp, mensajeParaRepartidor } from "@/modulos/whatsapp/mensajes";
 import type { PedidoPanel } from "@/modulos/pedidos";
 import { sonarPedidoNuevo, useConfigSonido } from "./alerta-sonido";
 import { ErrorApi, llamarApi } from "./api";
@@ -461,11 +463,30 @@ function DetallePedido({
             </a>
           )}
           {p.fulfillment === "DELIVERY" && p.address ? (
-            <p className="mt-2">
-              <span className="block font-medium">{p.address.neighborhood}</span>
-              {lineaDireccion(p.address)}
-              {p.address.reference && <span className="block text-tinta-suave">{p.address.reference}</span>}
-            </p>
+            <>
+              <p className="mt-2">
+                <span className="block font-medium">{p.address.neighborhood}</span>
+                {lineaDireccion(p.address)}
+                {p.address.reference && <span className="block text-tinta-suave">{p.address.reference}</span>}
+              </p>
+              <div className="clear-both flex flex-wrap gap-2 pt-3">
+                {p.address.location && (
+                  <a href={enlaceMapa(p.address.location)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 font-medium">
+                    <MapPin className="size-4" aria-hidden />
+                    Ver en el mapa
+                  </a>
+                )}
+                <a
+                  href={enlaceCompartirWhatsApp(mensajeParaRepartidor({ ...p, address: p.address }))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 font-medium"
+                >
+                  <Bike className="size-4" aria-hidden />
+                  Mandar al delivery
+                </a>
+              </div>
+            </>
           ) : (
             <p className="mt-2 text-tinta-suave">Retira en el local</p>
           )}

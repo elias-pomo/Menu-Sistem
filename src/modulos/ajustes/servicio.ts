@@ -27,6 +27,8 @@ const seleccion = {
   slug: true,
   name: true,
   address: true,
+  latitude: true,
+  longitude: true,
   whatsappE164: true,
   whatsappOrders: true,
   repairsEnabled: true,
@@ -145,6 +147,7 @@ function prepararDatos(d: DatosNegocioDatos) {
   return {
     name: d.name,
     address: d.address,
+    ...(d.location !== undefined && { latitude: d.location?.lat ?? null, longitude: d.location?.lng ?? null }),
     whatsappE164,
     // Sin número no hay a dónde mandarlos.
     ...(whatsappE164 ? d.whatsappOrders !== undefined && { whatsappOrders: d.whatsappOrders } : { whatsappOrders: false }),

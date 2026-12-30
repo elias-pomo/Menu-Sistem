@@ -1,4 +1,5 @@
 import { formatearPesos } from "@/lib/dinero";
+import { enlaceMapa } from "@/lib/ubicacion";
 import { lineaDireccion, type Direccion } from "@/modulos/pedidos/direccion";
 import { textoCantidad, type UnidadVenta } from "@/modulos/pedidos/peso";
 
@@ -84,6 +85,38 @@ export function enlaceWhatsApp(telefonoE164: string, texto: string): string {
   return `https://wa.me/${telefonoE164.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
 }
 
+/** Datos de la entrega para quien lleva el pedido: a dónde va, a quién y cuánto cobra. */
+export function mensajeParaRepartidor(p: {
+  code: string;
+  customerName: string | null;
+  customerPhone: string | null;
+  address: Direccion;
+  totalCents: number;
+  paymentMethod: "CASH" | "TRANSFER";
+  cashChangeForCents: number | null;
+  paidAt: string | null;
+}): string {
+  const total = formatearPesos(p.totalCents);
+  const cobro = p.paidAt
+    ? "Ya está cobrado."
+    : p.paymentMethod === "CASH"
+      ? `Cobrar ${total} en efectivo${p.cashChangeForCents ? ` (paga con ${formatearPesos(p.cashChangeForCents)})` : ""}.`
+      : `${total} por transferencia: todavía no figura cobrado.`;
+  return [
+    `*Entrega ${p.code}*`,
+    [p.customerName, p.customerPhone].filter(Boolean).map((t) => enLinea(t!)).join(" · "),
+    enLinea([p.address.neighborhood, lineaDireccion(p.address)].filter(Boolean).join(", ")),
+    ...(p.address.reference ? [enLinea(p.address.reference)] : []),
+    ...(p.address.location ? [enlaceMapa(p.address.location)] : []),
+    cobro,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Abre WhatsApp para elegir a quién mandárselo. */
+export const enlaceCompartirWhatsApp = (texto: string) => `https://wa.me/?text=${encodeURIComponent(texto)}`;
+
 // ---------------------------------------------------------------------------------------------
 // Del cliente al local: el pedido armado
 // ---------------------------------------------------------------------------------------------
@@ -134,6 +167,7 @@ export function mensajeParaLocal(p: PedidoParaLocal, contacto: ContactoPedido, u
     p.fulfillment === "DELIVERY" && direccion
       ? `*Entrega:* ${enLinea(direccion.neighborhood ?? "")}, ${enLinea(lineaDireccion(direccion))}${direccion.reference ? ` (${enLinea(direccion.reference)})` : ""}`
       : "*Retira en el local*",
+    ...(p.fulfillment === "DELIVERY" && direccion?.location ? [`*Ubicación:* ${enlaceMapa(direccion.location)}`] : []),
     `*Pago:* ${p.paymentMethod === "TRANSFER" ? `Transferencia${p.alias ? ` al alias ${p.alias}` : ""}` : `Efectivo${contacto.changeForCents ? `, paga con ${formatearPesos(contacto.changeForCents)}` : ""}`}`,
     ...(contacto.note.trim() ? [`*Aclaración:* ${enLinea(contacto.note)}`] : []),
     "",

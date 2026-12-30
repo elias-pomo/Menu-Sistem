@@ -112,6 +112,9 @@ identifica por su `slug` (`/{slug}`).
 - Impresión de comandas (29/12/2026): Ajustes → Impresora, configuración por dispositivo (`componentes/panel/impresora.ts`). "Directa" manda ESC/POS (`modulos/impresion/escpos.ts`, puro, sin acentos a propósito) con Web Serial a una térmica Bluetooth vinculada:
   Chrome en Android (138 o más) y en la compu; en iPhone, ventana de impresión. `use-impresion.ts` imprime lo confirmado que todavía no salió en ese dispositivo (`panel:impresos`), con el panel abierto en Pedidos. Falta probarla con una impresora real.
 - Métricas: el importe se achica para entrar en su tarjeta con `--m-ancho` (ancho medio de una cifra, en em); un estilo con letra ancha tiene que definirlo.
+- Casa en el mapa (30/12/2026; migración `20261230120000_ubicacion_en_el_mapa`): si el local marcó su punto (`business.latitude/longitude`, Ajustes → Local), en un envío aparece "Ubicá tu casa acá" y el pin queda en `order.address_latitude/longitude`. Diálogo en `componentes/mapa` (Leaflet, carga
+  diferida, usado también en Ajustes), con baldosas de OpenStreetMap (origen en la CSP; sin garantía de servicio) y GPS (`Permissions-Policy: geolocation=(self)`). El panel abre Google Maps y "Mandar al delivery" (`mensajeParaRepartidor`). El dispositivo recuerda el pin solo para la misma dirección (`ubicacionVigente`).
+  Es dato personal: nunca en el seguimiento público, y al anonimizar hay que vaciarlo (CHECK). No está en los pedidos que carga el local ni en el taller. Prueba: `ubicacion.spec.ts`.
 - Dirección de entrega: el cliente completa Barrio, Dirección (`street`: manzana y casa, o avenida y altura) y Referencia. `number` y
   `unit` solo quedan por pedidos viejos; para mostrarla, `lineaDireccion` (`pedidos/direccion.ts`, puro).
 - Estética del panel: `MarcoPanel` (`componentes/panel/marco-panel.tsx`) aplica al panel el estilo, las fuentes y el color del local, los

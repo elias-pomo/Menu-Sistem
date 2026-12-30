@@ -11,14 +11,14 @@ const ORIGENES_GA = " https://www.googletagmanager.com https://*.google-analytic
  * nonce obligaría a renderizar todo por solicitud. Next mete scripts en línea para el payload de RSC,
  * así que `script-src` necesita 'unsafe-inline'; React escapa todo lo que se muestra y el único
  * `dangerouslySetInnerHTML` son los datos para buscadores del sitio, con textos nuestros. Lo que sí se cierra: orígenes de scripts, conexiones, imágenes (solo
- * Vercel Blob), formularios, `<base>`, plugins y marcos. Google Analytics solo se permite en las páginas del
+ * Vercel Blob y el mapa de OpenStreetMap), formularios, `<base>`, plugins y marcos. Google Analytics solo se permite en las páginas del
  * sitio (landing, rubros y manual), nunca en los menús ni en el panel.
  */
 const politica = (analytics: boolean) => [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${desarrollo ? " 'unsafe-eval'" : ""}${vercelLive}${analytics ? " https://www.googletagmanager.com" : ""}`,
   "style-src 'self' 'unsafe-inline'", // atributos style del color del local y las barras de métricas
-  `img-src 'self' blob: data: https://*.public.blob.vercel-storage.com${analytics ? ORIGENES_GA : ""}`,
+  `img-src 'self' blob: data: https://*.public.blob.vercel-storage.com https://tile.openstreetmap.org${analytics ? ORIGENES_GA : ""}`,
   "font-src 'self'",
   `connect-src 'self'${vercelLive}${analytics ? ORIGENES_GA : ""}`,
   "worker-src 'self'",
@@ -59,7 +59,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
         ],
       },

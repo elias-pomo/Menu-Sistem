@@ -18,6 +18,7 @@ const MENU: MenuPublico = {
     slug: "hawkens-food",
     name: "Hawken's Food",
     address: null,
+    location: null,
     logoUrl: null,
     primaryColor: "#c2410c",
     menuStyle: "MANTEL",

@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { db } from "@/lib/bd";
+import { ubicacionDe } from "@/lib/ubicacion";
 import { MENSAJE_SUSPENDIDO } from "@/modulos/negocio/horarios";
 import { MAXIMO_POR_UNIDAD } from "@/modulos/pedidos/peso";
 import type { MenuPublico } from "./tipos";
@@ -59,6 +60,7 @@ export async function obtenerMenuPublico(slug: string): Promise<MenuPublico | nu
       slug: negocio.slug,
       name: negocio.name,
       address: negocio.address,
+      location: ubicacionDe(negocio.latitude, negocio.longitude),
       logoUrl: negocio.logoUrl,
       primaryColor: negocio.primaryColor,
       whatsappE164: negocio.whatsappE164,

@@ -1,3 +1,4 @@
+import { esUbicacion, type Ubicacion } from "@/lib/ubicacion";
 import { lineaDireccion } from "@/modulos/pedidos/direccion";
 import type { ContactoPedido } from "@/modulos/whatsapp/mensajes";
 import { leerCarrito, type ItemCarrito } from "./carrito";
@@ -14,9 +15,18 @@ export type DatosCliente = {
   /** Manzana y casa, o avenida y altura. */
   street: string;
   reference: string;
+  /** Casa marcada en el mapa. */
+  location: Ubicacion | null;
+  /** Dirección para la que se marcó (`claveDireccion`); vacío si se marcó recién. */
+  locationFor: string;
 };
 
-export const DATOS_VACIOS: DatosCliente = { name: "", phone: "", neighborhood: "", street: "", reference: "" };
+const claveDireccion = (d: DatosCliente) => `${d.neighborhood}|${d.street}`.toLowerCase().replace(/\s+/g, " ").trim();
+
+/** El pin guardado vale solo para la misma dirección: si la cambió, mandaría el pedido a la casa anterior. */
+export const ubicacionVigente = (d: DatosCliente) => (!d.locationFor || d.locationFor === claveDireccion(d) ? d.location : null);
+
+export const DATOS_VACIOS: DatosCliente = { name: "", phone: "", neighborhood: "", street: "", reference: "", location: null, locationFor: "" };
 
 const CLAVE = "cliente";
 
@@ -26,17 +36,19 @@ export function leerDatosCliente(): DatosCliente {
     if (!guardado || typeof guardado !== "object") return DATOS_VACIOS;
     // Antes se guardaban calle, altura y piso por separado: se juntan en la dirección.
     if (guardado.number || guardado.unit) guardado.street = lineaDireccion({ ...guardado, street: guardado.street ?? "" }).slice(0, 80);
-    return Object.fromEntries(
+    const textos = Object.fromEntries(
       Object.entries(DATOS_VACIOS).map(([k, v]) => [k, typeof guardado[k as keyof DatosCliente] === "string" ? guardado[k as keyof DatosCliente] : v]),
     ) as DatosCliente;
+    return { ...textos, location: esUbicacion(guardado.location) ? { lat: guardado.location.lat, lng: guardado.location.lng } : null };
   } catch {
     return DATOS_VACIOS;
   }
 }
 
 export function guardarDatosCliente(datos: DatosCliente) {
+  const location = ubicacionVigente(datos);
   try {
-    window.localStorage.setItem(CLAVE, JSON.stringify(datos));
+    window.localStorage.setItem(CLAVE, JSON.stringify({ ...datos, location, locationFor: location ? claveDireccion(datos) : "" }));
   } catch {
     // Sin localStorage: la próxima vez se completa de nuevo.
   }

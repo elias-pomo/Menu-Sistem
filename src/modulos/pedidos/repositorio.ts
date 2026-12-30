@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Db, Tx } from "@/lib/bd";
 import { esUuid } from "@/lib/ids";
+import type { Ubicacion } from "@/lib/ubicacion";
 import type { NegocioId } from "@/modulos/negocio/alcance";
 import type { LineaCalculada } from "./calculo";
 import type { EstadoPedido } from "./estados";
@@ -54,7 +55,7 @@ export type DatosPedidoNuevo = {
   customerName: string;
   /** Solo puede faltar en los pedidos que carga el local. */
   customerPhone: string | null;
-  address?: { street: string; number?: string | null; neighborhood: string; unit?: string | null; reference?: string | null };
+  address?: { street: string; number?: string | null; neighborhood: string; unit?: string | null; reference?: string | null; location?: Ubicacion | null };
   note: string | null;
   paymentMethod: "CASH" | "TRANSFER";
   cashChangeForCents: number | null;
@@ -96,6 +97,8 @@ export async function insertarPedido(tx: Tx, businessId: NegocioId, datos: Datos
       addressNeighborhood: datos.address?.neighborhood ?? null,
       addressUnit: datos.address?.unit ?? null,
       addressReference: datos.address?.reference ?? null,
+      addressLatitude: datos.address?.location?.lat ?? null,
+      addressLongitude: datos.address?.location?.lng ?? null,
       note: datos.note,
       paymentMethod: datos.paymentMethod,
       cashChangeForCents: datos.cashChangeForCents,

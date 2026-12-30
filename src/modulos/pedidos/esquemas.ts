@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_CENTAVOS } from "@/lib/dinero";
 import { normalizarCelularAR } from "@/lib/telefono";
+import { UbicacionEnMapa } from "@/lib/ubicacion-esquema";
 import { normalizarCodigo } from "@/modulos/cupones/calculo";
 import { LIMITES_PEDIDO } from "./calculo";
 import { MOTIVOS_CANCELACION, type MotivoCancelacion } from "./motivos";
@@ -61,6 +62,8 @@ const Direccion = z
     neighborhood: texto(60, "Ingresá el barrio.", "Hasta 60 caracteres."),
     unit: textoOpcional(20, "Hasta 20 caracteres."),
     reference: textoOpcional(120, "Hasta 120 caracteres."),
+    /** Casa marcada en el mapa. */
+    location: UbicacionEnMapa.nullish(),
   })
   .strict();
 

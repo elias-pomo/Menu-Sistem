@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { esColorValido } from "@/lib/color";
 import { MAX_CENTAVOS } from "@/lib/dinero";
+import { UbicacionEnMapa } from "@/lib/ubicacion-esquema";
 import { ESTILOS_MENU } from "@/modulos/menu/estilos";
 import { claveBarrio } from "@/modulos/pedidos/envio";
 
@@ -27,6 +28,8 @@ export const DatosNegocio = z
   .object({
     name: z.string().trim().min(2, "Falta el nombre.").max(80, "Nombre: hasta 80 caracteres."),
     address: textoOpcional(160),
+    /** Punto del local en el mapa; null lo quita. Si no viene, no cambia. */
+    location: UbicacionEnMapa.nullable().optional(),
     // Lo que escribió el local; el servidor lo pasa a E.164 o lo rechaza.
     whatsapp: textoOpcional(30),
     /** El cliente también manda el pedido por WhatsApp. Opcional: si no viene, no cambia. */

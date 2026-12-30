@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/bd";
 import { AppError, noEncontrado } from "@/lib/errores";
 import { esUuid } from "@/lib/ids";
+import { ubicacionDe } from "@/lib/ubicacion";
 import { registrarAuditoria } from "@/modulos/auditoria";
 import { puede } from "@/modulos/autenticacion/permisos";
 import type { UsuarioSesion } from "@/modulos/autenticacion";
@@ -33,7 +34,14 @@ export function pedidoParaPanel(p: PedidoConDetalle) {
     customerName: p.customerName,
     customerPhone: p.customerPhone,
     address: p.addressStreet
-      ? { street: p.addressStreet, number: p.addressNumber, neighborhood: p.addressNeighborhood, unit: p.addressUnit, reference: p.addressReference }
+      ? {
+          street: p.addressStreet,
+          number: p.addressNumber,
+          neighborhood: p.addressNeighborhood,
+          unit: p.addressUnit,
+          reference: p.addressReference,
+          location: ubicacionDe(p.addressLatitude, p.addressLongitude),
+        }
       : null,
     note: p.note,
     paymentMethod: p.paymentMethod,

@@ -171,6 +171,19 @@ describe.skipIf(!hayBase)("crear pedido (integración)", () => {
     expect(codigos.size).toBe(20);
   }, 60_000);
 
+  it("la casa marcada en el mapa llega al panel, nunca al seguimiento, y no se guarda en un retiro", async () => {
+    const address = { street: "Manzana 5, casa 12", neighborhood: "Centro", location: { lat: -26.836812, lng: -65.168204 } };
+    const { pedido: creado } = await crear(pedido({ fulfillment: "DELIVERY", address }));
+    const fila = await db.order.findUniqueOrThrow({ where: { publicToken: creado.token } });
+    expect(fila).toMatchObject({ addressLatitude: -26.836812, addressLongitude: -65.168204 });
+    const { orders } = await listarPedidosPanel(await sesionDe("la-esquina", "STAFF"), null, ABIERTO);
+    expect(orders.find((o) => o.id === fila.id)?.address?.location).toEqual(address.location);
+    expect(JSON.stringify(await obtenerSeguimiento("la-esquina", creado.token, null))).not.toMatch(/26\.8368|65\.1682|location/);
+
+    const { pedido: retiro } = await crear(pedido({ fulfillment: "PICKUP", address }));
+    expect(await db.order.findUniqueOrThrow({ where: { publicToken: retiro.token } })).toMatchObject({ addressLatitude: null, addressLongitude: null });
+  });
+
   it("el seguimiento no muestra teléfono ni dirección y no se puede ver desde otro negocio (RF-017)", async () => {
     const delivery = pedido({ fulfillment: "DELIVERY", address: { street: "Manzana 5, casa 12", neighborhood: "Centro", reference: "portón negro" } });
     const { pedido: creado } = await crear(delivery);

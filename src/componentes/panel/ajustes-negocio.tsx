@@ -1,11 +1,13 @@
 "use client";
 
-import { BookOpen, ExternalLink, Plus, Trash2 } from "lucide-react";
+import { BookOpen, ExternalLink, MapPin, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ElegirUbicacion } from "@/componentes/mapa/elegir-ubicacion";
 import { useHidratado } from "@/componentes/use-hidratado";
 import { textoSobre } from "@/lib/color";
 import { formatearPesos, pesosACentavos } from "@/lib/dinero";
+import { ubicacionDe } from "@/lib/ubicacion";
 import { DESCRIPCION_ESTILO, ESTILOS_MENU, type EstiloMenu } from "@/modulos/menu/estilos";
 import { horaAMinutos, minutosAHora } from "@/modulos/negocio/horarios";
 import { claveBarrio } from "@/modulos/pedidos/envio";
@@ -21,6 +23,8 @@ export type AjustesEditables = {
   slug: string;
   name: string;
   address: string | null;
+  latitude: number | null;
+  longitude: number | null;
   whatsappE164: string | null;
   whatsappOrders: boolean;
   repairsEnabled: boolean;
@@ -49,6 +53,9 @@ const CAMPO = "h-12 w-full rounded-tarjeta border border-linea bg-superficie px-
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 // La semana arranca el lunes, como la piensa un local.
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
+
+/** Dónde abre el mapa si el local todavía no marcó su punto: San Miguel de Tucumán. */
+const CENTRO_INICIAL = { lat: -26.8304, lng: -65.2038 };
 
 const pesos = (centavos: number) => (centavos ? String(centavos / 100).replace(".", ",") : "0");
 
@@ -159,6 +166,8 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
   const s = useSeccion("datos");
   const [name, setName] = useState(ajustes.name);
   const [address, setAddress] = useState(ajustes.address ?? "");
+  const [location, setLocation] = useState(() => ubicacionDe(ajustes.latitude, ajustes.longitude));
+  const [mapaAbierto, setMapaAbierto] = useState(false);
   const [whatsapp, setWhatsapp] = useState(ajustes.whatsappE164 ?? "");
   const [whatsappOrders, setWhatsappOrders] = useState(ajustes.whatsappOrders);
   const [repairsEnabled, setRepairsEnabled] = useState(ajustes.repairsEnabled);
@@ -176,6 +185,7 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
     s.guardar({
       name,
       address: address || null,
+      location,
       whatsapp: whatsapp || null,
       whatsappOrders,
       repairsEnabled,
@@ -209,6 +219,27 @@ function SeccionDatos({ ajustes }: { ajustes: AjustesEditables }) {
         <input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={160} className={`mt-1 ${CAMPO}`} />
         {s.error("address")}
       </label>
+      <div>
+        <button type="button" onClick={() => setMapaAbierto(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-linea px-4 text-sm font-medium disabled:opacity-50">
+          <MapPin className="size-4" aria-hidden />
+          {location ? "Local marcado en el mapa: cambiar" : "Marcar el local en el mapa"}
+        </button>
+        <p className="mt-1.5 text-sm text-tinta-suave">Con el local marcado, en los envíos el cliente puede poner un pin en su casa y vos lo ves en el pedido.</p>
+        {s.error("location")}
+        {mapaAbierto && (
+          <ElegirUbicacion
+            titulo="¿Dónde está el local?"
+            ayuda="Tocá el mapa para poner el pin. Podés arrastrarlo."
+            centro={location ?? CENTRO_INICIAL}
+            valor={location}
+            onGuardar={(punto) => {
+              setLocation(punto);
+              setMapaAbierto(false);
+            }}
+            onCerrar={() => setMapaAbierto(false)}
+          />
+        )}
+      </div>
       <label className="block">
         <span className="font-medium">WhatsApp del local</span>
         <span className="ml-2 text-sm text-tinta-suave">Opcional</span>

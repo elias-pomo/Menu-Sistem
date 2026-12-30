@@ -301,6 +301,9 @@ const TEMAS: TemaGuia[] = [
           <p>Esta parte la cambia solo el dueño.</p>
           <ul>
             <li>
+              <b>Casa en el mapa:</b> en Ajustes, Local, tocá “Marcar el local en el mapa”. Desde ahí, en los envíos tu cliente puede poner un pin en su casa. Lo abrís desde el pedido con “Ver en el mapa”, y “Mandar al delivery” prepara un WhatsApp con la dirección, el pin y lo que hay que cobrar.
+            </li>
+            <li>
               <b>Costo de envío:</b> puede ser el mismo para todos o según el barrio. Si cargás barrios, tu cliente elige el suyo de la lista y ve el costo exacto; a los que no estén, no se les puede enviar.
             </li>
             <li>

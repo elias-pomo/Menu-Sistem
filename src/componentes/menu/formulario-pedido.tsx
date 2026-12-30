@@ -1,9 +1,10 @@
 "use client";
 
-import { Bike, Store } from "lucide-react";
+import { Bike, Check, MapPin, Store } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { ElegirUbicacion } from "@/componentes/mapa/elegir-ubicacion";
 import { useHidratado } from "@/componentes/use-hidratado";
 import { formatearPesos, pesosACentavos } from "@/lib/dinero";
 import type { MenuPublico } from "@/modulos/menu/tipos";
@@ -14,7 +15,7 @@ import { textoCantidad } from "@/modulos/pedidos/peso";
 import { CampoBarrio } from "./campo-barrio";
 import { CampoCupon } from "./campo-cupon";
 import { cambiarCantidad, evaluarCarrito, quitarItem, type Carrito } from "./carrito";
-import { guardarContactoDelPedido, guardarDatosCliente, guardarItemsDelPedido, leerDatosCliente, pedirAbrirWhatsapp, type DatosCliente } from "./datos-cliente";
+import { guardarContactoDelPedido, guardarDatosCliente, guardarItemsDelPedido, leerDatosCliente, pedirAbrirWhatsapp, ubicacionVigente, type DatosCliente } from "./datos-cliente";
 import { useApertura } from "./estado-apertura";
 import { BarraSuperior, BOTON_PRINCIPAL } from "./carrito-vista";
 import { MarcoMenu } from "./marco";
@@ -68,6 +69,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
   const [carrito, guardar] = useCarrito(negocio.slug);
   const apertura = useApertura(negocio);
   const [datos, setDatos] = useState<DatosCliente>(leerDatosCliente);
+  const [mapaAbierto, setMapaAbierto] = useState(false);
   const [entrega, setEntrega] = useState<"PICKUP" | "DELIVERY">("PICKUP");
   const [pago, setPago] = useState<"CASH" | "TRANSFER">(negocio.acceptCash ? "CASH" : "TRANSFER");
   const [pagoCon, setPagoCon] = useState("");
@@ -88,8 +90,9 @@ function Formulario({ menu }: { menu: MenuPublico }) {
   const envio = entrega === "DELIVERY" ? (zonas.length ? (zona?.feeCents ?? 0) : negocio.deliveryFeeCents) : 0;
   const descuento = cupon ? descuentoDe(cupon, resumen.subtotalCents) : 0;
   const total = resumen.subtotalCents - descuento + envio;
+  const ubicacion = negocio.location ? ubicacionVigente(datos) : null;
   const campos = error?.fields ?? {};
-  const cambiar = (campo: keyof DatosCliente) => (e: React.ChangeEvent<HTMLInputElement>) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
+  const cambiar = (campo: "name" | "phone" | "street" | "reference") => (e: React.ChangeEvent<HTMLInputElement>) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
 
   if (carrito.items.length === 0) {
     return (
@@ -114,7 +117,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
       customer: { name: datos.name, phone: datos.phone },
       address:
         entrega === "DELIVERY"
-          ? { zoneId: zona?.id ?? null, neighborhood: barrioDeEntrega(zonas, zona, datos.neighborhood), street: datos.street, reference: datos.reference || null }
+          ? { zoneId: zona?.id ?? null, neighborhood: barrioDeEntrega(zonas, zona, datos.neighborhood), street: datos.street, reference: datos.reference || null, location: ubicacion }
           : null,
       payment: { method: pago, changeFor: efectivo && pagoCon ? pesosACentavos(pagoCon) : null },
       note: nota || null,
@@ -129,7 +132,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
         guardarContactoDelPedido(datosRespuesta.order.token, {
           name: datos.name,
           phone: datos.phone,
-          address: entrega === "DELIVERY" ? { neighborhood: datos.neighborhood, street: datos.street, reference: datos.reference } : null,
+          address: entrega === "DELIVERY" ? { neighborhood: datos.neighborhood, street: datos.street, reference: datos.reference, location: ubicacion } : null,
           note: nota,
           changeForCents: cuerpo.payment.changeFor,
         });
@@ -286,9 +289,25 @@ function Formulario({ menu }: { menu: MenuPublico }) {
               />
               {errorDe("address.neighborhood")}
             </div>
-            <label className="block">
-              <span className="text-[14px] font-medium text-tinta">Dirección</span>
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="direccion" className="text-[14px] font-medium text-tinta">
+                  Dirección
+                </label>
+                {negocio.location && (
+                  <button
+                    type="button"
+                    onClick={() => setMapaAbierto(true)}
+                    className="-my-3 flex h-11 items-center gap-1.5 text-[14px] font-semibold text-tinta underline decoration-tinta/30 underline-offset-4"
+                  >
+                    <MapPin className="size-[1.125rem] fill-red-600 text-white" aria-hidden />
+                    {ubicacion ? "Casa marcada" : "Ubicá tu casa acá"}
+                    {ubicacion && <Check className="size-4 text-emerald-700 oscuro:text-emerald-400" aria-hidden />}
+                  </button>
+                )}
+              </div>
               <input
+                id="direccion"
                 value={datos.street}
                 onChange={cambiar("street")}
                 autoComplete="address-line1"
@@ -301,7 +320,21 @@ function Formulario({ menu }: { menu: MenuPublico }) {
                 Manzana y casa, o avenida y altura.
               </span>
               {errorDe("address.street")}
-            </label>
+              {mapaAbierto && negocio.location && (
+                <ElegirUbicacion
+                  titulo="Ubicá tu casa"
+                  ayuda="Tocá el mapa donde está tu casa. Podés arrastrar el pin."
+                  centro={negocio.location}
+                  local={{ nombre: negocio.name, punto: negocio.location }}
+                  valor={ubicacion}
+                  onGuardar={(location) => {
+                    setDatos((d) => ({ ...d, location, locationFor: "" }));
+                    setMapaAbierto(false);
+                  }}
+                  onCerrar={() => setMapaAbierto(false)}
+                />
+              )}
+            </div>
             <label className="block">
               <span className="text-[14px] font-medium text-tinta">Referencia</span>
               <span className="ml-2 text-[14px] text-tinta-suave">Opcional</span>
@@ -380,7 +413,7 @@ function Formulario({ menu }: { menu: MenuPublico }) {
         </dl>
 
         <p className="text-[13px] leading-relaxed text-tinta-suave">
-          Tus datos (nombre, celular{entrega === "DELIVERY" ? " y dirección" : ""}) se usan solo para que {negocio.name} prepare y entregue tu pedido. Los recibe el local.
+          Tus datos (nombre, celular{entrega === "DELIVERY" ? (ubicacion ? ", dirección y ubicación" : " y dirección") : ""}) se usan solo para que {negocio.name} prepare y entregue tu pedido. Los recibe el local.
         </p>
       </form>
 

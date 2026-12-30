@@ -43,6 +43,7 @@ const TEMAS: TemaGuia[] = [
             <li>Elegí si lo retirás o te lo llevan.</li>
             <li>Dejá tu nombre y tu celular, por si el local necesita escribirte.</li>
             <li>Si es delivery, completá el barrio, la dirección y una referencia para que te encuentren fácil. Algunos locales cobran el envío según el barrio: elegís el tuyo y ves el costo.</li>
+            <li>Si aparece “Ubicá tu casa acá”, tocalo y poné el pin en el mapa: sirve mucho si tu calle no tiene nombre.</li>
             <li>Elegí cómo pagás. En efectivo podés avisar con cuánto, para que lleven el cambio.</li>
             <li>Si tenés un cupón, escribilo y tocá Aplicar.</li>
             <li>

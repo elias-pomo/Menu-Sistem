@@ -1,3 +1,4 @@
+import type { Ubicacion } from "@/lib/ubicacion";
 import type { EstiloMenu } from "./estilos";
 import type { ProductoMenu, TipoGrupo } from "@/modulos/pedidos/calculo";
 import type { ZonaEnvio } from "@/modulos/pedidos/envio";
@@ -61,6 +62,8 @@ export type NegocioPublico = {
   slug: string;
   name: string;
   address: string | null;
+  /** Punto del local en el mapa. Sin él no se ofrece marcar la casa. */
+  location: Ubicacion | null;
   logoUrl: string | null;
   primaryColor: string;
   whatsappE164: string | null;

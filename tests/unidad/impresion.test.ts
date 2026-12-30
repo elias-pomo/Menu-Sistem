@@ -21,7 +21,7 @@ const pedido: PedidoParaTicket = {
   paidAt: null,
   customerName: "María Núñez",
   customerPhone: "+5493815551234",
-  address: { street: "Mz 5, casa 12", number: "", neighborhood: "Villa Luján", unit: null, reference: "portón negro" },
+  address: { street: "Mz 5, casa 12", number: "", neighborhood: "Villa Luján", unit: null, reference: "portón negro", location: null },
 };
 
 /** Los renglones de texto, sin los comandos de la impresora. */
