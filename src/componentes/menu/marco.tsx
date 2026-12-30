@@ -15,7 +15,7 @@ export function estiloNegocio(color: string): CSSProperties {
  */
 export function MarcoMenu({ estilo, color, slug, className = "", children }: { estilo: EstiloMenu; color: string; slug?: string; className?: string; children: ReactNode }) {
   const fondo = slug ? fondoDe(slug) : null;
-  const mosaico = fondo ? { "--mosaico": `url("${fondo.url}")`, "--mosaico-ancho": `${fondo.ancho}px`, "--mosaico-opacidad": fondo.opacidad } : {};
+  const mosaico = fondo ? { "--mosaico": `url("${fondo.url}")`, "--mosaico-ancho": `${fondo.ancho}px`, "--mosaico-opacidad": fondo.opacidad, "--brillo": fondo.brillo } : {};
   return (
     <div data-estilo={estilo} style={{ ...estiloNegocio(color), ...mosaico } as CSSProperties} data-mosaico={fondo ? "" : undefined} className={`${variablesFuentes} min-h-dvh bg-lienzo font-cuerpo text-tinta antialiased ${className}`}>
       {fondo && <div aria-hidden className="mosaico" />}

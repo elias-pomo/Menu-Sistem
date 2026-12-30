@@ -1,5 +1,7 @@
+import type { LogoEnPiezas } from "./tipos";
+
 /** Logo de Bauty Burger separado en piezas, en el orden en que se apilan. Medidas en pixeles del original. */
-export const BAUTY = {
+export const BAUTY: LogoEnPiezas = {
   hoja: { url: "/marcas/bauty/logo-piezas.webp", w: 1000, h: 2091 },
   cuadro: { w: 900, h: 856 },
   /** [grupo, x, y, ancho, alto, x en la hoja, y en la hoja] */
@@ -14,16 +16,16 @@ export const BAUTY = {
     ["queso", 195, 211, 493, 116, 286, 1688],
     ["tapa", 212, 65, 451, 191, 224, 1475],
     ["marco", -3, 276, 907, 369, 0, 866],
-    ["bauty", 31, 386, 214, 224, 313, 1239],
-    ["bauty", 205, 368, 202, 221, 531, 1239],
-    ["bauty", 393, 347, 174, 218, 737, 1239],
-    ["bauty", 560, 316, 309, 232, 0, 1239],
-    ["burger", 206, 586, 95, 123, 772, 1475],
-    ["burger", 295, 574, 89, 125, 679, 1475],
-    ["burger", 367, 567, 94, 122, 871, 1475],
-    ["burger", 448, 558, 92, 118, 190, 1688],
-    ["burger", 526, 547, 86, 122, 0, 1688],
-    ["burger", 599, 542, 96, 119, 90, 1688],
+    ["nombre", 31, 386, 214, 224, 313, 1239],
+    ["nombre", 205, 368, 202, 221, 531, 1239],
+    ["nombre", 393, 347, 174, 218, 737, 1239],
+    ["nombre", 560, 316, 309, 232, 0, 1239],
+    ["segunda", 206, 586, 95, 123, 772, 1475],
+    ["segunda", 295, 574, 89, 125, 679, 1475],
+    ["segunda", 367, 567, 94, 122, 871, 1475],
+    ["segunda", 448, 558, 92, 118, 190, 1688],
+    ["segunda", 526, 547, 86, 122, 0, 1688],
+    ["segunda", 599, 542, 96, 119, 90, 1688],
     ["rayo-izq", 56, 620, 162, 59, 394, 2019],
     ["rayo-der", 680, 551, 179, 72, 0, 2019],
     ["raya", 313, 654, 355, 84, 0, 1931],
@@ -32,5 +34,5 @@ export const BAUTY = {
     ["estrella", 259, 700, 52, 51, 684, 2019],
     ["estrella", 612, 681, 52, 49, 740, 2019],
     ["lema", 295, 706, 334, 90, 452, 1814],
-  ] as [string, number, number, number, number, number, number][],
+  ],
 };

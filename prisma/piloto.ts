@@ -4,10 +4,10 @@
  * toca nada (los cambios posteriores se hacen desde el panel).
  *
  * El usuario dueño se crea solo si están PILOTO_OWNER_EMAIL y PILOTO_OWNER_PASSWORD en el entorno.
- * Fotos: todavía no hay; se cargan desde el panel (Fase 6a) con imágenes genéricas.
+ * Fotos: ilustrativas, hechas con IA (public/marcas/hawkens).
  *
  *   npm run db:piloto
- *   npm run db:piloto -- --marca   (a un Hawken's que ya existe le pone el estilo Plancha, el color y el logo)
+ *   npm run db:piloto -- --marca   (a un Hawken's que ya existe le pone el estilo, el color, el logo, las fotos y las promos)
  */
 import "dotenv/config";
 import { db } from "@/lib/bd";
@@ -32,12 +32,31 @@ const TAMANO = [
   { name: "Doble", priceDeltaCents: pesos(1_500) },
   { name: "Triple", priceDeltaCents: pesos(2_500) },
 ];
+const foto = (nombre: string) => `/marcas/hawkens/${nombre}.webp`;
+const FOTOS: Record<string, string> = {
+  Cheesse: "cheesse",
+  "Beacon Staker": "beacon",
+  Americana: "americana",
+  Barbacoa: "barbacoa",
+  Royal: "royal",
+  "Hamburguesa tradicional": "tradicional",
+  "Hamburguesa Billy": "billy",
+  "Sándwich de milanesa": "promo-mila",
+  "Asadito árabe": "asadito",
+  Napolitana: "napolitana",
+};
+const PROMOS = [
+  { name: "Promo dúo", precio: 22_000, description: "2 hamburguesas dobles con cheddar, papas fritas y 2 gaseosas.", foto: "promo-duo" },
+  { name: "Promo familiar", precio: 38_000, description: "4 hamburguesas a elección, papas para compartir y 2 salsas.", foto: "promo-flia" },
+  { name: "Promo milanesa", precio: 12_000, description: "Sándwich de milanesa con queso, papas fritas y gaseosa.", foto: "promo-mila" },
+];
 const INCLUYE = "Incluye queso cheddar y papas fritas.";
 
 async function main() {
   const existente = await db.business.findUnique({ where: { slug: SLUG } });
   if (existente && process.argv.includes("--marca")) {
-    await db.business.update({ where: { id: existente.id }, data: MARCA });
+    await db.business.update({ where: { id: existente.id }, data: { ...MARCA, menuVersion: { increment: 1 } } });
+    await ponerVidriera(existente.id);
     console.log(`Marca aplicada a ${SLUG}.`);
     return;
   }
@@ -120,8 +139,21 @@ async function main() {
       },
     });
   }
-  console.log(`Negocio ${SLUG} creado: 3 categorías, ${productos.length} productos, 4 grupos de opciones.`);
+  await ponerVidriera(businessId);
+  console.log(`Negocio ${SLUG} creado: 4 categorías, ${productos.length + PROMOS.length} productos, 4 grupos de opciones.`);
   await crearDueno(businessId);
+}
+
+/** Las fotos de la carta y las promos arriba de todo. Se puede repetir: no duplica las promos. */
+async function ponerVidriera(businessId: string) {
+  for (const [name, archivo] of Object.entries(FOTOS)) await db.product.updateMany({ where: { businessId, name }, data: { imageUrl: foto(archivo) } });
+  if (await db.category.findFirst({ where: { businessId, name: "Promos" } })) return;
+  await db.$transaction(async (tx) => {
+    await tx.category.updateMany({ where: { businessId }, data: { position: { increment: 1 } } });
+    const { id: categoryId } = await tx.category.create({ data: { businessId, name: "Promos", position: 0 } });
+    for (const [position, p] of PROMOS.entries())
+      await tx.product.create({ data: { businessId, categoryId, name: p.name, description: p.description, priceCents: pesos(p.precio), imageUrl: foto(p.foto), position } });
+  });
 }
 
 async function crearDueno(businessId: string) {

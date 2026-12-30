@@ -22,7 +22,11 @@ async function abrirMenu(page: Page, hora = ABIERTO) {
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(SLUG);
-  await page.evaluate(() => localStorage.clear());
+  // Sin carrito guardado y con la precarga ya vista.
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("menu:precarga:hawkens-food", "1");
+  });
 });
 
 test("armar un pedido con opciones, editarlo en el carrito y que sobreviva a recargar", async ({ page }) => {
@@ -138,37 +142,41 @@ for (const ancho of ANCHOS) {
   });
 }
 
-test("el logo se arma una sola vez, aterriza en el encabezado y se saltea con un toque", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/bauty-burger");
-  const precarga = page.locator(".precarga");
-  const titulo = page.getByRole("heading", { level: 1 });
-  await expect(precarga).toBeVisible();
-  await expect(precarga).toHaveAttribute("data-vuela", ""); // midió el encabezado: el logo vuela hasta ahí
-  await expect(precarga).toBeHidden({ timeout: 8000 });
-  await expect(titulo).toBeVisible();
+for (const slug of ["bauty-burger", "hawkens-food"]) {
+  test(`${slug}: el logo se arma una sola vez, aterriza en el encabezado y se saltea con un toque`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/${slug}`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    const precarga = page.locator(".precarga");
+    const titulo = page.getByRole("heading", { level: 1 });
+    await expect(precarga).toBeVisible();
+    await expect(precarga).toHaveAttribute("data-vuela", ""); // midió el encabezado: el logo vuela hasta ahí
+    await expect(precarga).toBeHidden({ timeout: 8000 });
+    await expect(titulo).toBeVisible();
 
-  await page.reload();
-  await expect(titulo).toBeVisible();
-  await expect(precarga).toBeHidden();
+    await page.reload();
+    await expect(titulo).toBeVisible();
+    await expect(precarga).toBeHidden();
 
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await expect(precarga).toBeVisible();
-  await precarga.click();
-  await expect(precarga).toBeHidden({ timeout: 1000 });
-  await expect(titulo).toBeVisible();
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await expect(precarga).toBeVisible();
+    await precarga.click();
+    await expect(precarga).toBeHidden({ timeout: 1000 });
+    await expect(titulo).toBeVisible();
 
-  // Con menos movimiento no aparece nunca.
-  await page.evaluate(() => localStorage.clear());
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload();
-  await expect(titulo).toBeVisible();
-  await expect(precarga).toBeHidden();
-});
+    // Con menos movimiento no aparece nunca.
+    await page.evaluate(() => localStorage.clear());
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await expect(titulo).toBeVisible();
+    await expect(precarga).toBeHidden();
+  });
+}
 
 test("un local sin portada propia abre directo, sin cartel", async ({ page }) => {
-  await page.goto("/hawkens-food");
+  await page.goto("/demo-pizzeria");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator(".precarga")).toHaveCount(0);
 });

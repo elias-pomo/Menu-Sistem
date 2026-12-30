@@ -7,7 +7,7 @@ import { esDeMuestra } from "@/modulos/negocio";
 import { CargandoMenu } from "./cargando";
 
 /** Locales con su propia imagen al compartir el link; los demás usan la de opengraph-image.tsx. */
-const COMPARTIR: Record<string, string> = { "bauty-burger": "/marcas/bauty/compartir.jpg" };
+const COMPARTIR: Record<string, string> = { "bauty-burger": "/marcas/bauty/compartir.jpg", "hawkens-food": "/marcas/hawkens/compartir.jpg" };
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const menu = await obtenerMenuPublico((await params).slug);

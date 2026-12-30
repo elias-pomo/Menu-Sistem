@@ -12,9 +12,6 @@ import { HeroPortada } from "./portada";
 
 const capa = (i: number) => ({ "--i": i }) as CSSProperties;
 
-/** Cartel de neón propio de un local. */
-const CARTEL: Record<string, string> = { "hawkens-food": "a la plancha" };
-
 /** Chispas que suben de la plancha: posición (%), tamaño (px) y demora. */
 const BRASAS: [number, number, number][] = [
   [-12, 4, 0],
@@ -39,7 +36,7 @@ export function HeroPlancha({ negocio }: { negocio: NegocioPublico }) {
     <header className="hero-plancha relative overflow-hidden">
       <div className="mx-auto grid max-w-2xl gap-3 px-5 pb-7 pt-[max(1.25rem,env(safe-area-inset-top))] sm:grid-cols-[1fr_16rem] sm:items-end sm:gap-8 sm:pb-9 sm:pt-12">
         <div className="relative mx-auto w-[min(15.5rem,64vw)] sm:order-2 sm:w-full">
-          <div aria-hidden className={CARTEL[negocio.slug] && "mt-9 sm:mt-11"}>
+          <div aria-hidden>
             {[0, 1, 2].map((i) => (
               <span key={i} className="humo" style={capa(i)} />
             ))}
@@ -49,9 +46,6 @@ export function HeroPlancha({ negocio }: { negocio: NegocioPublico }) {
             ))}
             <div className="borde-plancha mt-1" />
           </div>
-          {CARTEL[negocio.slug] ? (
-            <p aria-hidden className="neon absolute left-1/2 top-0 z-10 -translate-x-1/2 -rotate-6 whitespace-nowrap text-[2.25rem] leading-none sm:text-[2.6rem]">{CARTEL[negocio.slug]}</p>
-          ) : null}
         </div>
 
         <div className="relative z-10 sm:order-1">

@@ -87,14 +87,14 @@ identifica por su `slug` (`/{slug}`).
   `use-aparicion.ts`, que oculta recién en el navegador: nunca poner `opacity: 0` en el HTML del servidor. Fotos CC0 en `public/demos/ada`.
 - Estilo Plancha (`componentes/menu/plancha.tsx`, es el de Hawken's y Bauty Burger): oscuro, Bowlby One + Barlow, precios en amarillo (`--precio`). Rehecho el 29/12/2026: la hamburguesa son las fotos recortadas de la
   landing, más livianas (`public/plancha`), que caen capa por capa y se abren con el scroll (`animation-timeline`, sin JavaScript); humo y brasas se apagan solos y a quien ya la vio se le arma más rápido (`plancha:vista`).
-  El neón (Yellowtail) es solo de los locales de `CARTEL`. Productos sin foto, sin ícono; una elección obligatoria de 2 o 3 opciones muestra sus precios (`variantes`) y "desde" no cuenta los agregados opcionales.
+  Productos sin foto, sin ícono; una elección obligatoria de 2 o 3 opciones muestra sus precios (`variantes`) y "desde" no cuenta los agregados opcionales.
   `movimiento.ts`: la foto crece hasta la hoja, el producto salta al carrito y el total sube contando. Los estilos oscuros comparten la variante `oscuro:` (avisos rojo/ámbar/verde aclarados).
-  Marca de Hawken's: mostaza `#f5b62b` y el halcón en `public/marcas/hawkens/logo.webp`; `logoUrl` acepta `/marcas/…` y `/demos/…`.
-  `npm run db:piloto -- --marca` (o `db:prod:piloto -- --marca`) se la aplica a un Hawken's que ya existe.
-- Portada propia de un local en Plancha (`componentes/menu/portada.tsx`; datos por slug en `PORTADAS` de `logo-cartel.tsx`; hoy solo Bauty): pantalla completa con el logo en piezas (`logo-piezas.webp`, posiciones en `logos/bauty.ts`) y la foto separada en bandeja, hamburguesa y sándwich, que caen al entrar.
+  Marca de Hawken's (30/12/2026, vidriera para mostrar la calidad de Bauty sin mandar el link del cliente): mostaza `#f5b62b`, el halcón en `public/marcas/hawkens/logo.webp`, logo propio en piezas, mosaico y fotos hechas con IA; nada es de Bauty; `logoUrl` acepta `/marcas/…` y `/demos/…`.
+  `npm run db:piloto -- --marca` (o `db:prod:piloto -- --marca`) se la aplica a un Hawken's que ya existe, con las fotos y la categoría Promos.
+- Portada propia de un local en Plancha (`componentes/menu/portada.tsx`; datos por slug en `PORTADAS` de `logo-cartel.tsx`; hoy Bauty y Hawken's): pantalla completa con el logo en piezas (`logo-piezas.webp`, posiciones en `logos/{local}.ts`) y la foto separada en bandeja, hamburguesa y sándwich, que caen al entrar.
   Queda pegada atrás (`sticky`) y el menú (`HojaMenu`, `#menu`) sube y la tapa, con el movimiento atado al scroll en CSS; un gesto a medias se completa solo hacia donde iba. Al volver del carrito en la misma visita se entra directo al menú.
   Precarga (`precarga.tsx`, solo esos locales): la primera vez que un dispositivo abre el local (`menu:precarga:{slug}`), el logo se arma pieza por pieza y vuela hasta el encabezado. Un script en el HTML decide y mide; un toque la saltea y con animaciones reducidas no aparece. Los tiempos están en la sección Precarga de globals.css.
-  Fondo de mosaico por local: imagen repetible en `public/marcas/{local}` y una línea en `fondo-local.ts` (`MarcoMenu` con `slug`); hoy Bauty. Los locales con mosaico llevan tarjetas de vidrio (sección Vidrio de globals.css, `[data-mosaico]`); el `backdrop-filter` va solo en las promos y las barras, porque en cada tarjeta frena el scroll.
+  Fondo de mosaico por local: imagen repetible en `public/marcas/{local}` y una línea en `fondo-local.ts` (`MarcoMenu` con `slug`); hoy Bauty y Hawken's. Los locales con mosaico llevan tarjetas de vidrio (sección Vidrio de globals.css, `[data-mosaico]`); el `backdrop-filter` va solo en las promos y las barras, porque en cada tarjeta frena el scroll.
 - Estilos Horno (`componentes/menu/horno.tsx`, pizzerías: tomate, cuadrillé, Alfa Slab One; la pizza se arma y se separa una porción) y Barra
   (`barra.tsx`, cafeterías: dulce de leche y espresso, Caprasimo; el cortado se sirve por capas), dic. 2026. Un solo momento animado cada uno, en CSS (secciones
   Horno y Barra de globals.css). Un estilo nuevo es un valor del enum: migrar primero, desplegar el código y recién después asignarlo a un local.
@@ -167,7 +167,7 @@ identifica por su `slug` (`/{slug}`).
   si cambia una pantalla o un texto del panel, rehacerlas y revisar el manual. `ayuda` es un slug reservado. Prueba: `tests/e2e/ayuda.spec.ts`.
 - Buscadores y medición (dic. 2026, `componentes/sitio`): `metadatosDelSitio` arma título, dirección principal y vista previa de landing, manual y rubros. Las páginas
   `/menu-digital/{rubro}` salen de `rubros.ts` (solo funciones que existen) y se enlazan desde el pie. Sitemap con los locales reales; los ficticios (`esDeMuestra`) llevan
-  `noindex`. Imágenes al compartir: `node scripts/imagenes-compartir.cjs`; la de cada local la arma `[slug]/opengraph-image.tsx`, salvo los de `COMPARTIR` en `[slug]/page.tsx` (Bauty: `node scripts/imagen-compartir-bauty.cjs`). Google Analytics (`medicion.tsx`,
+  `noindex`. Imágenes al compartir: `node scripts/imagenes-compartir.cjs`; la de cada local la arma `[slug]/opengraph-image.tsx`, salvo los de `COMPARTIR` en `[slug]/page.tsx` (Bauty y Hawken's: `node scripts/imagen-compartir-local.cjs bauty|hawkens`). Google Analytics (`medicion.tsx`,
   `NEXT_PUBLIC_GA_ID`) solo en esas páginas y en el dominio real, con los eventos `generate_lead` y `ver_demo`; la CSP lo bloquea en los menús y el panel. Prueba: `buscadores.spec.ts`.
 - Operación (Fase 9, en curso): guía en `docs/operacion.md`. Workflows `copia-semanal.yml` (lunes: `pg_dump` 18 de la rama
   production con el rol `copias`, solo lectura; restaura en un Postgres vacío, compara conteos y guarda la copia cifrada con
